@@ -25,6 +25,8 @@ export interface ListOptions<T> {
   where?: Partial<T>;
   /** Cột giá trị nằm trong danh sách */
   in?: { [K in keyof T]?: T[K][] };
+  /** Cột số nằm trong khoảng [nhỏ, lớn] (gồm hai đầu) — VD lọc địa điểm theo khung nhìn bản đồ */
+  between?: { [K in keyof T]?: [number, number] };
   order?: { column: keyof T & string; ascending?: boolean };
   limit?: number;
 }
@@ -148,6 +150,23 @@ export interface Rpcs {
   review_shop_photo: { args: { id: string; approve: boolean; reason?: string | null }; result: ShopPhoto };
   /** Doanh nghiệp (thành viên quán) / quản trị: số lượt check-in có ảnh đã duyệt của quán — không ảnh, không người chụp. */
   business_checkin_count: { args: { businessId: string }; result: { count: number } };
+
+  /* ───── Khám phá (supabase/migrations/20261204001400_explore.sql) ───── */
+
+  /** Tổng số người thích từng địa điểm (không lộ ai thích). Ai cũng gọi được, kể cả khách. Tối đa 500 địa điểm / lần. */
+  place_like_counts: { args: { placeRefs: string[] }; result: { placeRef: string; count: number }[] };
+  /**
+   * Danh sách người thích một địa điểm: chỉ tên đã che ("Lan N.") của người tự bật consents.public_likes, mới nhất trước,
+   * không có id. `likedByMe`: người đang đăng nhập đã thích (không nằm trong `names`). `others` = số còn lại không hiện tên.
+   */
+  place_likers: { args: { placeRef: string; limit?: number }; result: PlaceLikersResult };
+}
+
+export interface PlaceLikersResult {
+  count: number;
+  likedByMe: boolean;
+  names: string[];
+  others: number;
 }
 
 export type ReferralCheckReason = 'not_found' | 'own' | 'already' | 'too_late' | 'guest';

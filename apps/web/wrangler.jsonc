@@ -1,0 +1,23 @@
+// Cloudflare Workers cho web Next (landing, cổng doanh nghiệp, quản trị) qua adapter OpenNext.
+// Build: `pnpm --filter web cf:build` · Chạy thử: `pnpm --filter web cf:preview` · Deploy: `pnpm --filter web cf:deploy`
+// Biến bí mật (Supabase, payOS…) nhập ở dashboard Cloudflare → Worker → Settings → Variables and Secrets, KHÔNG ghi vào file này.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "frego-web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    { "binding": "WORKER_SELF_REFERENCE", "service": "frego-web" }
+  ],
+  // Tên miền: Cloudflare tự tạo bản ghi DNS và chứng chỉ SSL khi deploy (zone frego.vn cùng tài khoản).
+  "routes": [
+    { "pattern": "frego.vn", "custom_domain": true },
+    { "pattern": "www.frego.vn", "custom_domain": true }
+  ],
+  "observability": { "enabled": true }
+}

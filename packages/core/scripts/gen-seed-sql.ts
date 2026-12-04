@@ -14,7 +14,7 @@ const ORDER: BaseTableName[] = [
   'linked_accounts', 'businesses', 'business_members', 'campaigns', 'campaign_events', 'frego_codes', 'rewards',
   'user_vouchers', 'public_codes', 'code_votes', 'trips', 'points_ledger', 'notifications', 'wallet_transactions',
   'invoices', 'redemptions', 'support_tickets', 'ticket_messages', 'audit_logs', 'broadcasts', 'stats', 'ad_banners',
-  'referrals', 'app_banners', 'shop_photos',
+  'referrals', 'app_banners', 'shop_photos', 'pois', 'favorite_places',
 ];
 
 const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
@@ -69,11 +69,12 @@ for (const table of ORDER) {
   const rows = seed[table] as unknown as Record<string, unknown>[];
   if (!rows.length) continue;
   const pk = snakeKey(PRIMARY_KEYS[table]);
-  const cols = Object.keys(rows[0]);
+  // Hợp cột của mọi dòng (cột tùy chọn như consents.publicLikes chỉ có ở vài dòng); dòng thiếu cột → default.
+  const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))];
   const colSql = cols.map(snakeKey);
   out.push(`-- ${table} (${rows.length})`);
   out.push(`insert into public.${table} (${colSql.join(', ')}) values`);
-  out.push(rows.map((r) => '  (' + cols.map((c) => lit(r[c])).join(', ') + ')').join(',\n'));
+  out.push(rows.map((r) => '  (' + cols.map((c) => (r[c] === undefined ? 'default' : lit(r[c]))).join(', ') + ')').join(',\n'));
   const updates = colSql.filter((c) => c !== pk).map((c) => `${c} = excluded.${c}`);
   out.push(`on conflict (${pk}) do update set ${updates.join(', ')};`);
   out.push('');

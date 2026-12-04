@@ -14,7 +14,8 @@ import { useSettings } from '@/components/screens/account/useSettings';
 import { useApi } from '@/lib/api';
 import { colors, layout } from '@/theme/tokens';
 
-type ConsentKey = keyof Omit<Consents, 'userId' | 'updatedAt'>;
+/** Ba quyền của màn này; quyền riêng của Khám phá (ghi ô, hiện tên khi thích) nằm ở màn Bản đồ khám phá. */
+type ConsentKey = keyof Omit<Consents, 'userId' | 'updatedAt' | 'exploreTracking' | 'publicLikes'>;
 
 const ROWS: { key: ConsentKey; title: string; sub: string }[] = [
   { key: 'location', title: 'Vị trí khi đang dùng app', sub: 'Để điền điểm đón và tính quãng đường.' },

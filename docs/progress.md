@@ -1,9 +1,29 @@
 # Tiến độ
 
-Cập nhật: 27/11/2026
+Cập nhật: 04/12/2026
 
 ## Đã xong
 
+- **Rà luồng canvas UI v3 (04/12/2026, bản 1796379174)**, chỉ thiết kế, chưa code:
+  - Rà 6 nhóm luồng và các trạng thái chung.
+  - **Thêm 14 màn**:
+    - 1f Chọn điểm đón trên bản đồ; 1g Trang chủ của khách.
+    - 2g Mở app Be kèm mã; 2h Mở app khi chuyến chưa có mã; 2i Quảng cáo dạng popup gọn; 2j Bản đồ chuyến có ghim quán.
+    - 3h Ví của khách; 3i Mã đã dùng, hết hạn hoặc tạm ẩn.
+    - 4g Sửa thông tin; 4h Quyền dữ liệu mở từ Tài khoản; 4i Thông báo của khách.
+    - 5g Đồng ý ghi khám phá; 5h Xác nhận nơi vừa ghé; 5i Người thích địa điểm.
+  - **Sửa liên kết ở 29 màn cũ**:
+    - 2b So giá trước đó trỏ vào màn Mở app của bản v2.
+    - Đường của khách trước đó rơi vào dữ liệu của người đã đăng nhập.
+    - Tài khoản trước đó mở màn quyền dữ liệu của bước bắt đầu.
+    - Thêm trạng thái vào các màn có sẵn, ví dụ: phóng xa, ngoài giờ, lỗi tải, không chép được mã.
+  - **Nút Khám phá** đổi sang biểu tượng Frego ở mọi màn.
+  - Đã bỏ 32 đề xuất, kèm lý do trong kết quả rà. Ví dụ:
+    - Trợ giúp: thay bằng hàng hotline ở Tài khoản.
+    - Điều khoản: dùng trang web.
+    - Tìm trong Khám phá: cần chốt thêm.
+    - Sửa, xóa địa điểm đã lưu: cần chốt thêm.
+- **Logo mới (04/12/2026)**: chốt bản `docs/logo-de-xuat/vong-5` — vé trắng chữ FREGO chuyển màu, quạt 5 vé màu hãng phía sau (Grab, Green SM, ZaloPay, cam ShopeeFood/Lalamove/Ahamove, Be — màu gần đúng, chưa đối chiếu bộ nhận diện chính thức), răng cưa 5 nét cùng thứ tự màu. Đã thay: icon app, icon Android (tiền cảnh thu vào vùng an toàn, nền tím, đơn sắc chỉ vé trước), màn chờ, favicon, icon PWA (192/512/maskable/apple-touch), favicon + apple-icon web; ô chữ "F" thành ảnh logo ở `BrandLogo kind="frego"`, `Wordmark` (thêm biểu tượng cạnh chữ), web `FregoMark`, `LogoMark` landing, `PushNotif` web. Cách sinh lại: `docs/logo-de-xuat/vong-5/tao-logo.py`. Chưa đổi: ảnh `og-frego.png` (còn chữ F trong thông báo mẫu), canvas UI v3. Icon app trên máy chỉ đổi khi build lại bản cài (EAS update không đổi được icon).
 - **Bản 3.0.6 – cải thiện sau QA + đổi nốt sang v3 (27/11/2026)**:
   - Luồng: OTP tự gửi khi đủ số; DEMO số mới tạo tài khoản mới (`demoSignUp`), người cũ đăng nhập lại thấy "Chào mừng bạn trở lại!" và về Trang chủ; mở thẳng đường dẫn sâu chờ dữ liệu tải xong (`WhenApiReady`); tấm `ModalSheet` phủ toàn màn.
   - Lời văn đúng sự thật: Frego chỉ biết bạn đã *mở app hãng kèm mã*, không biết hãng đã ghi nhận mã — đổi thông báo ("Chuyến Be với mã FREGO20 thế nào?"), chip ở Báo giá, mô tả Cài đặt thông báo, landing; migration `20261127001300_honest_code_used.sql`.
@@ -72,6 +92,7 @@ Cập nhật: 27/11/2026
 
 ## Bước tiếp theo
 
+- **Khám phá (04/12/2026, chờ duyệt, chưa code)**: canvas UI v3 bản 1796373331, hàng "5 · Khám phá" bản 2 theo cơ chế app Bump: 5a bản đồ + lớp ô lục giác mở dần + nơi yêu thích, 5b quán tặng mã, 5c địa điểm bất kỳ (thả tim, đặt xe tới), 5d địa điểm của bạn, 5e bản đồ khám phá + cài đặt ghi, 5f lần đầu bật vị trí, thanh điều hướng 5 ô (các màn tab trên canvas đã đổi). Kế hoạch 2 giai đoạn + 4 câu cần chốt (nguồn địa điểm, ghi chạy nền, lưu nơi yêu thích) ở cuối docs/plan.md. Logo mới (04/12) vẫn chưa commit/đẩy.
 - Chọn cách sửa dữ liệu mẫu FREGO20 vừa "đã dùng" (chuyến 17:40) vừa còn trong Ví — do chính thiết kế, test khớp thiết kế khóa cả hai.
 - Gmail: quyết có đánh dấu mã đã dùng từ biên nhận (trừ ngân sách quán) và tự đồng bộ định kỳ không. Tạo OAuth client ở Google Cloud (Testing + test users), điền biến môi trường.
 - Bản APK preview cũ chưa có mô-đun `expo-location`: build lại (`eas build --platform android --profile preview`); Expo Go dùng được ngay.
@@ -95,6 +116,58 @@ Cập nhật: 27/11/2026
 - Thêm vài thao tác thiết kế chưa vẽ nhưng cần để dùng thật: tên chiến dịch, lưu nháp, gỡ liên kết, chi tiết chiến dịch ở quản trị, chạy/tạm dừng mã Frego.
 
 ## Đang dở / để sau
+- Chuyển động bản 3.1 (04/12/2026): đã viết kế hoạch vào `docs/plan.md` (mục "nâng cấp UI + chuyển động có mục đích, bản 3.1"); trang canvas thử "Motion v3.1" đã gỡ theo yêu cầu (canvas về lại nội dung cũ, bản 1796385940). **Chờ duyệt kế hoạch, chưa sửa code app.** Sau đó (04/12/2026) mở rộng thành **Kế hoạch UI v3.1 lấy cảm hứng Bump** cuối `docs/plan.md`: đã chốt Fluent Emoji 3D (MIT, tạm), giữ Be Vietnam Pro, thêm `expo-haptics`, vẽ 4 màn mẫu canvas trước khi code. Nghiên cứu gốc ở scratchpad phiên (không lưu trong repo). Phát hiện: Báo giá và Điểm thưởng trong app vẫn còn ô / dòng "nhập số tiền đã trả" trong khi canvas đã bỏ — sẽ sửa cùng đợt này.
+- Icon 3D (04/12/2026): người dùng thấy Fluent xấu, chỉ dùng nguồn free; Thiings được phép dùng lúc thiết kế, bản quyền (Indie 49$) người dùng tự mua khi ra mắt. Rà soát + kiểm giấy phép: **Google Noto 3D Emoji** (github googlefonts/noto-emoji, 3D/png/512, OFL-1.1/Apache-2.0, dùng thương mại, ghi giấy phép ở màn Giấy phép) phủ gần đủ: xe máy, ô tô, SUV, taxi, vé, phở/mì, trà sữa, bánh, cà phê, quà, lì xì, ví, xu, ghim, chuông, khóa, cửa hàng, sách, đồng hồ cát, la bàn, biểu đồ; thiếu "%". 3dicons.co (CC0) không có xe/đồ ăn/vé; editor free xuất 800px. Loại: IconScout, Icons8, Freepik (cần ghi nguồn/link hoặc trả phí). Người dùng **chốt Thiings** (mua gói Indie 49$ trước khi phát hành); plan mục 2 đã viết lại.
+- Canvas (04/12/2026, bản 1796391359): đã đăng trang **"UI v3.1 · icon 3D, thẻ nổi, chuyển động"**.
+  - Bảng thành phần: 23 vật Thiings, 3 cỡ, độ nổi, chip, chữ, thẻ vé, hàng giá.
+  - 4 màn mẫu: Trang chủ, So giá sau voucher, Ví voucher, Quà chào mừng.
+  - Đã sửa: thanh cuộn, cuống vé 108px, giá hero không xuống dòng, tab Ví bị ẩn.
+  - Nguồn: scratchpad `khampha/v31_build.py`, id asset `thiings/ids.json`.
+  - Bản 1796391528: đổi ô tô 4 chỗ sang xe trắng thường (mẫu cũ là xe điện đang sạc).
+  - Bản 1796391647: cân tỷ lệ 3 loại xe (bảng FIT trong v31_build.py, ghi trong plan mục 2).
+  - Tô màu hãng lên xe (theo yêu cầu người dùng + 2 bình luận trên canvas, đã trả lời trong luồng). Cách "nhân màu" đầu tiên bị chê; bản cuối là **H**: chỉ tô thân xe (mặt nạ theo độ sáng/độ bão hòa), ánh xạ độ sáng giữa thân xe đúng mã màu hãng, giữ kính/đèn/lốp/LED bằng mặt nạ bảo vệ vẽ tay. 3 vòng chấm điểm độc lập (F tốt nhất vòng 1, G bị loại, H 2/3 duyệt rồi sửa các lỗi vừa). Sai màu ΔE76: GSM 1,3; Grab ~3,5; Be ~3,6; Frego ~5. Còn nhỏ: ống phuộc phải hơi ám màu, vài điểm viền khi phóng to.
+  - Đổi xe máy sang "Electric Moped" trắng. 12 ảnh (3 xe × Grab/Be/GSM/Frego tím #5B59E6) đã upload; id ở scratchpad `thiings/veh_ids.json`, ảnh ở `tint_out/veh-*.png`. Công cụ: `_tint2.html` + `_export.js` (bản sao project canvas trong scratchpad), `tools/recv.py`.
+  - Bản 1796393155: Trang chủ + tab loại xe ở So giá dùng màu tím Frego; hàng giá So giá đổi xe theo hãng và loại xe đang chọn; bảng thành phần thêm mục "Xe theo màu hãng" (cao 1300). Bản 1796393316: cân lại tỷ lệ xe máy trắng (scale .87, dịch 0,4%).
+  - Bản 1796393425 (theo bình luận): ô xe ở hàng giá So giá, thẻ giá tốt nhất và mục "Hàng giá" dùng nền trắng có viền + bóng; logo hãng 24px đè góc trên trái như v3 (hàm `vtile` trong v31_build.py).
+  - Bản 1796394501: người dùng báo đèn mọi xe "bị vỡ và lem" ở bản H (vòng trắng quanh đèn, chấm sáng lẻ). Sửa thành bản **K**: tách viền đèn theo độ màu so với lõi đèn, làm mịn mặt nạ để lấp chấm, bảo vệ thêm đèn phía xa của 7 chỗ. Chấm độc lập 2 vòng (4 góc nhìn): vòng 1 chọn bản sửa đầu và chỉ ra 5 lỗi vừa, vòng 2 cả 4 chọn K (điểm đèn 8–9 so với 4–5 của H), 5 lỗi đã hết, không có lỗi mới. ΔE giữ nguyên. 12 ảnh mới đã upload, id trong `thiings/veh_ids.json` (id bản H lưu ở `veh_ids.H.json`); công cụ thêm `_edge.js`, ảnh ở `tint_out/K_final/`.
+  - Cho app: dùng 12 PNG xuất sẵn, không tô màu lúc chạy; đổi màu hãng thì chạy lại script (ghi trong plan mục 2).
+  - Bản 1796397091 (04/12/2026, theo yêu cầu "triển khai hết v3.1 ở canva"): thêm 38 màn `V31-*` cho nhóm 0–4 trên trang ui-v31, xếp giống trang ui-v3 (dịch xuống 1760, kèm 5 tiêu đề nhóm). Màn V3 giữ nguyên. Thanh 5 tab và nhóm Khám phá ngoài phạm vi v3.1 (plan mục 7) nên vẫn trỏ về V3. Cách làm: bộ kit ở scratchpad `v31kit/` (GUIDE.md, helmet chung, `check31.py` kiểm tĩnh, `screens.json`, `layout.py`). Workflow 18 nhóm dựng → 18 lượt chấm độc lập và sửa; sau đó 5 lượt chấm nhất quán theo nhóm và 1 lượt rà chéo. 43/43 file qua `check31.py`.
+    - Link V3→V31 tự đổi trong `v31_build.py` (hàm `write`). Nút "Tiếp tục" ở Quà chào mừng giờ sang V31-ThongTin như luồng V3. Ngày "HSD 30/11" ở mẫu có thêm năm; nhãn cuống vé 11px nâng lên 12px.
+    - Canvas trên web đã bỏ trang "Bản hiện tại" và "UI nâng cấp"; bản đăng này lấy canvas.json mới nhất trên web làm nền.
+    - Câu hỏi còn mở do người chấm nêu, cần chủ sản phẩm chốt: báo giá được +10 hay +50 điểm (lệch từ V3); viền ô nhập #C9CDD8 chỉ đạt 1,6:1 (có đậm lên #8E92A6 không); nút quay lại ở Quyền riêng tư về Chào mừng hay Thông tin; nối nút "Chọn trên bản đồ" ở Thêm địa điểm; vật "bell" là chuông quầy, chưa phải chuông thông báo; chốt một kiểu nút đóng tấm trượt (X tròn hay chữ "Đóng"); thống nhất cao nút 52/56.
+  - Bản 1796400182 (04/12/2026, theo yêu cầu "kiểm tra lại toàn bộ phiên bản 3.1"): rà 43 màn bằng 15 lượt rà theo 6 góc (mã và quy tắc v3.1, hình dựng 390×844, luồng/link, số liệu, quyết định cũ trong `v31kit/DECISIONS.md`, nhất quán thành phần). Mỗi lỗi được một lượt phản biện kiểm lại, rồi sửa theo từng file và kiểm lại lần nữa. Kết quả: 134 báo cáo, 104 lỗi thật đã sửa (41 nặng) trên 37 màn, 14 báo cáo bị loại, 16 câu hỏi để chủ sản phẩm chốt.
+    - Lỗi nặng chủ yếu ở 3 màn mẫu (sửa trong `v31_build.py`). Trang chủ: trả lại nút "+" thêm địa điểm và mục "Đi lại"; lối tắt địa điểm đã lưu dẫn sang Gắn voucher theo xe (QĐ6); dải quán tài trợ dùng lại 5 quán như V3. So giá: giá đổi theo loại xe; Green SM về trạng thái "chưa có giá"; nút mở app đi theo hãng; trả lại trạng thái đang tải/lỗi và nút quay lại Gắn voucher. Ví voucher: 4 tab có nội dung riêng; "Xem mã" Cà phê Mây mở Chi tiết voucher; thẻ nhà tài trợ có địa chỉ (QĐ12).
+    - Các lỗi nặng khác: Liên kết còn khối đọc biên nhận Gmail (QĐ10, đã bỏ); Chi tiết mã thêm lại nút "Chép mã" (QĐ11, đã bỏ); ghim bản đồ mất hẳn do mask CSS (đã bỏ mask). Ngoài ra: số "−20.000đ" ở Chi tiết voucher giảm còn 26px (QĐ7); "Thể lệ" ở Trang mời thành nút thật mở tấm thể lệ; Nhà sách Gió đổi sang "Gần Chợ Bến Thành" cho khớp chuyến mẫu.
+    - Trong lúc rà, trang xem trước cục bộ `_render.html` bị xoá; đã khôi phục từ bản sao trong `khampha/render/`. 43/43 màn qua `check31.py`, dựng được, không ảnh vỡ, không chữ tràn. Bản lưu trước khi sửa ở `khampha/bak/*.pre-audit.bak` và `v31_build.pre-audit.bak`; kết quả đầy đủ ở scratchpad `audit_result.json`.
+    - Câu hỏi mới cần chốt: (1) chuỗi màn đặt xe chưa cùng một chuyến (Gắn voucher theo xe → Quảng cáo gọn → Mở app → Báo giá đổi hãng, mã, giá giữa chừng; có từ V3), có tách Mở app/Báo giá theo hãng không; (2) luồng khách: Tìm kiếm, Chi tiết mã, Quyền dữ liệu quay về bản đã đăng nhập, và không màn nào mở Yêu cầu đăng nhập; (3) quà chào mừng có ở cả Xác nhận (trạng thái "Thành công") lẫn Quà chào mừng: giữ một nơi hay cả hai, có giữ dòng số điện thoại; (4) ghim điểm đón giống ghim điểm đến (V3 dùng chấm xanh); (5) vật 3D 96px trong thẻ hero ở Ví/Điểm thưởng/Tài khoản khách (quy ước 40/56/112); (6) Cài đặt thông báo mở từ chuông ở Thông báo nhưng quay về Tài khoản. Câu hỏi +10/+50 điểm vẫn mở (Lịch sử lệch ngay trong một màn).
+  - Bản 1796400530 (04/12/2026, chủ dự án chốt): giá xe hiện số trung bình có dấu ~ thay cho khoảng, ví dụ "5.000–9.000đ" → "~7.000đ". Trung bình làm tròn tới nghìn, nên giá sau giảm vẫn bằng giá cũ trừ mức giảm (~27.000đ − 20.000đ = ~7.000đ). Đổi 32 chỗ trên 9 màn: So giá, Gắn voucher, Gắn voucher theo xe, Mở app (Grab/Be/không mã), Báo giá, Lịch sử, Bảng thành phần. Trình đọc màn hình đọc "khoảng …". 43/43 qua `check31.py`, 9 màn dựng được, không còn khoảng giá. Ghi vào plan mục 8 bước 0. Code app (`format.ts`, spec, quy tắc tiền trong CLAUDE.md) chưa đổi; làm khi code v3.1.
+  - Bản 1796401109 (góp ý canvas): khuyết thẻ vé thành hình bán nguyệt 18×9 nằm trong thẻ (bỏ nửa hình tròn thừa bên ngoài), áp cho mọi thẻ vé v3.1 (43 màn, qua `helmet.html` và `v31_build.py`).
+  - Bản 1796401950 (góp ý canvas): thẻ "giá tốt nhất" ở So giá v3.1 xếp lại 2 hàng cân đối (ảnh xe + tên hãng + "Rẻ nhất" | giá sau mã + giá gốc gạch và chip mã căn phải); chiều cao cố định 156px khi bật/tắt mã; đã thử 3 loại xe, không tràn chữ.
+  - Bản 1796403700 (04/12/2026, theo yêu cầu "UI v3.1 thiếu các phần 5"): chuyển nhóm 5 Khám phá (12 màn) và bảng thanh 5 tab sang v3.1, thêm vào trang UI v3.1 (hàng cuối, cùng bố cục trang UI v3), kèm tiêu đề và ghi chú. Dựng bằng workflow 40 lượt (dựng → chấm độc lập → sửa → rà nhất quán chéo), điểm chấm 8–9/10. Bản đồ, lớp lục giác (349 ô) chép nguyên từ V3, chỉ đổi màu tên đường cho đủ tương phản.
+    - Kèm theo: 11 link V3-KhamPha* còn sót trong 10 màn nhóm 0–4 đã trỏ sang V31; nhãn "Khám phá" trên thanh điều hướng lệch xuống 3px so với 4 tab kia, đã căn lại ở 21 màn + kit + `v31_build.py`; thống nhất một kiểu icon X đóng tấm trong v3.1; "150 m" không bị ngắt dòng ở Đồng ý ghi. `v31kit/DECISIONS.md` mục 16 sửa thành "Khám phá đã sang v3.1".
+    - Kiểm tra: 56/56 màn qua `check31.py`, 56/56 dựng được, không ảnh vỡ, không chữ tràn khung 390, nhãn 5 tab cùng một hàng. Bản live khớp sha bản gửi.
+    - Câu hỏi mới cần chủ sản phẩm chốt (nhóm 5): (1) tim dùng đỏ #D63A3A của bộ màu hay có token riêng; (2) thanh điều hướng nổi trên tấm (z-index 6) cho mọi màn; (3) ô giữa thanh khi đang ở Khám phá khó nhận ra (vòng #ECEBFF quá nhạt); (4) bảng thanh 5 tab trạng thái 1 dẫn tới "Lần đầu bật vị trí" còn thanh thật dẫn tới Khám phá; (5) tấm Quán và tấm Địa điểm đang khác bố cục (vị trí nút tim/chia sẻ, cao nút 56 vs 48); (6) màn Người thích cố định cho Cà phê Mây (127 người) nhưng được mở cả từ Bảo tàng (42 người); (7) Nơi vừa ghé chọn sẵn Công viên 23/9 nhưng Gần đây lại ghi "Mới" cho Ga metro; (8) khi bảng Quanh đây mở, bản đồ dịch lên 240px nên thẻ trạng thái che ghim Cà phê Mây (có từ V3). Kết quả đầy đủ ở output workflow `wbcoszl1r`.
+  - Bản `1796404027-eee1` (comment "không cần để tên hãng xe ở dưới vì ở trên đã để icon logo"): thẻ vé nào đã có logo hãng thì bỏ chữ tên hãng dưới số tiền (giữ dạng ẩn cho trình đọc màn hình) — KhamPhaQuan (2), KhamPhaDiaDiem, DiemThuong, ViVoucher (1/3), QuaChaoMung, QuangCao, QuangCaoGon, XacNhan. Thẻ không logo (mã quán…) vẫn hiện tên. Bộ dựng mẫu `v31_build.py` đã có `stub_logo_fix`; 8 màn qua `check31.py`.
+  - Bản `1796404421-1fcf` (2 comment trên tấm Quán):
+    - "Chỉ đường và Đặt xe": nút "Đặt xe tới đây" ở tấm Quán và tấm Địa điểm thành 2 nút bằng nhau.
+      - Trái: Chỉ đường (nền #ECEBFF, mở Google Maps tới địa chỉ đầy đủ).
+      - Phải: Đặt xe (→ GanVoucher).
+    - Sửa kèm theo review: link chỉ đường ở ViVoucher dùng cùng địa chỉ. BanDoChuyen "Đi tới quán này" → "Đặt xe tới quán".
+    - "bỏ nút X": bỏ X ở tấm Quán, Địa điểm, Quanh đây (KhamPha, DeXuat, GanDay, HayDen) và Lượt dừng. Đóng bằng thanh ngang (nút 64×44 "Đóng, quay lại bản đồ") hoặc chạm bản đồ ngoài tấm. Ghim trên bản đồ vẫn bấm được.
+    - Giữ X ở DongY và hộp "Xóa dữ liệu khám phá?" vì là câu hỏi đồng ý.
+    - 9 màn qua `check31.py`, đã kiểm tra chạm bằng elementFromPoint.
+    - Khi code app: nút Chỉ đường mở app bản đồ của máy (Google/Apple Maps), không dùng link web.
+  - Bản `1796404500-243a`: tiêu đề tấm "Quanh đây" → "Khám phá" (KhamPha, DeXuat, GanDay, HayDen, kèm aria-label).
+  - Bản `1796404883-144c` (3 comment):
+    - Thẻ trạng thái Khám phá: la bàn → hộp quà 3D (gift `5b8d…`) ở KhamPha, DeXuat, GanDay, HayDen, LuotDung.
+    - BỎ tính năng 5h "Lượt dừng chờ xác nhận" (gây cảm giác bị theo dõi): "Đã đến" chỉ tính từ chuyến đặt qua Frego. Bỏ dòng lượt dừng ở HanhTrinh, sửa chữ ở DongY, Quan, DanhSach, chú thích "Hay đến". Board 5h giữ trên canvas, tên "ĐÃ BỎ"; file không xóa.
+    - 0e QuyenRiengTu: 5 công tắc (Vị trí, Ghi khám phá, Kết nối danh bạ, Góp dữ liệu, Voucher tặng riêng); bật ghi khám phá tự bật vị trí, tắt vị trí tự tắt ghi. QuyenDuLieu (Tài khoản) cũng 5 mục. 5f/5g chỉ hiện khi chưa bật ở 0e (đổi tên board + ghi chú canvas).
+  - Bản `1796405020-7079`: 2 nút Chỉ đường/Đặt xe đồng nhất với nút chính (56, chữ 16, không icon); Chỉ đường viền tím nền trắng.
+  - Bản `1796405687-dac4`: board mới `V31-ThanhPhanDiaDiem` (trang UI v3.1, dưới nhóm Khám phá): 41 vật 3D theo loại địa điểm, chia 6 nhóm như Google Maps (Ăn uống, Mua sắm, Sức khỏe làm đẹp, Vui chơi, Đi lại, Dịch vụ); 33 loại mới tải từ Thiings bản free (cùng nguồn). Id asset ở scratchpad `thiings/place_blobs.json`, id Thiings ở `thiings/places.json`. Chưa thay icon nét của địa điểm thường trong các màn 5.
+  - Bản `1796407677-ba7d`: theo yêu cầu "Đổi hết", địa điểm thường ở 8 màn Khám phá (5, danh sách, đề xuất, địa điểm, gần đây, hay đến, quán, vị trí) đổi từ icon nét sang vật 3D: Công viên 23/9 → công viên, Bảo tàng Mỹ thuật → bảo tàng, Ga Bến Thành → ga metro; ghim trên bản đồ, ô nơi yêu thích, hàng danh sách và tấm Địa điểm (chấm chọn nền trắng viền tím) đều dùng vật 3D. Script: scratchpad `khampha/place3d.py`.
+  - Đang chờ người dùng: mục đích "Kết nối danh bạ" (đang tạm ghi: tìm bạn bè dùng Frego để mời nhận quà); duyệt plan mục 9 (bản đồ nhóm 1–2 theo concept 5); thông tin Cloudflare/hosting để gắn tên miền frego.vn cho web.
+  - Khi code app: `CategoryKey` cần mở rộng theo 41 loại trên (thay cho "tea" tạm của tiệm nail → "Cắt tóc, salon"/"Spa").
+  - Bước tiếp: người dùng duyệt canvas rồi mới code theo plan mục 8.
 - Sau bản 3.0.6 (27/11/2026) còn để ngỏ: thông báo thành công ở Báo giá chỉ ghi "+10", chưa nhắc +100 điểm giới thiệu vừa được cộng; `mark_code_used` vẫn tính phí doanh nghiệp khi người dùng *mở app hãng kèm mã* (chưa biết chắc đã dùng) — cần chốt quyết định sản phẩm; trang doanh nghiệp/quản trị vẫn ghi "mã được dùng"; DEMO của app và web quản trị là hai kho dữ liệu riêng; web Next (landing, cổng DN, quản trị, /moi) chưa có chỗ host.
 - Bản 3.0: chưa chạy `db:test` cho migration 20261127001200 (máy chưa có Postgres 16); link tải app trên trang `/moi/[ma]` đang trỏ về `/#tai-app` vì `brand.web` chưa có link cửa hàng thật; số lượt check-in có ảnh chưa đưa lên báo cáo doanh nghiệp (RPC `business_checkin_count` đã có); chưa thử trên máy thật phần máy ảnh + vị trí của ảnh tại quán (mới thử bản web).
 

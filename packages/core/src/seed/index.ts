@@ -47,6 +47,8 @@ const empty = (): Seed => ({
   referrals: [],
   app_banners: [],
   shop_photos: [],
+  pois: [],
+  favorite_places: [],
 });
 
 /** Seed đầy đủ (bản sao mới mỗi lần gọi). */
@@ -81,6 +83,8 @@ export function createSeed(): Seed {
     ad_banners: base.adBanners,
     referrals: base.referrals,
     shop_photos: base.shopPhotos,
+    pois: base.pois,
+    favorite_places: base.favoritePlaces,
   });
   add(businessSeed);
   add(adminSeed);

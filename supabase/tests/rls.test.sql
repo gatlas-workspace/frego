@@ -484,4 +484,139 @@ do $$ begin
 end $$;
 reset role;
 
+-- ───────────── Khám phá: địa điểm, nơi yêu thích, lượt thích (20261204001400_explore.sql) ─────────────
+-- Seed: "poi:cv-23-9" được 5 người thích — Minh Anh, Lan + Hùng (bật public_likes), Vy + Khoa (không bật).
+create temp table expect_explore as select
+  (select count(*) from public.pois) as pois,
+  (select count(*) from public.favorite_places where user_id = '00000000-0000-4000-8000-000000000001') as ma_favs;
+grant select on expect_explore to anon, authenticated;
+
+-- Khách: đọc địa điểm, không ghi; không đọc nơi yêu thích; RPC chỉ trả số tổng và tên đã che.
+set role anon;
+do $$
+declare r jsonb;
+begin
+  assert (select count(*) from public.pois) = (select pois from expect_explore) and (select pois from expect_explore) > 0,
+    'anon đọc được địa điểm';
+  begin
+    insert into public.pois (id, name, kind, lat, lng) values ('x-anon', 'X', 'park', 10.77, 106.7);
+    raise exception 'anon không được thêm địa điểm';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform 1 from public.favorite_places;
+    raise exception 'anon không được đọc favorite_places';
+  exception when insufficient_privilege then null;
+  end;
+  r := public.place_like_counts('{"placeRefs":["poi:cv-23-9","biz:biz-cafe-may","poi:nha-hat"]}');
+  assert jsonb_array_length(r) = 2, 'bỏ địa điểm 0 lượt thích';
+  assert (select (e->>'count')::int from jsonb_array_elements(r) e where e->>'place_ref' = 'poi:cv-23-9') = 5, 'công viên 23/9: 5 lượt';
+  assert (select (e->>'count')::int from jsonb_array_elements(r) e where e->>'place_ref' = 'biz:biz-cafe-may') = 2, 'Cà phê Mây: 2 lượt';
+  assert public.place_like_counts('{}') = '[]'::jsonb, 'thiếu placeRefs → mảng rỗng';
+  r := public.place_likers('{"placeRef":"poi:cv-23-9"}');
+  assert (r->>'count')::int = 5 and not (r->>'liked_by_me')::boolean, 'khách: 5 lượt, chưa thích';
+  assert r->'names' = '["Hùng T.", "Lan N."]'::jsonb, 'chỉ tên đã che của người bật hiện tên, mới nhất trước';
+  assert (r->>'others')::int = 3, 'khách: 3 người khác';
+  assert r::text not like '%0000%', 'không lộ id người dùng';
+end $$;
+reset role;
+
+-- Minh Anh: chỉ thấy, thêm, xóa nơi yêu thích của mình.
+do $$ begin perform pg_temp.act_as('00000000-0000-4000-8000-000000000001'); end $$;
+do $$
+declare r jsonb; n int;
+begin
+  assert (select count(*) from public.favorite_places) = (select ma_favs from expect_explore), 'chỉ thấy nơi yêu thích của mình';
+  assert not exists (select 1 from public.favorite_places where user_id <> auth.uid()), 'không thấy dòng của người khác';
+  begin
+    insert into public.favorite_places (user_id, place_ref, name, kind, lat, lng)
+    values ('00000000-0000-4000-8000-0000000000c1', 'poi:nha-hat', 'Nhà hát Thành phố', 'culture', 10.7766, 106.7031);
+    raise exception 'không được thêm nơi yêu thích cho người khác';
+  exception when insufficient_privilege then null;
+  end;
+  delete from public.favorite_places where id = '00000000-0000-4000-8000-00000000f011';
+  get diagnostics n = row_count;
+  assert n = 0, 'không xóa được dòng của người khác';
+  begin
+    update public.favorite_places set name = 'X' where user_id = auth.uid();
+    raise exception 'không có quyền sửa nơi yêu thích';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.pois (id, name, kind, lat, lng) values ('x-user', 'X', 'park', 10.77, 106.7);
+    raise exception 'người dùng không được thêm địa điểm';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- Thả tim rồi bỏ: tổng lượt thích theo đó.
+  insert into public.favorite_places (user_id, place_ref, name, address, kind, lat, lng)
+  values (auth.uid(), 'poi:nha-hat', 'Nhà hát Thành phố', '7 Công trường Lam Sơn, Quận 1', 'culture', 10.7766, 106.7031);
+  begin
+    insert into public.favorite_places (user_id, place_ref, name, kind, lat, lng)
+    values (auth.uid(), 'poi:nha-hat', 'Nhà hát Thành phố', 'culture', 10.7766, 106.7031);
+    raise exception 'mỗi nơi chỉ thích một lần';
+  exception when unique_violation then null;
+  end;
+  r := public.place_like_counts('{"placeRefs":["poi:nha-hat"]}');
+  assert r = '[{"place_ref": "poi:nha-hat", "count": 1}]'::jsonb, 'thích → 1 lượt';
+  delete from public.favorite_places where place_ref = 'poi:nha-hat';
+  assert public.place_like_counts('{"placeRefs":["poi:nha-hat"]}') = '[]'::jsonb, 'bỏ thích → 0 lượt';
+
+  -- Danh sách người thích: mình không nằm trong names, others trừ cả mình.
+  r := public.place_likers('{"placeRef":"poi:cv-23-9","limit":30}');
+  assert (r->>'count')::int = 5 and (r->>'liked_by_me')::boolean, 'Minh Anh đã thích';
+  assert r->'names' = '["Hùng T.", "Lan N."]'::jsonb, 'tên người bật hiện tên, không có mình';
+  assert (r->>'others')::int = 2, 'và 2 người khác';
+  assert r::text not like '%0000%', 'không lộ id người dùng';
+
+  -- Bật "Hiện tên tôi khi thích địa điểm".
+  update public.consents set public_likes = true, updated_at = now() where user_id = auth.uid();
+  assert (select public_likes from public.consents) and not (select explore_tracking from public.consents), 'lưu lựa chọn';
+end $$;
+do $$ begin perform pg_temp.reset(); end $$;
+
+-- Vy (không bật hiện tên) thấy tên đã che của Minh Anh; giới hạn số tên.
+do $$ begin perform pg_temp.act_as('00000000-0000-4000-8000-0000000000c3'); end $$;
+do $$
+declare r jsonb;
+begin
+  r := public.place_likers('{"placeRef":"poi:cv-23-9"}');
+  assert (r->>'liked_by_me')::boolean, 'Vy đã thích';
+  assert r->'names' = '["Hùng T.", "Lan N.", "Minh A."]'::jsonb, 'thấy Minh A. sau khi bật';
+  assert (r->>'others')::int = 1, 'còn Khoa không hiện tên';
+  r := public.place_likers('{"placeRef":"poi:cv-23-9","limit":1}');
+  assert r->'names' = '["Hùng T."]'::jsonb and (r->>'others')::int = 3, 'limit 1';
+  r := public.place_likers('{"placeRef":"poi:cv-23-9","limit":-5}');
+  assert r->'names' = '[]'::jsonb and (r->>'others')::int = 4, 'limit âm → 0 tên';
+  assert (select count(*) from public.favorite_places) = 2, 'Vy chỉ thấy 2 nơi của mình';
+end $$;
+do $$ begin perform pg_temp.reset(); end $$;
+
+-- Chủ quán, quản trị: không đọc nơi yêu thích của người dùng. Quản trị ops sửa được địa điểm.
+do $$ begin perform pg_temp.act_as('00000000-0000-4000-8000-0000000000b1'); end $$;
+do $$ begin
+  assert (select count(*) from public.favorite_places) = 0, 'chủ quán không đọc favorite_places';
+  assert (select count(*) from public.consents where public_likes) = 0, 'chủ quán không đọc consents người khác';
+end $$;
+do $$ begin perform pg_temp.reset(); end $$;
+do $$ begin perform pg_temp.act_as('00000000-0000-4000-8000-0000000000a1'); end $$;
+do $$ begin
+  assert (select count(*) from public.favorite_places) = 0, 'quản trị không đọc favorite_places';
+  insert into public.pois (id, name, kind, address, district, lat, lng) values ('x-ops', 'Điểm thử', 'park', '', 'Quận 1', 10.77, 106.7);
+  update public.pois set opening_hours = 'Mo-Su 06:00-22:00' where id = 'x-ops';
+  delete from public.pois where id = 'x-ops';
+  assert not exists (select 1 from public.pois where id = 'x-ops'), 'ops thêm/sửa/xóa địa điểm';
+end $$;
+do $$ begin perform pg_temp.reset(); end $$;
+
+-- Xóa tài khoản: nơi yêu thích bị xóa theo (on delete cascade), tổng lượt thích giảm.
+do $$ begin perform pg_temp.act_as('00000000-0000-4000-8000-0000000000c4'); end $$;
+do $$ begin perform public.delete_my_account('{}'); end $$;
+do $$ begin perform pg_temp.reset(); end $$;
+do $$ begin
+  assert not exists (select 1 from public.favorite_places where user_id = '00000000-0000-4000-8000-0000000000c4'), 'xóa nơi yêu thích của Khoa';
+  assert exists (select 1 from public.favorite_places where id = '00000000-0000-4000-8000-00000000f011'), 'dòng của Lan còn nguyên';
+  assert public.place_like_counts('{"placeRefs":["poi:cv-23-9"]}') = '[{"place_ref": "poi:cv-23-9", "count": 4}]'::jsonb, 'còn 4 lượt';
+end $$;
+
 \echo '  RLS + RPC: tất cả kiểm tra đều đúng'

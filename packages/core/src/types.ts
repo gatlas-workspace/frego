@@ -126,6 +126,13 @@ export interface Consents {
   shareData: boolean;
   /** Voucher tặng riêng (mặc định tắt) */
   personalized: boolean;
+  /**
+   * Khám phá: đồng ý riêng cho việc ghi ô đã đi qua (dữ liệu vị trí nhạy cảm, Nghị định 13/2023). Ô khám phá chỉ lưu trên máy;
+   * cột này ghi lại lựa chọn và thời điểm. Thiếu = chưa đồng ý.
+   */
+  exploreTracking?: boolean;
+  /** Khám phá: hiện tên đã che ("Lan N.") trong danh sách người thích một địa điểm. Thiếu = tắt. */
+  publicLikes?: boolean;
   updatedAt: ISODate;
 }
 
@@ -613,5 +620,42 @@ export interface ShopPhoto {
   /** Tên người duyệt */
   reviewedBy: string | null;
   reviewedAt: ISODate | null;
+  createdAt: ISODate;
+}
+
+/* ───────────────────────── Khám phá (docs/plan.md › Khám phá) ───────────────────────── */
+
+/** Loại địa điểm trên bản đồ Khám phá (gom từ thẻ OSM amenity/leisure/tourism/railway…). */
+export type PoiKind = 'cafe' | 'food' | 'park' | 'museum' | 'shop' | 'station' | 'culture' | 'other';
+
+/** Điểm quan tâm công khai (nhập từ OpenStreetMap, ghi nguồn © OpenStreetMap). Ai cũng đọc được, chỉ quản trị ghi. */
+export interface Poi {
+  id: string;
+  name: string;
+  kind: PoiKind;
+  address: string;
+  district: string;
+  lat: number;
+  lng: number;
+  /** Giờ mở cửa dạng OSM ("Mo-Su 07:00-22:00") hoặc rỗng */
+  openingHours: string;
+  source: 'osm' | 'frego';
+  /** "node/123", "way/456" khi nhập từ OSM */
+  osmId: string | null;
+}
+
+/**
+ * Nơi người dùng thả tim (chỉ chủ tài khoản đọc/ghi). `placeRef`: "poi:<id>" | "biz:<businessId>" | "geo:lat,lng"
+ * (địa chỉ bất kỳ, 6 chữ số thập phân). Tên/địa chỉ/toạ độ chép lại để hiện được cả khi địa điểm gốc đổi.
+ */
+export interface FavoritePlace {
+  id: string;
+  userId: string;
+  placeRef: string;
+  name: string;
+  address: string;
+  kind: PoiKind;
+  lat: number;
+  lng: number;
   createdAt: ISODate;
 }

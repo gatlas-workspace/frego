@@ -9,6 +9,7 @@ export * from './routing';
 export * from './geocoding';
 export * from './icons';
 export * from './receipts';
+export * from './hexgrid';
 export type {
   Db,
   FileStore,
@@ -22,6 +23,7 @@ export type {
   ReferralCheckResult,
   MyReferralFriend,
   MyReferralsResult,
+  PlaceLikersResult,
 } from './db/types';
 export type { Tables, TableName, Row, Seed, StatRow } from './db/schema';
 export { PRIMARY_KEYS } from './db/schema';
@@ -43,4 +45,5 @@ export * from './services/user';
 export * from './services/business';
 export * from './services/admin';
 export * from './services/admin-ops';
+export * from './services/explore';
 export { sha256Hex, sha256HexSync } from './sha256';

@@ -21,32 +21,32 @@ insert into auth.users (instance_id, id, aud, role, email, phone, created_at) va
 insert into auth.users (instance_id, id, aud, role, email, phone, created_at) values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000a5', 'authenticated', 'authenticated', null, '84327878905', '2026-07-01T02:00:00.000Z') on conflict (id) do nothing;
 
 -- places (11)
-insert into public.places (id, name, address, district, lat, lng) values
-  ('landmark81', 'Landmark 81', '720A Điện Biên Phủ, Bình Thạnh', 'Bình Thạnh', 10.7949, 106.7219),
-  ('ben-thanh', 'Chợ Bến Thành', 'Đường Lê Lợi, phường Bến Thành', 'Quận 1', 10.7725, 106.698),
-  ('ben-thanh-bac', 'Chợ Bến Thành, cửa Bắc', 'Đường Lê Thánh Tôn, phường Bến Thành', 'Quận 1', 10.7731, 106.6979),
-  ('cho-dem-ben-thanh', 'Chợ đêm Bến Thành', 'Đường Phan Bội Châu, phường Bến Thành', 'Quận 1', 10.7712, 106.6975),
-  ('metro-ben-thanh', 'Ga metro Bến Thành', 'Đường Lê Lợi, phường Bến Thành', 'Quận 1', 10.7705, 106.6935),
-  ('tan-son-nhat', 'Sân bay Tân Sơn Nhất', 'Đường Trường Sơn', 'Tân Bình', 10.8188, 106.6519),
-  ('nguyen-hue', 'Phố đi bộ Nguyễn Huệ', 'Phường Sài Gòn', 'Quận 1', 10.7741, 106.7038),
-  ('ho-con-rua', 'Hồ Con Rùa', 'Công trường Quốc Tế, Quận 3', 'Quận 3', 10.7826, 106.6959),
-  ('cho-tan-dinh', 'Chợ Tân Định', 'Đường Hai Bà Trưng, Quận 1', 'Quận 1', 10.7891, 106.6905),
-  ('nha-minh-anh', 'Nhà', 'Đường Nguyễn Văn Đậu, Bình Thạnh', 'Bình Thạnh', 10.8061, 106.6935),
-  ('cty-minh-anh', 'Công ty', 'Đường Nguyễn Đình Chiểu, Quận 3', 'Quận 3', 10.7786, 106.6906)
-on conflict (id) do update set name = excluded.name, address = excluded.address, district = excluded.district, lat = excluded.lat, lng = excluded.lng;
+insert into public.places (id, name, address, district, lat, lng, is_airport) values
+  ('landmark81', 'Landmark 81', '720A Điện Biên Phủ, Bình Thạnh', 'Bình Thạnh', 10.7949, 106.7219, default),
+  ('ben-thanh', 'Chợ Bến Thành', 'Đường Lê Lợi, phường Bến Thành', 'Quận 1', 10.7725, 106.698, default),
+  ('ben-thanh-bac', 'Chợ Bến Thành, cửa Bắc', 'Đường Lê Thánh Tôn, phường Bến Thành', 'Quận 1', 10.7731, 106.6979, default),
+  ('cho-dem-ben-thanh', 'Chợ đêm Bến Thành', 'Đường Phan Bội Châu, phường Bến Thành', 'Quận 1', 10.7712, 106.6975, default),
+  ('metro-ben-thanh', 'Ga metro Bến Thành', 'Đường Lê Lợi, phường Bến Thành', 'Quận 1', 10.7705, 106.6935, default),
+  ('tan-son-nhat', 'Sân bay Tân Sơn Nhất', 'Đường Trường Sơn', 'Tân Bình', 10.8188, 106.6519, true),
+  ('nguyen-hue', 'Phố đi bộ Nguyễn Huệ', 'Phường Sài Gòn', 'Quận 1', 10.7741, 106.7038, default),
+  ('ho-con-rua', 'Hồ Con Rùa', 'Công trường Quốc Tế, Quận 3', 'Quận 3', 10.7826, 106.6959, default),
+  ('cho-tan-dinh', 'Chợ Tân Định', 'Đường Hai Bà Trưng, Quận 1', 'Quận 1', 10.7891, 106.6905, default),
+  ('nha-minh-anh', 'Nhà', 'Đường Nguyễn Văn Đậu, Bình Thạnh', 'Bình Thạnh', 10.8061, 106.6935, default),
+  ('cty-minh-anh', 'Công ty', 'Đường Nguyễn Đình Chiểu, Quận 3', 'Quận 3', 10.7786, 106.6906, default)
+on conflict (id) do update set name = excluded.name, address = excluded.address, district = excluded.district, lat = excluded.lat, lng = excluded.lng, is_airport = excluded.is_airport;
 
 -- partners (9)
-insert into public.partners (id, kind, name, mono, description, integration, sort_order) values
-  ('vpb', 'bank', 'VPBank', 'VP', 'Thẻ tín dụng · hợp mã VPBTRANSPORT', 'record_only', 1),
-  ('klb', 'bank', 'KienLongBank', 'KL', 'Liên kết để mở mã KLBIKE cho GrabBike', 'record_only', 2),
-  ('momo', 'wallet', 'MoMo', 'Mo', 'Hợp mã đặt xe trả bằng MoMo', 'record_only', 3),
-  ('zalo', 'wallet', 'ZaloPay', 'Za', 'Hợp mã đặt xe trả bằng ZaloPay', 'record_only', 4),
-  ('shopee', 'wallet', 'ShopeePay', 'Sh', 'Hợp mã đặt xe trả bằng ShopeePay', 'record_only', 5),
-  ('be', 'app', 'Be', 'Be', 'Bấm nếu bạn có cài app Be để ưu tiên mã cho hãng này', 'record_only', 6),
-  ('grab', 'app', 'Grab', 'Gr', 'Bấm nếu bạn có cài app Grab để ưu tiên mã cho hãng này', 'record_only', 7),
-  ('gsm', 'app', 'Green SM', 'GS', 'Bấm nếu bạn có cài app Green SM để ưu tiên mã cho hãng này', 'record_only', 8),
-  ('gmail', 'email', 'Gmail', 'Gm', 'Đọc biên nhận chuyến đi để tự báo giá', 'planned', 9)
-on conflict (id) do update set kind = excluded.kind, name = excluded.name, mono = excluded.mono, description = excluded.description, integration = excluded.integration, sort_order = excluded.sort_order;
+insert into public.partners (id, kind, name, mono, description, integration, sort_order, linked_description) values
+  ('vpb', 'bank', 'VPBank', 'VP', 'Thẻ tín dụng · hợp mã VPBTRANSPORT', 'record_only', 1, default),
+  ('klb', 'bank', 'KienLongBank', 'KL', 'Liên kết để mở mã KLBIKE cho GrabBike', 'record_only', 2, 'Hợp mã KLBIKE cho GrabBike'),
+  ('momo', 'wallet', 'MoMo', 'Mo', 'Hợp mã đặt xe trả bằng MoMo', 'record_only', 3, default),
+  ('zalo', 'wallet', 'ZaloPay', 'Za', 'Hợp mã đặt xe trả bằng ZaloPay', 'record_only', 4, default),
+  ('shopee', 'wallet', 'ShopeePay', 'Sh', 'Hợp mã đặt xe trả bằng ShopeePay', 'record_only', 5, default),
+  ('be', 'app', 'Be', 'Be', 'Bấm nếu bạn có cài app Be để ưu tiên mã cho hãng này', 'record_only', 6, 'Đã cài app · ưu tiên mã Be khi so giá'),
+  ('grab', 'app', 'Grab', 'Gr', 'Bấm nếu bạn có cài app Grab để ưu tiên mã cho hãng này', 'record_only', 7, 'Đã cài app · ưu tiên mã Grab khi so giá'),
+  ('gsm', 'app', 'Green SM', 'GS', 'Bấm nếu bạn có cài app Green SM để ưu tiên mã cho hãng này', 'record_only', 8, 'Đã cài app · ưu tiên mã Green SM khi so giá'),
+  ('gmail', 'email', 'Gmail', 'Gm', 'Đọc biên nhận chuyến đi để tự báo giá', 'planned', 9, default)
+on conflict (id) do update set kind = excluded.kind, name = excluded.name, mono = excluded.mono, description = excluded.description, integration = excluded.integration, sort_order = excluded.sort_order, linked_description = excluded.linked_description;
 
 -- fare_tables (9)
 insert into public.fare_tables (id, provider_id, vehicle_class, region, open_fare, open_km, per_km, per_min, peak_factor, min_fare, enabled, report_count, accuracy, median_bias, updated_at) values
@@ -80,10 +80,12 @@ insert into public.profiles (avatar_url, birthday, interests, vehicle_prefs, poi
   (null, null, '{}', '{}', 0, 0, 0, 'admin', 'support', 'active', null, '00000000-0000-4000-8000-0000000000a5', '+84327878905', 'Bảo Long', 'BAOL4Z', '2026-07-01T02:00:00.000Z', '2026-07-01T02:00:00.000Z')
 on conflict (id) do update set avatar_url = excluded.avatar_url, birthday = excluded.birthday, interests = excluded.interests, vehicle_prefs = excluded.vehicle_prefs, points = excluded.points, saved_amount = excluded.saved_amount, saved_count = excluded.saved_count, role = excluded.role, admin_role = excluded.admin_role, status = excluded.status, lock_reason = excluded.lock_reason, phone = excluded.phone, display_name = excluded.display_name, referral_code = excluded.referral_code, created_at = excluded.created_at, onboarded_at = excluded.onboarded_at;
 
--- consents (1)
-insert into public.consents (user_id, location, share_data, personalized, updated_at) values
-  ('00000000-0000-4000-8000-000000000001', true, false, true, '2026-08-14T13:14:00.000Z')
-on conflict (user_id) do update set location = excluded.location, share_data = excluded.share_data, personalized = excluded.personalized, updated_at = excluded.updated_at;
+-- consents (3)
+insert into public.consents (user_id, location, share_data, personalized, updated_at, public_likes) values
+  ('00000000-0000-4000-8000-000000000001', true, false, true, '2026-08-14T13:14:00.000Z', default),
+  ('00000000-0000-4000-8000-0000000000c1', true, false, false, '2026-11-08T12:04:00.000Z', true),
+  ('00000000-0000-4000-8000-0000000000c2', true, false, false, '2026-11-14T03:01:00.000Z', true)
+on conflict (user_id) do update set location = excluded.location, share_data = excluded.share_data, personalized = excluded.personalized, updated_at = excluded.updated_at, public_likes = excluded.public_likes;
 
 -- notification_prefs (1)
 insert into public.notification_prefs (user_id, gift, card, expire, report, points, promo, quiet) values
@@ -639,5 +641,44 @@ on conflict (id) do update set referrer_id = excluded.referrer_id, referee_id = 
 insert into public.shop_photos (id, user_id, trip_id, business_id, storage_path, sha_256, taken_at, lat, lng, distance_m, status, reject_reason, reviewed_by, reviewed_at, created_at) values
   ('sph-banh-moc', '00000000-0000-4000-8000-000000000001', 'trip-fri', 'biz-banh-moc', '00000000-0000-4000-8000-000000000001/demo-banh-moc.jpg', '5d41402abc4b2a76b9719d911017c592ae1d2f8e1b6b0e7f5a0c3d6a7e8f9a01', '2026-11-20T06:05:00.000Z', 10.7896, 106.6899, 15, 'pending', null, null, null, '2026-11-20T06:06:00.000Z')
 on conflict (id) do update set user_id = excluded.user_id, trip_id = excluded.trip_id, business_id = excluded.business_id, storage_path = excluded.storage_path, sha_256 = excluded.sha_256, taken_at = excluded.taken_at, lat = excluded.lat, lng = excluded.lng, distance_m = excluded.distance_m, status = excluded.status, reject_reason = excluded.reject_reason, reviewed_by = excluded.reviewed_by, reviewed_at = excluded.reviewed_at, created_at = excluded.created_at;
+
+-- pois (21)
+insert into public.pois (id, name, kind, address, district, lat, lng, opening_hours, source, osm_id) values
+  ('cv-23-9', 'Công viên 23/9', 'park', 'Đường Phạm Ngũ Lão, Quận 1', 'Quận 1', 10.7687, 106.693, '', 'frego', null),
+  ('cv-tao-dan', 'Công viên Tao Đàn', 'park', 'Đường Trương Định, Quận 1', 'Quận 1', 10.7745, 106.6925, '', 'frego', null),
+  ('cv-le-van-tam', 'Công viên Lê Văn Tám', 'park', 'Đường Hai Bà Trưng, Quận 1', 'Quận 1', 10.7883, 106.6966, '', 'frego', null),
+  ('thao-cam-vien', 'Thảo Cầm Viên', 'park', '2 Nguyễn Bỉnh Khiêm, Quận 1', 'Quận 1', 10.7877, 106.7053, 'Mo-Su 07:00-18:30', 'frego', null),
+  ('ben-bach-dang', 'Bến Bạch Đằng', 'park', 'Đường Tôn Đức Thắng, Quận 1', 'Quận 1', 10.7745, 106.7067, '', 'frego', null),
+  ('cv-bo-song', 'Công viên bờ sông Sài Gòn', 'park', 'Đường Nguyễn Hữu Cảnh, Bình Thạnh', 'Bình Thạnh', 10.7955, 106.7225, '', 'frego', null),
+  ('bt-my-thuat', 'Bảo tàng Mỹ thuật TP.HCM', 'museum', '97A Phó Đức Chính, Quận 1', 'Quận 1', 10.7699, 106.699, 'Tu-Su 08:00-17:00', 'frego', null),
+  ('bt-chung-tich', 'Bảo tàng Chứng tích Chiến tranh', 'museum', '28 Võ Văn Tần, Quận 3', 'Quận 3', 10.7795, 106.6921, 'Mo-Su 07:30-17:30', 'frego', null),
+  ('bt-tphcm', 'Bảo tàng TP.HCM', 'museum', '65 Lý Tự Trọng, Quận 1', 'Quận 1', 10.7762, 106.6998, 'Mo-Su 08:00-17:00', 'frego', null),
+  ('dinh-doc-lap', 'Dinh Độc Lập', 'culture', '135 Nam Kỳ Khởi Nghĩa, Quận 1', 'Quận 1', 10.777, 106.6953, 'Mo-Su 08:00-16:30', 'frego', null),
+  ('nha-tho-duc-ba', 'Nhà thờ Đức Bà', 'culture', 'Công xã Paris, Quận 1', 'Quận 1', 10.7798, 106.699, '', 'frego', null),
+  ('buu-dien', 'Bưu điện Thành phố', 'culture', '2 Công xã Paris, Quận 1', 'Quận 1', 10.7799, 106.7, '', 'frego', null),
+  ('nha-hat', 'Nhà hát Thành phố', 'culture', '7 Công trường Lam Sơn, Quận 1', 'Quận 1', 10.7766, 106.7031, '', 'frego', null),
+  ('bui-vien', 'Phố đi bộ Bùi Viện', 'culture', 'Đường Bùi Viện, Quận 1', 'Quận 1', 10.7672, 106.6925, '', 'frego', null),
+  ('cc-42-nguyen-hue', 'Chung cư 42 Nguyễn Huệ', 'cafe', '42 Nguyễn Huệ, Quận 1', 'Quận 1', 10.7737, 106.704, '', 'frego', null),
+  ('cf-cong-xa', 'Cà phê bệt Công xã Paris', 'cafe', 'Công xã Paris, Quận 1', 'Quận 1', 10.7794, 106.6994, '', 'frego', null),
+  ('duong-sach', 'Đường sách Nguyễn Văn Bình', 'shop', 'Đường Nguyễn Văn Bình, Quận 1', 'Quận 1', 10.7806, 106.6998, 'Mo-Su 08:00-21:30', 'frego', null),
+  ('pho-am-thuc-vk', 'Phố ẩm thực Vĩnh Khánh', 'food', 'Đường Vĩnh Khánh, Quận 4', 'Quận 4', 10.7605, 106.7031, '', 'frego', null),
+  ('ho-thi-ky', 'Chợ hoa Hồ Thị Kỷ', 'food', 'Hẻm Hồ Thị Kỷ, Quận 10', 'Quận 10', 10.7663, 106.6812, '', 'frego', null),
+  ('ga-nha-hat', 'Ga metro Nhà hát Thành phố', 'station', 'Đường Lê Lợi, Quận 1', 'Quận 1', 10.7759, 106.7027, '', 'frego', null),
+  ('ga-ba-son', 'Ga metro Ba Son', 'station', 'Đường Tôn Đức Thắng, Quận 1', 'Quận 1', 10.7862, 106.7067, '', 'frego', null)
+on conflict (id) do update set name = excluded.name, kind = excluded.kind, address = excluded.address, district = excluded.district, lat = excluded.lat, lng = excluded.lng, opening_hours = excluded.opening_hours, source = excluded.source, osm_id = excluded.osm_id;
+
+-- favorite_places (10)
+insert into public.favorite_places (id, user_id, place_ref, name, address, kind, lat, lng, created_at) values
+  ('00000000-0000-4000-8000-00000000f001', '00000000-0000-4000-8000-000000000001', 'poi:cv-23-9', 'Công viên 23/9', 'Đường Phạm Ngũ Lão, Quận 1', 'park', 10.7687, 106.693, '2026-10-02T11:10:00.000Z'),
+  ('00000000-0000-4000-8000-00000000f002', '00000000-0000-4000-8000-000000000001', 'poi:bt-my-thuat', 'Bảo tàng Mỹ thuật TP.HCM', '97A Phó Đức Chính, Quận 1', 'museum', 10.7699, 106.699, '2026-10-19T03:30:00.000Z'),
+  ('00000000-0000-4000-8000-00000000f003', '00000000-0000-4000-8000-000000000001', 'biz:biz-cafe-may', 'Cà phê Mây', 'Đường Lê Thánh Tôn, gần Chợ Bến Thành, Quận 1, TP.HCM', 'cafe', 10.7733, 106.699, '2026-11-03T01:05:00.000Z'),
+  ('00000000-0000-4000-8000-00000000f011', '00000000-0000-4000-8000-0000000000c1', 'poi:cv-23-9', 'Công viên 23/9', 'Đường Phạm Ngũ Lão, Quận 1', 'park', 10.7687, 106.693, '2026-11-09T10:00:00.000Z'),
+  ('00000000-0000-4000-8000-00000000f012', '00000000-0000-4000-8000-0000000000c2', 'poi:cv-23-9', 'Công viên 23/9', 'Đường Phạm Ngũ Lão, Quận 1', 'park', 10.7687, 106.693, '2026-11-15T00:40:00.000Z'),
+  ('00000000-0000-4000-8000-00000000f013', '00000000-0000-4000-8000-0000000000c3', 'poi:cv-23-9', 'Công viên 23/9', 'Đường Phạm Ngũ Lão, Quận 1', 'park', 10.7687, 106.693, '2026-11-20T23:30:00.000Z'),
+  ('00000000-0000-4000-8000-00000000f014', '00000000-0000-4000-8000-0000000000c4', 'poi:cv-23-9', 'Công viên 23/9', 'Đường Phạm Ngũ Lão, Quận 1', 'park', 10.7687, 106.693, '2026-10-20T12:00:00.000Z'),
+  ('00000000-0000-4000-8000-00000000f015', '00000000-0000-4000-8000-0000000000c1', 'poi:bt-my-thuat', 'Bảo tàng Mỹ thuật TP.HCM', '97A Phó Đức Chính, Quận 1', 'museum', 10.7699, 106.699, '2026-11-10T08:00:00.000Z'),
+  ('00000000-0000-4000-8000-00000000f016', '00000000-0000-4000-8000-0000000000c2', 'poi:thao-cam-vien', 'Thảo Cầm Viên', '2 Nguyễn Bỉnh Khiêm, Quận 1', 'park', 10.7877, 106.7053, '2026-11-16T02:00:00.000Z'),
+  ('00000000-0000-4000-8000-00000000f017', '00000000-0000-4000-8000-0000000000c3', 'biz:biz-cafe-may', 'Cà phê Mây', 'Đường Lê Thánh Tôn, gần Chợ Bến Thành, Quận 1, TP.HCM', 'cafe', 10.7733, 106.699, '2026-11-21T01:00:00.000Z')
+on conflict (id) do update set user_id = excluded.user_id, place_ref = excluded.place_ref, name = excluded.name, address = excluded.address, kind = excluded.kind, lat = excluded.lat, lng = excluded.lng, created_at = excluded.created_at;
 
 commit;

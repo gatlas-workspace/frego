@@ -117,6 +117,11 @@ export function createSupabaseDb(client: SupabaseClient, opts: SupabaseDbOptions
       let q = client.from(table).select('*');
       if (o.where) q = q.match(toSnake(o.where) as Record<string, unknown>);
       if (o.in) for (const [k, vs] of Object.entries(o.in)) q = q.in(snakeKey(k), vs as unknown[]);
+      if (o.between) {
+        for (const [k, range] of Object.entries(o.between) as [string, [number, number]][]) {
+          q = q.gte(snakeKey(k), range[0]).lte(snakeKey(k), range[1]);
+        }
+      }
       if (o.order) q = q.order(snakeKey(o.order.column), { ascending: o.order.ascending ?? true });
       if (o.limit) q = q.limit(o.limit);
       const { data, error } = await q;

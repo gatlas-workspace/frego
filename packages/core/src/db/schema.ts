@@ -18,12 +18,14 @@ import type {
   CodeVote,
   Consents,
   FareTable,
+  FavoritePlace,
   FregoCode,
   Invoice,
   LinkedAccount,
   NotificationPrefs,
   Partner,
   Place,
+  Poi,
   PointsEntry,
   Profile,
   PublicCode,
@@ -97,6 +99,10 @@ export interface Tables {
   app_banners: AppBanner;
   /** Ảnh tại quán (chỉ RPC submit_shop_photo / review_shop_photo ghi) */
   shop_photos: ShopPhoto;
+  /** Khám phá: điểm quan tâm công khai (nhập từ OSM). Ai cũng đọc, chỉ quản trị/nhập dữ liệu ghi */
+  pois: Poi;
+  /** Khám phá: nơi người dùng thả tim (chỉ chủ tài khoản; tổng lượt thích đọc qua RPC place_like_counts) */
+  favorite_places: FavoritePlace;
   /** View chỉ đọc: thông tin quán công khai */
   businesses_public: BusinessPublic;
   /** View chỉ đọc: chiến dịch công khai (không có ngân sách) */
@@ -146,6 +152,8 @@ export const PRIMARY_KEYS: { [K in TableName]: keyof Tables[K] & string } = {
   referrals: 'id',
   app_banners: 'id',
   shop_photos: 'id',
+  pois: 'id',
+  favorite_places: 'id',
   businesses_public: 'id',
   campaigns_public: 'id',
   ad_banners_public: 'id',

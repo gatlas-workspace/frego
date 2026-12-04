@@ -146,6 +146,8 @@ export function createMemoryDb(seed: Seed, opts: MemoryDbOptions = {}): MemoryDb
   data.referrals ??= [];
   data.app_banners ??= [];
   data.shop_photos ??= [];
+  data.pois ??= [];
+  data.favorite_places ??= [];
   const codeTaken = (c: string) => data.profiles.some((p) => p.referralCode === c);
   for (const p of data.profiles) if (!p.referralCode) p.referralCode = genReferralCode(p.displayName, codeTaken);
 
@@ -249,6 +251,15 @@ export function createMemoryDb(seed: Seed, opts: MemoryDbOptions = {}): MemoryDb
       if (o.in) {
         const entries = Object.entries(o.in) as [keyof Row<T>, unknown[]][];
         rows = rows.filter((r) => entries.every(([k, vs]) => vs.includes(r[k])));
+      }
+      if (o.between) {
+        const entries = Object.entries(o.between) as [keyof Row<T>, [number, number]][];
+        rows = rows.filter((r) =>
+          entries.every(([k, [lo, hi]]) => {
+            const v = r[k] as unknown as number;
+            return v >= lo && v <= hi;
+          }),
+        );
       }
       if (o.order) {
         const { column, ascending = true } = o.order;
@@ -1182,6 +1193,24 @@ export function createMemoryDb(seed: Seed, opts: MemoryDbOptions = {}): MemoryDb
       };
       data.shop_photos.push(row);
       return row;
+    },
+
+    place_like_counts({ placeRefs }) {
+      // Giống RPC SQL: chỉ tổng số, tối đa 500 địa điểm / lần, bỏ địa điểm 0 lượt thích.
+      const want = new Set(placeRefs.slice(0, 500));
+      const counts = new Map<string, number>();
+      for (const f of data.favorite_places) if (want.has(f.placeRef)) counts.set(f.placeRef, (counts.get(f.placeRef) ?? 0) + 1);
+      return [...counts].map(([placeRef, count]) => ({ placeRef, count }));
+    },
+
+    place_likers({ placeRef, limit = 20 }) {
+      const likes = data.favorite_places
+        .filter((f) => f.placeRef === placeRef)
+        .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+      const likedByMe = !!userId && likes.some((f) => f.userId === userId);
+      const shown = likes.filter((f) => f.userId !== userId && data.consents.some((c) => c.userId === f.userId && c.publicLikes));
+      const names = shown.slice(0, Math.max(0, Math.min(limit, 50))).map((f) => maskName(find('profiles', f.userId)?.displayName ?? ''));
+      return { count: likes.length, likedByMe, names, others: likes.length - names.length - (likedByMe ? 1 : 0) };
     },
 
     business_checkin_count({ businessId }) {

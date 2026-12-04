@@ -19,12 +19,8 @@ export function PushNotif({
     <div
       className={`box-border flex w-full gap-3 rounded-app-ticket bg-app-surface p-3.5 font-app text-app-ink shadow-app-card ${className}`}
     >
-      <span
-        aria-hidden="true"
-        className="flex size-10 flex-none items-center justify-center rounded-app-small bg-app-primary text-lg font-extrabold text-white"
-      >
-        {brand.name.charAt(0)}
-      </span>
+      {/* eslint-disable-next-line @next/next/no-img-element -- logo nhỏ, tĩnh */}
+      <img src="/logos/frego.png" alt="" aria-hidden="true" width={40} height={40} className="block size-10 flex-none rounded-app-small bg-app-primary object-cover" />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[13px] font-bold leading-[1.3] text-app-ink-2">{brand.name}</span>

@@ -13,11 +13,13 @@ import type {
   CampaignEvent,
   Consents,
   FareTable,
+  FavoritePlace,
   FregoCode,
   LinkedAccount,
   NotificationPrefs,
   Partner,
   Place,
+  Poi,
   PointsEntry,
   Profile,
   PublicCode,
@@ -279,6 +281,9 @@ export const referrals: Referral[] = [
 
 export const consents: Consents[] = [
   { userId: DEMO_USER_ID, location: true, shareData: false, personalized: true, updatedAt: vn('2026-08-14 20:14') },
+  // Khám phá: Lan, Hùng cho hiện tên khi thích địa điểm; Vy, Khoa không (gộp vào "người khác").
+  { userId: LAN_ID, location: true, shareData: false, personalized: false, publicLikes: true, updatedAt: vn('2026-11-08 19:04') },
+  { userId: HUNG_ID, location: true, shareData: false, personalized: false, publicLikes: true, updatedAt: vn('2026-11-14 10:01') },
 ];
 
 export const notificationPrefs: NotificationPrefs[] = [
@@ -1068,4 +1073,73 @@ export const adBanners: AdBanner[] = [
     reviewedAt: null,
     reviewedBy: null,
   },
+];
+
+/* ───────────── Khám phá: địa điểm mẫu quanh Quận 1 (DEMO; bản thật nhập từ OpenStreetMap) ───────────── */
+
+const poi = (id: string, name: string, kind: Poi['kind'], address: string, district: string, lat: number, lng: number, openingHours = ''): Poi => ({
+  id,
+  name,
+  kind,
+  address,
+  district,
+  lat,
+  lng,
+  openingHours,
+  source: 'frego',
+  osmId: null,
+});
+
+export const pois: Poi[] = [
+  poi('cv-23-9', 'Công viên 23/9', 'park', 'Đường Phạm Ngũ Lão, Quận 1', 'Quận 1', 10.7687, 106.693),
+  poi('cv-tao-dan', 'Công viên Tao Đàn', 'park', 'Đường Trương Định, Quận 1', 'Quận 1', 10.7745, 106.6925),
+  poi('cv-le-van-tam', 'Công viên Lê Văn Tám', 'park', 'Đường Hai Bà Trưng, Quận 1', 'Quận 1', 10.7883, 106.6966),
+  poi('thao-cam-vien', 'Thảo Cầm Viên', 'park', '2 Nguyễn Bỉnh Khiêm, Quận 1', 'Quận 1', 10.7877, 106.7053, 'Mo-Su 07:00-18:30'),
+  poi('ben-bach-dang', 'Bến Bạch Đằng', 'park', 'Đường Tôn Đức Thắng, Quận 1', 'Quận 1', 10.7745, 106.7067),
+  poi('cv-bo-song', 'Công viên bờ sông Sài Gòn', 'park', 'Đường Nguyễn Hữu Cảnh, Bình Thạnh', 'Bình Thạnh', 10.7955, 106.7225),
+  poi('bt-my-thuat', 'Bảo tàng Mỹ thuật TP.HCM', 'museum', '97A Phó Đức Chính, Quận 1', 'Quận 1', 10.7699, 106.699, 'Tu-Su 08:00-17:00'),
+  poi('bt-chung-tich', 'Bảo tàng Chứng tích Chiến tranh', 'museum', '28 Võ Văn Tần, Quận 3', 'Quận 3', 10.7795, 106.6921, 'Mo-Su 07:30-17:30'),
+  poi('bt-tphcm', 'Bảo tàng TP.HCM', 'museum', '65 Lý Tự Trọng, Quận 1', 'Quận 1', 10.7762, 106.6998, 'Mo-Su 08:00-17:00'),
+  poi('dinh-doc-lap', 'Dinh Độc Lập', 'culture', '135 Nam Kỳ Khởi Nghĩa, Quận 1', 'Quận 1', 10.777, 106.6953, 'Mo-Su 08:00-16:30'),
+  poi('nha-tho-duc-ba', 'Nhà thờ Đức Bà', 'culture', 'Công xã Paris, Quận 1', 'Quận 1', 10.7798, 106.699),
+  poi('buu-dien', 'Bưu điện Thành phố', 'culture', '2 Công xã Paris, Quận 1', 'Quận 1', 10.7799, 106.7),
+  poi('nha-hat', 'Nhà hát Thành phố', 'culture', '7 Công trường Lam Sơn, Quận 1', 'Quận 1', 10.7766, 106.7031),
+  poi('bui-vien', 'Phố đi bộ Bùi Viện', 'culture', 'Đường Bùi Viện, Quận 1', 'Quận 1', 10.7672, 106.6925),
+  poi('cc-42-nguyen-hue', 'Chung cư 42 Nguyễn Huệ', 'cafe', '42 Nguyễn Huệ, Quận 1', 'Quận 1', 10.7737, 106.704),
+  poi('cf-cong-xa', 'Cà phê bệt Công xã Paris', 'cafe', 'Công xã Paris, Quận 1', 'Quận 1', 10.7794, 106.6994),
+  poi('duong-sach', 'Đường sách Nguyễn Văn Bình', 'shop', 'Đường Nguyễn Văn Bình, Quận 1', 'Quận 1', 10.7806, 106.6998, 'Mo-Su 08:00-21:30'),
+  poi('pho-am-thuc-vk', 'Phố ẩm thực Vĩnh Khánh', 'food', 'Đường Vĩnh Khánh, Quận 4', 'Quận 4', 10.7605, 106.7031),
+  poi('ho-thi-ky', 'Chợ hoa Hồ Thị Kỷ', 'food', 'Hẻm Hồ Thị Kỷ, Quận 10', 'Quận 10', 10.7663, 106.6812),
+  poi('ga-nha-hat', 'Ga metro Nhà hát Thành phố', 'station', 'Đường Lê Lợi, Quận 1', 'Quận 1', 10.7759, 106.7027),
+  poi('ga-ba-son', 'Ga metro Ba Son', 'station', 'Đường Tôn Đức Thắng, Quận 1', 'Quận 1', 10.7862, 106.7067),
+];
+
+const fav = (id: string, userId: string, placeRef: string, at: string): FavoritePlace => {
+  const id2 = placeRef.slice(4);
+  const p = pois.find((x) => x.id === id2);
+  const b = businesses.find((x) => x.id === id2);
+  return {
+    id,
+    userId,
+    placeRef,
+    name: p?.name ?? b?.name ?? '',
+    address: p?.address ?? b?.address ?? '',
+    kind: p?.kind ?? 'cafe',
+    lat: p?.lat ?? b?.lat ?? 0,
+    lng: p?.lng ?? b?.lng ?? 0,
+    createdAt: vn(at),
+  };
+};
+
+export const favoritePlaces: FavoritePlace[] = [
+  fav('00000000-0000-4000-8000-00000000f001', DEMO_USER_ID, 'poi:cv-23-9', '2026-10-02 18:10'),
+  fav('00000000-0000-4000-8000-00000000f002', DEMO_USER_ID, 'poi:bt-my-thuat', '2026-10-19 10:30'),
+  fav('00000000-0000-4000-8000-00000000f003', DEMO_USER_ID, 'biz:biz-cafe-may', '2026-11-03 08:05'),
+  fav('00000000-0000-4000-8000-00000000f011', LAN_ID, 'poi:cv-23-9', '2026-11-09 17:00'),
+  fav('00000000-0000-4000-8000-00000000f012', HUNG_ID, 'poi:cv-23-9', '2026-11-15 07:40'),
+  fav('00000000-0000-4000-8000-00000000f013', VY_ID, 'poi:cv-23-9', '2026-11-21 06:30'),
+  fav('00000000-0000-4000-8000-00000000f014', KHOA_ID, 'poi:cv-23-9', '2026-10-20 19:00'),
+  fav('00000000-0000-4000-8000-00000000f015', LAN_ID, 'poi:bt-my-thuat', '2026-11-10 15:00'),
+  fav('00000000-0000-4000-8000-00000000f016', HUNG_ID, 'poi:thao-cam-vien', '2026-11-16 09:00'),
+  fav('00000000-0000-4000-8000-00000000f017', VY_ID, 'biz:biz-cafe-may', '2026-11-21 08:00'),
 ];
