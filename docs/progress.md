@@ -446,3 +446,18 @@ Luồng: B (front-end). Nhánh cục bộ `dong-bo-may`, commit 1da0eeb (canvas)
   1. Chủ sản phẩm chốt 2 landing và các câu trên.
   2. Dựng landing mới.
   3. Build dev client để thử lịch, thông báo, danh bạ trên máy.
+
+## 2026-12-06 · Triển khai landing v3.2 và app web
+
+- Đã làm:
+  - **Landing:** `/` theo V32-Landing (thay trang chủ cũ, chủ sản phẩm đồng ý 06/12/2026); trang doanh nghiệp theo V32-LandingDoanhNghiep ở `/cho-doanh-nghiep` (đường dẫn này do agent chọn, chủ sản phẩm chưa chốt).
+  - **Web:** đẩy commit 2818503 lên nhánh `web-cloudflare`; Workers Builds đã đăng lên frego.vn. Đã mở `/` và `/cho-doanh-nghiep` trên frego.vn: đúng bản mới, console sạch.
+  - **App:** `expo export --platform web` rồi `eas deploy --prod`; frego.expo.app chạy bản mới (mở vào `/chao-mung`), console sạch.
+  - Cả hai chạy DEMO (không có biến môi trường Supabase).
+- Kiểm tra: `test` 236 ca xanh; `typecheck`, `lint` sạch; `cf:build` chạy được.
+- Chưa làm:
+  - Bản iOS/Android: chưa `eas build`. Bản native cũ không có expo-calendar, expo-contacts, expo-notifications, expo-haptics.
+  - Không chạy `eas update`: `runtimeVersion` đang theo `sdkVersion`, cập nhật OTA sẽ làm bản native cũ lỗi vì thiếu module mới. Nên đổi sang chính sách `fingerprint` trước khi dùng OTA.
+- Còn mở:
+  - Chốt đường dẫn trang doanh nghiệp `/cho-doanh-nghiep`.
+  - Các câu cho chủ sản phẩm ở mục 2026-12-05/06 phía trên vẫn còn nguyên.
