@@ -43,3 +43,9 @@ Khi promote: đổi dòng cuối thành `promoted: <file vùng>.md, yyyy-mm-dd`,
 - Nguyên nhân: hai biến thể `max-[…]` tuỳ ý cùng khớp ở 320px, thứ tự trong CSS do Tailwind xếp, không theo thứ tự viết trong `className`.
 - Fix/bài học: dùng khoảng không chồng nhau, vd. `min-[375px]:max-[420px]:max-w-[72px]`, thay vì viết biến thể nhỏ hơn để ghi đè. Kiểm bằng `getComputedStyle` ở đúng bề rộng.
 - promoted: chưa
+
+### MapLibre gắn vào Leaflet: `load` không phát, mức thu phóng lệch 1 · 2026-12-06 · Khám phá
+- Triệu chứng: `BaseLayer.web.tsx` đổi nhãn sang tiếng Việt và ẩn ranh giới trong `gl.once('load')`, nhưng trên bản đồ nhãn vẫn kiểu mặc định; `gl.loaded()` và `gl.isStyleLoaded()` luôn `false` dù tile đã vẽ. Lớp `poi` thêm với `minzoom: 15` không hiện ở mức Leaflet 15.
+- Nguyên nhân: `load` chờ mọi nguồn của kiểu OpenFreeMap Positron báo xong, có nguồn không bao giờ xong nên sự kiện không phát. `@maplibre/maplibre-gl-leaflet` chạy MapLibre thấp hơn Leaflet 1 mức (tile 512 so với 256).
+- Fix/bài học: đổi lớp ở `style.load` (kiểu đã đọc xong là đủ). Ngưỡng `minzoom` của lớp MapLibre tính theo mức MapLibre: Leaflet 15 = MapLibre 14. Kiểm bằng `gl.getLayoutProperty(...)` và `gl.getZoom()`, đừng tin nhãn trên ảnh chụp.
+- promoted: chưa

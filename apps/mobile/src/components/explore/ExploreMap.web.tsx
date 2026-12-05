@@ -2,12 +2,14 @@ import 'leaflet/dist/leaflet.css';
 import '../map/map.css';
 import './explore.css';
 import type L from 'leaflet';
+import type { Map as GlMap } from 'maplibre-gl';
 import { useEffect, useImperativeHandle, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Circle, MapContainer, Polygon, useMapEvents } from 'react-leaflet';
-import type { Bounds, ExplorePin, LatLng } from '@frego/core';
+import { distanceM, type Bounds, type ExplorePin, type LatLng } from '@frego/core';
 import { BaseLayer, MapCleanup } from '../map/BaseLayer.web';
 import { colors } from '@/theme/tokens';
+import { addMapPoiLayer, mapPoiAt, setMapPoiFrego, type FregoMark } from './mapPois.web';
 import { RingLabel } from './RingLabel';
 import { fogCells, ringTop, type ExploreMapProps } from './mapTypes';
 import { MeDot, PIN_ANCHOR, PinContent, pinKind, SelectedPlacePin, SelectedShopPin } from './pins';
@@ -21,9 +23,15 @@ function toBounds(m: L.Map): Bounds {
   return { north: b.getNorth(), south: b.getSouth(), east: b.getEast(), west: b.getWest() };
 }
 
-/** Theo dõi kéo/phóng: cập nhật khung nhìn và vẽ lại lớp ghim. */
-function Events({ onMove, onPress }: { onMove: () => void; onPress?: () => void }) {
-  useMapEvents({ move: onMove, zoom: onMove, moveend: onMove, resize: onMove, click: () => onPress?.() });
+/** Theo dõi kéo/phóng: cập nhật khung nhìn và vẽ lại lớp ghim. Chạm: trả toạ độ chỗ chạm. */
+function Events({ onMove, onPress }: { onMove: () => void; onPress?: (at: LatLng) => void }) {
+  useMapEvents({
+    move: onMove,
+    zoom: onMove,
+    moveend: onMove,
+    resize: onMove,
+    click: (e) => onPress?.({ lat: e.latlng.lat, lng: e.latlng.lng }),
+  });
   return null;
 }
 
@@ -40,6 +48,7 @@ export function ExploreMap({
   selected,
   onSelect,
   onMapPress,
+  onPoiPress,
   onBoundsChange,
   fog,
   fogHidden,
@@ -50,6 +59,24 @@ export function ExploreMap({
   const [map, setMap] = useState<L.Map | null>(null);
   const [tick, setTick] = useState(0);
   const [bounds, setBounds] = useState<Bounds | null>(null);
+  const [gl, setGl] = useState<GlMap | null>(null);
+
+  // Ghim Frego đang vẽ: tên trùng thì lớp nền bỏ, chữ của nền tránh chỗ ghim.
+  // Khoá bằng giá trị (không bằng object `selected` mới mỗi lần màn vẽ lại) để khỏi nạp lại lớp chắn thừa.
+  const selRef = selected?.ref;
+  const selLat = selected?.lat;
+  const selLng = selected?.lng;
+  const selName = selected?.name;
+  const marks = useMemo<FregoMark[]>(
+    () => [
+      ...(hidePins ? [] : pins.filter((p) => p.ref !== selRef).map((p) => ({ lat: p.lat, lng: p.lng, kind: pinKind(p), name: p.name }))),
+      ...(selRef && selLat !== undefined && selLng !== undefined ? [{ lat: selLat, lng: selLng, kind: 'sel' as const, name: selName ?? '' }] : []),
+    ],
+    [pins, selRef, selLat, selLng, selName, hidePins],
+  );
+  useEffect(() => {
+    if (gl && onPoiPress) setMapPoiFrego(gl, marks);
+  }, [gl, marks, onPoiPress]);
 
   useImperativeHandle(
     ref,
@@ -107,9 +134,24 @@ export function ExploreMap({
         keyboard={interactive}
         style={{ width: '100%', height: '100%', background: colors.mapBg, '--frego-focus': colors.primary } as CSSProperties}
       >
-        <BaseLayer />
+        <BaseLayer
+          onGl={(m) => {
+            if (m && onPoiPress) addMapPoiLayer(m, marks);
+            setGl(m);
+          }}
+        />
         <MapCleanup />
-        <Events onMove={onMove} onPress={onMapPress} />
+        <Events
+          onMove={onMove}
+          onPress={(at) => {
+            const poi = gl && onPoiPress ? mapPoiAt(gl, at) : null;
+            if (!poi) return onMapPress?.();
+            // Tên trùng một ghim Frego gần đó (≤ 150 m): mở ghim Frego (có mã, lượt thích) thay vì bản sao từ nền.
+            const twin = pins.find((p) => p.name === poi.name && distanceM(p, poi) <= 150);
+            if (twin) onSelect(twin.ref);
+            else onPoiPress!(poi);
+          }}
+        />
         {cells ? (
           <>
             <Polygon

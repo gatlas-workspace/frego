@@ -3,7 +3,9 @@
  * 5f V32-KhamPhaViTri, 5g V32-KhamPhaDongY, 5h V32-KhamPhaLuotDung).
  * Bản đồ + lớp ô lục giác (chỉ ô trong khung nhìn) + vòng 1 km + ghim 3 kiểu; tấm "Quanh đây" 3 tab; tấm chi tiết quán /
  * địa điểm thay nội dung ngay khi bấm ghim khác. Dữ liệu: `createExploreService` (DEMO hoặc Supabase).
- * Ẩn vì chờ phần sau: nút "Bạn bè" (5h, luồng Rủ bạn M9), vé "Quà riêng" (G08). "Cả khi chạy nền" không làm (không quyền nền).
+ * Nút "Bạn bè" góc dưới trái mở Rủ bạn (5h → 5j1 `/ru-ban`), nút về vị trí góc dưới phải (bảng 5h, 05/12/2026).
+ * Bản web: chạm tên địa điểm có sẵn trên nền bản đồ (lớp `poi` OpenStreetMap) mở tấm chi tiết để thả tim (06/12/2026).
+ * Ẩn vì chờ phần sau: vé "Quà riêng" (G08). "Cả khi chạy nền" không làm (không quyền nền).
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -15,6 +17,7 @@ import {
   EXPLORE_FILTERS,
   formatNumber,
   isZoomedOut,
+  mapPoiRef,
   nearSummary,
   NEARBY_RADIUS_M,
   type Bounds,
@@ -28,7 +31,7 @@ import { ExploreMap } from '@/components/explore/ExploreMap';
 import { ExploreRowItem } from '@/components/explore/ExploreRowItem';
 import { ExploreSheet } from '@/components/explore/ExploreSheet';
 import { LocationCard } from '@/components/explore/LocationCard';
-import { DistanceBadge, MapIconButton } from '@/components/explore/MapButtons';
+import { DistanceBadge, MapFriendButton, MapIconButton } from '@/components/explore/MapButtons';
 import type { ExploreMapHandle, ExploreSelected } from '@/components/explore/mapTypes';
 import { PlaceDetail } from '@/components/explore/PlaceDetail';
 import { EXPLORE_QK, Q1_CENTER, useExplore } from '@/components/explore/useExplore';
@@ -102,6 +105,12 @@ export default function KhamPhaScreen() {
     placeholderData: keepPreviousData,
   });
   const pinList = useMemo(() => (zoomedOut ? [] : (pins.data ?? [])), [pins.data, zoomedOut]);
+  // Nơi đang mở vẽ bằng ghim đang chọn; ẩn ghim thường của nó. Nơi chạm trên nền bản đồ mở bằng mã dài "geo:…|tên",
+  // lưu xong thì ghim yêu thích mang mã ngắn "geo:lat,lng" (phần trước dấu "|").
+  const mapPins = useMemo(() => {
+    const key = selectedRef?.split('|')[0];
+    return key ? pinList.filter((p) => p.ref !== key) : pinList;
+  }, [pinList, selectedRef]);
 
   const nearKey = me ? `${me.lat.toFixed(4)},${me.lng.toFixed(4)}` : boundsKey(bounds);
   const center = me ?? (bounds ? { lat: (bounds.north + bounds.south) / 2, lng: (bounds.east + bounds.west) / 2 } : Q1_CENTER);
@@ -145,16 +154,22 @@ export default function KhamPhaScreen() {
   });
 
   const like = useMutation({
-    mutationFn: async ({ ref, liked }: { ref: string; liked: boolean; name: string }) => {
-      if (liked) await ex.unlike(ref);
-      else await ex.like(ref);
+    /** `reopen`: mã đầy đủ để tấm chi tiết giữ tên sau khi bỏ thích một nơi lưu bằng toạ độ (mã ngắn không có tên). */
+    // Trả mã đã lưu: nơi chạm trên nền bản đồ mở bằng mã dài, lưu bằng mã ngắn (hàng "Gần đây" dùng mã ngắn).
+    mutationFn: async ({ ref, liked }: { ref: string; liked: boolean; name: string; reopen?: string }): Promise<string> => {
+      if (liked) {
+        await ex.unlike(ref);
+        return ref.split('|')[0]!;
+      }
+      return ex.like(ref);
     },
-    onSuccess: (_, v) => {
+    onSuccess: (saved, v) => {
       if (v.liked) {
-        setRecentNew((r) => r.filter((x) => x !== v.ref));
+        if (v.reopen) setSelectedRef((cur) => (cur === v.ref ? v.reopen! : cur));
+        setRecentNew((r) => r.filter((x) => x !== saved && x !== v.ref));
         toast.show(`Đã bỏ ${v.name} khỏi bản đồ của bạn`);
       } else {
-        setRecentNew((r) => [v.ref, ...r.filter((x) => x !== v.ref)]);
+        setRecentNew((r) => [saved, ...r.filter((x) => x !== saved)]);
         toast.show(`Đã thêm ${v.name} vào bản đồ của bạn · xem ở tab Gần đây`);
       }
     },
@@ -189,8 +204,9 @@ export default function KhamPhaScreen() {
     router.setParams({ place: undefined });
   }, [place]);
 
-  // Ghim đang chọn nằm trên mép tấm chi tiết.
-  const d = selectedRef && detail.data?.ref === selectedRef ? detail.data : null;
+  // Ghim đang chọn nằm trên mép tấm chi tiết. So theo phần trước dấu "|": đổi giữa mã ngắn và mã đầy đủ của cùng một
+  // nơi (bỏ thích) không làm tấm nháy trạng thái đang tải.
+  const d = selectedRef && detail.data && detail.data.ref.split('|')[0] === selectedRef.split('|')[0] ? detail.data : null;
   useEffect(() => {
     // Giữa khoảng từ dưới nút quay lại (52 + 44) tới mép tấm: không để bong bóng tên nằm dưới nút.
     if (d && detailH) mapRef.current?.focus(d, Math.max(0, detailH - (top + 44)));
@@ -242,12 +258,13 @@ export default function KhamPhaScreen() {
         initialCenter={Q1_CENTER}
         me={me}
         ringRadiusM={NEARBY_RADIUS_M}
-        pins={pinList}
+        pins={mapPins}
         selected={selected}
         onSelect={openPlace}
         onMapPress={() => {
           if (selectedRef) closeDetail();
         }}
+        onPoiPress={(p) => openPlace(mapPoiRef(p))}
         onBoundsChange={setBounds}
         fog={fogOn && !zoomedOut && !needLocation ? opened : null}
         fogHidden={nearOpen}
@@ -300,14 +317,13 @@ export default function KhamPhaScreen() {
         </View>
       ) : null}
 
-      {/* Dưới (tấm đóng): về vị trí + "Trong vòng 1 km" / phóng gần / trống */}
+      {/* Dưới (tấm đóng): Bạn bè (trái) + về vị trí (phải), rồi "Trong vòng 1 km" / phóng gần / trống */}
       {showChrome ? (
         <View style={{ position: 'absolute', left: 16, right: 16, bottom: 40, zIndex: 4, gap: 10 }}>
-          {me ? (
-            <View style={{ flexDirection: 'row' }}>
-              <MapIconButton icon="locate" label="Về vị trí của tôi" onPress={() => mapRef.current?.focus(me)} />
-            </View>
-          ) : null}
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <MapFriendButton onPress={() => router.push('/ru-ban')} />
+            {me ? <MapIconButton icon="locate" label="Về vị trí của tôi" onPress={() => mapRef.current?.focus(me)} /> : null}
+          </View>
           {zoomedOut ? (
             <MapCard
               kind="peek"
@@ -434,7 +450,17 @@ export default function KhamPhaScreen() {
                 <PlaceDetail
                   detail={d}
                   titleId={detailTitleId}
-                  onToggleLike={() => like.mutate({ ref: d.ref, liked: d.liked, name: d.name })}
+                  onToggleLike={() =>
+                    like.mutate({
+                      ref: d.ref,
+                      liked: d.liked,
+                      name: d.name,
+                      reopen:
+                        d.liked && /^geo:[^|]*$/.test(d.ref)
+                          ? mapPoiRef({ lat: d.lat, lng: d.lng, name: d.name, address: d.address, kind: 'poiKind' in d.tone ? d.tone.poiKind : 'other' })
+                          : undefined,
+                    })
+                  }
                   onShare={() => Share.share({ message: [d.name, d.address].filter(Boolean).join(' · ') }).catch(() => {})}
                   onLikers={() => router.push({ pathname: '/kham-pha/nguoi-thich', params: { ref: d.ref, name: d.name } })}
                   onDirections={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}`).catch(() => {})}

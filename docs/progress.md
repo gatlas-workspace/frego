@@ -462,3 +462,18 @@ Luồng: B (front-end). Nhánh cục bộ `dong-bo-may`, commit 1da0eeb (canvas)
   - Chốt đường dẫn trang doanh nghiệp `/cho-doanh-nghiep`.
   - Các câu cho chủ sản phẩm ở mục 2026-12-05/06 phía trên vẫn còn nguyên.
 - Bổ sung cùng ngày: chủ sản phẩm chốt đường dẫn landing doanh nghiệp là `/doanhnghiep`. Đã đổi thư mục route và thêm chuyển hướng 308 từ `/cho-doanh-nghiep` (đường dẫn này đã chạy trên frego.vn) trong `apps/web/next.config.ts`. Cổng doanh nghiệp vẫn ở `/doanh-nghiep`.
+
+## 2026-12-06 · Khám phá: nút Bạn bè, chạm địa điểm có sẵn trên bản đồ (web)
+
+- Yêu cầu chủ sản phẩm (ảnh chụp frego.expo.app trên iPhone): nút Bạn bè bên trái, định vị bên phải như thiết kế; chạm được địa điểm có sẵn trên bản đồ (vd. Phố đi bộ Bùi Viện) để lưu vào Yêu thích.
+- Đã làm:
+  - **Nút:** hàng dưới bản đồ theo bảng 5h (V32-KhamPhaLuotDung): `MapFriendButton` (vật 3D buddy, tròn 52, mở `/ru-ban`) bên trái, "Về vị trí của tôi" bên phải (chỉ hiện khi có vị trí).
+  - **Địa điểm nền (chỉ web):** lớp `poi` của OpenStreetMap có sẵn trong tile OpenFreeMap, vẽ thành chữ xám có chấm (`components/explore/mapPois.web.ts`). Chạm → tấm chi tiết (mã `geo:lat,lng|tên|địa chỉ|loại`) → thả tim lưu bằng mã ngắn `geo:lat,lng` như cột `favorite_places.place_ref`. Không thêm dịch vụ ngoài, không đổi SQL. Lớp chắn vô hình giữ chữ của nền khỏi đè ghim Frego; chạm tên trùng ghim Frego gần đó thì mở ghim Frego. Bỏ trạm xe buýt, ATM, lối vào.
+  - **Core:** `poiKindOfOsm`, `mapPoiRef`; `resolve/place/unlike/likers` hiểu cả mã dài và mã ngắn của nơi lưu bằng toạ độ (test `explore-map-poi.test.ts`, 5 ca).
+  - **Sửa lỗi có từ trước:** `BaseLayer.web.tsx` chờ sự kiện `load` không bao giờ phát, nên nhãn tiếng Việt và ẩn ranh giới hành chính chưa từng chạy; đổi sang `style.load` (gotcha mới). Mọi bản đồ web giờ ghi tên đường tiếng Việt.
+- Kiểm tra: `test` 241 ca xanh; `typecheck`, `lint` sạch. Thử trên bản web ở máy: chạm Circle K → tấm "Circle K · Mua sắm" → thả tim → thành ghim yêu thích (còn sau khi tải lại) → bỏ thích vẫn giữ tên; nút Bạn bè mở tấm Rủ bạn. Rà soát độc lập 3 hướng, 4 lỗi đã xác nhận và đã sửa.
+- Chưa làm / giới hạn:
+  - Bản app native (Apple Maps) chưa chạm được địa điểm nền: react-native-maps chỉ có `onPoiClick` với Google Maps. Làm cùng đợt build native.
+  - Tên địa điểm nền vẽ trên canvas: bàn phím và trình đọc màn hình không tới được (đường thay thế: tìm kiếm, danh sách Địa điểm của bạn).
+  - Nút định vị bên phải chưa thử được trên máy có quyền vị trí (trình duyệt xem thử không cấp vị trí).
+  - Chưa đăng lên frego.expo.app.

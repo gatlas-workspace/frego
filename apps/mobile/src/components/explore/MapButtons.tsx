@@ -5,9 +5,9 @@
  * `MapCardButton` giữ làm lối tắt.
  */
 import type { ReactNode } from 'react';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { IconName } from '@frego/core';
-import { IconButton, T } from '@/components/ui';
+import { focusRingStyle, IconButton, Object3D, pressFeedback, T, useFocusRing } from '@/components/ui';
 import { colors, radius, shadow } from '@/theme/tokens';
 
 const E1 = { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.lineSoft, boxShadow: shadow.e1 } as const;
@@ -42,6 +42,31 @@ export function MapIconButton({ icon, label, onPress, shape = 'round', pressed, 
       iconColor={shape === 'square' ? colors.ink : colors.primary}
       style={style}
     />
+  );
+}
+
+/**
+ * Nút Bạn bè góc dưới trái bản đồ Khám phá (`.kp-friend`, bảng 5h V32-KhamPhaLuotDung 05/12/2026): tròn 52, nền `.e1`,
+ * vật 3D "Buddy" 40. Mở luồng Rủ bạn (5j1 `/ru-ban`).
+ */
+export function MapFriendButton({ onPress }: { onPress: () => void }) {
+  const ring = useFocusRing();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel="Bạn bè: rủ bạn cùng đến một địa điểm"
+      onPress={onPress}
+      onFocus={ring.onFocus}
+      onBlur={ring.onBlur}
+      style={({ pressed }) => [
+        E1,
+        { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+        pressFeedback(pressed, 'button'),
+        focusRingStyle(ring.visible, false, E1.boxShadow),
+      ]}
+    >
+      <Object3D name="buddy" size="row" />
+    </Pressable>
   );
 }
 

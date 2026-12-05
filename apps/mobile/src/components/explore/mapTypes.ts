@@ -1,5 +1,5 @@
 import type { Ref } from 'react';
-import { cellId, cellPolygon, cellsInBounds, neighbors, type Bounds, type ExplorePin, type LatLng, type Object3DKey } from '@frego/core';
+import { cellId, cellPolygon, cellsInBounds, neighbors, type Bounds, type ExplorePin, type LatLng, type Object3DKey, type PoiKind } from '@frego/core';
 
 /** Ghim đang mở trong tấm chi tiết: quán (5b, ghim cuống vé) hoặc địa điểm (5c, bong bóng tên). */
 export interface ExploreSelected {
@@ -12,6 +12,14 @@ export interface ExploreSelected {
   liked: boolean;
   /** Ngoài giờ tặng mã: vật mờ */
   dim: boolean;
+  lat: number;
+  lng: number;
+}
+
+/** Một địa điểm có sẵn trên nền bản đồ (lớp `poi` của OpenStreetMap), người dùng vừa chạm vào. */
+export interface MapPoi {
+  name: string;
+  kind: PoiKind;
   lat: number;
   lng: number;
 }
@@ -40,6 +48,11 @@ export interface ExploreMapProps {
   onSelect: (ref: string) => void;
   /** Chạm nền bản đồ (đóng tấm). */
   onMapPress?: () => void;
+  /**
+   * Chạm tên một địa điểm có sẵn của nền bản đồ (không phải ghim Frego). Chỉ bản web: nền OpenFreeMap có lớp `poi`;
+   * bản app (Apple Maps) chưa có sự kiện này, để làm cùng bản native.
+   */
+  onPoiPress?: (p: MapPoi) => void;
   onBoundsChange?: (b: Bounds) => void;
   /** Lớp ô lục giác: null = ẩn; có thì là tập mã ô đã mở. */
   fog: ReadonlySet<string> | null;

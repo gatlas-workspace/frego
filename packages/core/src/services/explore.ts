@@ -57,6 +57,67 @@ export const POI_KIND_ICON: Record<PoiKind, IconName> = {
   other: 'pin',
 };
 
+/**
+ * Lớp `poi` của OpenMapTiles (tile nền OpenFreeMap): `class` → loại của Frego. Lớp này gom thẻ OSM thành class
+ * (vd. restaurant, cafe, park, shop, railway); class không có ở đây là "other".
+ */
+const OSM_CLASS_KIND: Record<string, PoiKind> = {
+  cafe: 'cafe',
+  restaurant: 'food',
+  fast_food: 'food',
+  food_court: 'food',
+  bar: 'food',
+  beer: 'food',
+  ice_cream: 'food',
+  bakery: 'food',
+  park: 'park',
+  garden: 'park',
+  playground: 'park',
+  zoo: 'park',
+  museum: 'museum',
+  art_gallery: 'museum',
+  shop: 'shop',
+  grocery: 'shop',
+  marketplace: 'shop',
+  clothing_store: 'shop',
+  jewelry: 'shop',
+  furniture: 'shop',
+  alcohol_shop: 'shop',
+  railway: 'station',
+  bus: 'station',
+  aerialway: 'station',
+  attraction: 'culture',
+  place_of_worship: 'culture',
+  monument: 'culture',
+  castle: 'culture',
+  theatre: 'culture',
+  cinema: 'culture',
+  library: 'culture',
+  stadium: 'culture',
+  town_hall: 'culture',
+};
+
+/** Loại của một điểm trong lớp `poi` (OpenMapTiles): thử `class` rồi tới `subclass`. */
+export function poiKindOfOsm(cls: string | undefined, subclass?: string): PoiKind {
+  return (cls && OSM_CLASS_KIND[cls]) || (subclass && OSM_CLASS_KIND[subclass]) || 'other';
+}
+
+/**
+ * Mã mở tấm chi tiết cho một điểm chạm trên nền bản đồ: "geo:lat,lng|Tên||loại". Lưu (thả tim) thì thành mã ngắn
+ * "geo:lat,lng" như cột favorite_places.place_ref; tên, loại nằm ở cột riêng.
+ */
+export function mapPoiRef(p: { lat: number; lng: number; name: string; kind: PoiKind; address?: string }): string {
+  return `${geoPlaceId({ lat: p.lat, lng: p.lng, name: p.name, address: p.address ?? '' })}|${p.kind}`;
+}
+
+/** Mã lưu của một nơi: "geo:…|…" rút về "geo:lat,lng"; "poi:", "biz:" giữ nguyên. */
+const storedRef = (ref: string) => (ref.startsWith('geo:') ? ref.split('|')[0]! : ref);
+/** Loại ghi ở phần thứ tư của mã "geo:" (mapPoiRef). */
+const geoKindOf = (ref: string): PoiKind | null => {
+  const k = ref.split('|')[3];
+  return k && k in POI_KIND_LABEL ? (k as PoiKind) : null;
+};
+
 /** Ô màu cho ghim/ô logo: quán dùng màu ngành (CategoryKey), địa điểm dùng loại (PoiKind). App đổi ra màu token. */
 export type ExploreTone = { category: CategoryKey } | { poiKind: PoiKind };
 
@@ -510,14 +571,16 @@ export function createExploreService(db: Db, opts: ExploreServiceOptions = {}) {
       return { ref, name: biz.name, address: biz.address, kind, lat: biz.lat, lng: biz.lng, poi: null, biz, openingHours: bizHours(biz.openHours) };
     }
     if (ref.startsWith('geo:')) {
-      const fav = (await myFavorites()).find((f) => f.placeRef === ref);
+      // Đã lưu thì lấy dòng đã lưu (mã ngắn, hoặc mã dài nếu lưu từ bản cũ); chưa lưu thì `ref` là mã ngắn để thả tim.
+      const key = storedRef(ref);
+      const fav = (await myFavorites()).find((f) => f.placeRef === ref || f.placeRef === key);
       const g = parseGeoPlaceId(ref);
       if (!g) return null;
       return {
-        ref,
+        ref: fav?.placeRef ?? key,
         name: fav?.name || g.name,
         address: fav?.address || g.address,
-        kind: fav?.kind ?? 'other',
+        kind: fav?.kind ?? geoKindOf(ref) ?? 'other',
         lat: g.lat,
         lng: g.lng,
         poi: null,
@@ -660,9 +723,10 @@ export function createExploreService(db: Db, opts: ExploreServiceOptions = {}) {
     async place(ref: string, near?: LatLng | null): Promise<ExplorePlaceView | null> {
       const r = await resolve(ref);
       if (!r) return null;
-      const [shopMap, favs, counts, visitsOf] = await Promise.all([shops(), myFavorites(), likeCounts([ref]), visitCounter()]);
-      const liked = favs.some((f) => f.placeRef === ref);
-      const likeCount = counts.get(ref) ?? 0;
+      // `r.ref`: mã đã lưu (nơi chạm trên nền bản đồ mở bằng mã dài "geo:…|tên", lưu bằng mã ngắn).
+      const [shopMap, favs, counts, visitsOf] = await Promise.all([shops(), myFavorites(), likeCounts([r.ref]), visitCounter()]);
+      const liked = favs.some((f) => f.placeRef === r.ref);
+      const likeCount = counts.get(r.ref) ?? 0;
       const visits = visitsOf(ref, r);
       const own = r.biz ? shopMap.get(r.biz.id) : undefined;
       const deal = own ? dealOf(own) : null;
@@ -739,13 +803,16 @@ export function createExploreService(db: Db, opts: ExploreServiceOptions = {}) {
 
     async unlike(ref: string): Promise<void> {
       const uid = me();
-      const rows = await db.list('favorite_places', { where: { userId: uid, placeRef: ref } });
-      for (const f of rows) await db.remove('favorite_places', f.id);
+      const refs = new Set([ref, storedRef(ref)]);
+      for (const r of refs) {
+        const rows = await db.list('favorite_places', { where: { userId: uid, placeRef: r } });
+        for (const f of rows) await db.remove('favorite_places', f.id);
+      }
     },
 
     /** Danh sách người thích (bấm vào số lượt thích). */
     async likers(ref: string): Promise<ExploreLikersView> {
-      const r = await db.rpc('place_likers', { placeRef: ref, limit: 30 });
+      const r = await db.rpc('place_likers', { placeRef: storedRef(ref), limit: 30 });
       return {
         title: likeText(r.count, r.likedByMe),
         likedByMe: r.likedByMe,

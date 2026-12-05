@@ -4,7 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import './map.css';
 import L from 'leaflet';
 import { maplibreGL } from '@maplibre/maplibre-gl-leaflet';
-import { setWorkerUrl } from 'maplibre-gl';
+import { setWorkerUrl, type Map as GlMap } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
 import { TileLayer, useMap } from 'react-leaflet';
 import { colors, fontFamily, shadow } from '@/theme/tokens';
@@ -35,9 +35,17 @@ function hasWebGL() {
   }
 }
 
-/** Nền Positron (MapLibre) hoặc raster dự phòng. */
-export function BaseLayer({ attributionBottom = 0 }: { attributionBottom?: number }) {
+/**
+ * Nền Positron (MapLibre) hoặc raster dự phòng.
+ * `onGl`: nhận bản đồ MapLibre khi kiểu nền đã tải (để thêm lớp riêng, vd. tên địa điểm chạm được ở Khám phá);
+ * null khi gỡ. Nền raster dự phòng không gọi.
+ */
+export function BaseLayer({ attributionBottom = 0, onGl }: { attributionBottom?: number; onGl?: (gl: GlMap | null) => void }) {
   const map = useMap();
+  const onGlRef = useRef(onGl);
+  useEffect(() => {
+    onGlRef.current = onGl;
+  });
   const [fallback] = useState(() => !hasWebGL());
   const ctrl = useRef<L.Control | null>(null);
   // Ghi nguồn (bắt buộc theo giấy phép OSM/OpenFreeMap) thu gọn thành nút ⓘ nhỏ ở góc dưới phải — chốt 27/11/2026.
@@ -75,11 +83,16 @@ export function BaseLayer({ attributionBottom = 0 }: { attributionBottom?: numbe
         if (gl.getLayer(id)) gl.setLayoutProperty(id, 'visibility', 'none');
       }
     };
-    gl.once('load', () => {
+    // Đổi lớp ngay khi kiểu nền đã đọc xong (`style.load`). Không dùng `load`: sự kiện đó chờ mọi tile của mọi nguồn
+    // tải xong, và với nền OpenFreeMap có lúc không bao giờ phát (kiểm 06/12/2026) nên nhãn tiếng Việt, ẩn ranh giới
+    // và lớp riêng (`onGl`) không chạy.
+    gl.once('style.load', () => {
       vietnamese();
       hideBoundaries();
+      onGlRef.current?.(gl);
     });
     return () => {
+      onGlRef.current?.(null);
       layer.remove();
     };
   }, [map, fallback]);
