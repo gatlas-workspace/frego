@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Nhãn trạng thái</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<span style="box-sizing:border-box;display:inline-flex;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"><sc-if value="{{ tGreen }}" hint-placeholder-val="{{ true }}"><sc-if value="{{ isStatus }}" hint-placeholder-val="{{ true }}"><span style="box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px 0 7px;border-radius:10px;background:#DBEDDB;color:#1C3829;font-size:12px;font-weight:500;line-height:1;white-space:nowrap"><span aria-hidden="true" style="box-sizing:border-box;width:8px;height:8px;flex:none;border-radius:4px;background:#6C9B7D"></span>{{ text }}</span></sc-if><sc-if value="{{ isTag }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:3px;background:#DBEDDB;color:#1C3829;font-size:12px;font-weight:500;line-height:1;white-space:nowrap">{{ text }}</span></sc-if></sc-if><sc-if value="{{ tAmber }}" hint-placeholder-val="{{ false }}"><sc-if value="{{ isStatus }}" hint-placeholder-val="{{ true }}"><span style="box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px 0 7px;border-radius:10px;background:#FDECC8;color:#402C1B;font-size:12px;font-weight:500;line-height:1;white-space:nowrap"><span aria-hidden="true" style="box-sizing:border-box;width:8px;height:8px;flex:none;border-radius:4px;background:#CB912F"></span>{{ text }}</span></sc-if><sc-if value="{{ isTag }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:3px;background:#FDECC8;color:#402C1B;font-size:12px;font-weight:500;line-height:1;white-space:nowrap">{{ text }}</span></sc-if></sc-if><sc-if value="{{ tGrey }}" hint-placeholder-val="{{ false }}"><sc-if value="{{ isStatus }}" hint-placeholder-val="{{ true }}"><span style="box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px 0 7px;border-radius:10px;background:#E3E2E0;color:#32302C;font-size:12px;font-weight:500;line-height:1;white-space:nowrap"><span aria-hidden="true" style="box-sizing:border-box;width:8px;height:8px;flex:none;border-radius:4px;background:#A3A29E"></span>{{ text }}</span></sc-if><sc-if value="{{ isTag }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:3px;background:#E3E2E0;color:#32302C;font-size:12px;font-weight:500;line-height:1;white-space:nowrap">{{ text }}</span></sc-if></sc-if><sc-if value="{{ tRed }}" hint-placeholder-val="{{ false }}"><sc-if value="{{ isStatus }}" hint-placeholder-val="{{ true }}"><span style="box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px 0 7px;border-radius:10px;background:#FFE2DD;color:#5D1715;font-size:12px;font-weight:500;line-height:1;white-space:nowrap"><span aria-hidden="true" style="box-sizing:border-box;width:8px;height:8px;flex:none;border-radius:4px;background:#E16F64"></span>{{ text }}</span></sc-if><sc-if value="{{ isTag }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:3px;background:#FFE2DD;color:#5D1715;font-size:12px;font-weight:500;line-height:1;white-space:nowrap">{{ text }}</span></sc-if></sc-if><sc-if value="{{ tIndigo }}" hint-placeholder-val="{{ false }}"><sc-if value="{{ isStatus }}" hint-placeholder-val="{{ true }}"><span style="box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px 0 7px;border-radius:10px;background:#D3E5EF;color:#183347;font-size:12px;font-weight:500;line-height:1;white-space:nowrap"><span aria-hidden="true" style="box-sizing:border-box;width:8px;height:8px;flex:none;border-radius:4px;background:#5B97BD"></span>{{ text }}</span></sc-if><sc-if value="{{ isTag }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:3px;background:#D3E5EF;color:#183347;font-size:12px;font-weight:500;line-height:1;white-space:nowrap">{{ text }}</span></sc-if></sc-if><sc-if value="{{ tDeal }}" hint-placeholder-val="{{ false }}"><sc-if value="{{ isStatus }}" hint-placeholder-val="{{ true }}"><span style="box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px 0 7px;border-radius:10px;background:#FADEC9;color:#49290E;font-size:12px;font-weight:500;line-height:1;white-space:nowrap"><span aria-hidden="true" style="box-sizing:border-box;width:8px;height:8px;flex:none;border-radius:4px;background:#D9730D"></span>{{ text }}</span></sc-if><sc-if value="{{ isTag }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:3px;background:#FADEC9;color:#49290E;font-size:12px;font-weight:500;line-height:1;white-space:nowrap">{{ text }}</span></sc-if></sc-if></span>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tone": {"editor": "enum", "options": ["green", "amber", "grey", "red", "indigo", "deal"], "default": "green"}, "shape": {"editor": "enum", "options": ["status", "tag"], "default": "status"}, "$preview": {"width": 96, "height": 20}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props || {};
+    const str = (v, d) => (v === undefined || v === null ? d : String(v));
+    const flag = (v, d) => (v === undefined || v === null || v === '' ? d : v === true || v === 'true');
+    const tone = str(p.tone, 'green');
+    const shape = str(p.shape, 'status');
+    return { text: str(p.text, 'Đang chạy'), isStatus: shape !== 'tag', isTag: shape === 'tag', tGreen: tone === 'green', tAmber: tone === 'amber', tGrey: tone === 'grey', tRed: tone === 'red', tIndigo: tone === 'indigo', tDeal: tone === 'deal', };
+  }
+}
+</script>
+</body>
+</html>

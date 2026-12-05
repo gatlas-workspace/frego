@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Frego v3.2 đề xuất – Khách: đăng nhập để nhận mã quán</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#3D3BD4;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+p,h1,h2,h3,ul{margin:0}
+ul{padding:0;list-style:none}
+.s{position:relative;width:390px;height:844px;overflow:hidden;background:#F4F5FA;color:#14152B;font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column}
+.s.wide{width:860px;height:1300px}
+.s button,.s a[href]{-webkit-tap-highlight-color:transparent;transition:transform 180ms cubic-bezier(.23,1,.32,1),background-color 180ms ease,border-color 180ms ease,color 180ms ease}
+.s button:active,.s a[href]:active{transform:scale(.97);transition-duration:120ms}
+.s :focus-visible{outline:3px solid #8B8AF0;outline-offset:2px}
+.e0{background:#FFFFFF;border:1px solid #E8EAF2}
+.e1{background:#FFFFFF;border:1px solid #EEF0F5;box-shadow:0 1px 2px rgba(20,21,43,.05),0 12px 24px -14px rgba(20,21,43,.22)}
+.hero{background:linear-gradient(140deg,#4B49E0 0%,#3D3BD4 52%,#2E2CB0 100%);color:#FFFFFF;box-shadow:0 18px 32px -18px rgba(20,21,43,.55)}
+.o3{display:block;flex:none;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.t-hero{font-size:36px;line-height:46px;font-weight:800;letter-spacing:-.8px}
+.t-display{font-size:30px;line-height:38px;font-weight:800;letter-spacing:-.6px}
+.t-tab{font-size:26px;line-height:33px;font-weight:800;letter-spacing:-.5px}
+.t-screen{font-size:20px;line-height:26px;font-weight:700;letter-spacing:-.3px}
+.t-sec{font-size:17px;line-height:22px;font-weight:700;letter-spacing:-.2px}
+.t-card{font-size:15px;line-height:20px;font-weight:700;letter-spacing:-.1px}
+.t-body{font-size:15px;line-height:22px}
+.t-sub{font-size:13px;line-height:19px;color:#4A4E66}
+.t-label{font-size:12px;line-height:16px;font-weight:700;letter-spacing:.1px}
+.p-hero{font-size:32px;line-height:40px;font-weight:800;letter-spacing:-.8px}
+.p-card{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.4px}
+.tk-stub .p-card{font-size:18px;line-height:24px;letter-spacing:-.4px;white-space:nowrap}
+.p-row{font-size:17px;line-height:22px;font-weight:800;letter-spacing:-.2px}
+.dd{font-size:.6em;font-weight:700;letter-spacing:0;margin-left:1px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:14px;font-size:12px;line-height:16px;font-weight:700;white-space:nowrap}
+.c-deal{background:#FFF0E5;color:#9A3412}
+.c-good{background:#DCFCE7;color:#166534}
+.c-brand{background:#ECEBFF;color:#3D3BD4}
+.c-neu{background:#F1F2F8;color:#4A4E66}
+.btn{min-height:48px;padding:0 20px;border:0;border-radius:16px;background:#3D3BD4;color:#FFFFFF;font-size:15px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-sm{min-height:44px;padding:0 16px;border-radius:14px;font-size:14px}
+.tk{position:relative;display:flex;border-radius:20px}
+.tk-stub{flex:none;width:108px;border-radius:20px 0 0 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px 6px}
+.stub-deal{background:linear-gradient(165deg,#FFF6EF 0%,#FFE6D3 100%);color:#9A3412;border-right:2px dashed #F2C9AA}
+.stub-brand{background:linear-gradient(165deg,#F4F3FF 0%,#E3E1FF 100%);color:#2E2CB0;border-right:2px dashed #CFCDF7}
+.tk-n{position:absolute;left:108px;width:18px;height:9px;margin-left:-9px;background:#F4F5FA}
+.tk-body{flex:1;min-width:0;padding:14px 14px 14px 16px;display:flex;flex-direction:column;gap:6px}
+.navw a{transition:none}
+.s *{scrollbar-width:none}
+.s *::-webkit-scrollbar{display:none}
+.s main>*{flex-shrink:0}
+@keyframes r31Draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes r31Drop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes r31Swap0{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes r31Swap1{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.draw{stroke-dasharray:1;animation:r31Draw 300ms cubic-bezier(.23,1,.32,1) both}
+.drop{transform-box:fill-box;animation:r31Drop 240ms cubic-bezier(.23,1,.32,1) 260ms both}
+.swap.k0{animation:r31Swap0 240ms cubic-bezier(.23,1,.32,1) both}
+.swap.k1{animation:r31Swap1 240ms cubic-bezier(.23,1,.32,1) both}
+@media (prefers-reduced-motion:reduce){.s *,.s *::before,.s *::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+/* ===== v3.2 đề xuất (05/12/2026) – dán NGUYÊN VĂN vào cuối <style> của helmet, trước CSS riêng màn ===== */
+/* GC-01 Thang chữ v3.2 (Be Vietnam Pro), độ đậm có vai trò, khoảng chữ theo em */
+.s{font-family:'Be Vietnam Pro','Segoe UI','Noto Sans',system-ui,sans-serif}
+.t-hero{letter-spacing:-.02em}
+.t-display{letter-spacing:-.02em}
+.t-tab{line-height:34px;letter-spacing:-.018em}
+.t-screen{line-height:28px;letter-spacing:-.015em}
+.t-sec{font-size:18px;line-height:24px;letter-spacing:-.01em}
+.t-card{line-height:22px;letter-spacing:0}
+.t-sub{line-height:20px}
+.t-label{font-weight:600;letter-spacing:.01em}
+.t-meta{font-size:14px;line-height:20px;font-weight:600}
+.t-code{font-size:28px;line-height:36px;font-weight:800;letter-spacing:.08em;white-space:nowrap;-webkit-user-select:all;user-select:all}
+.t-code-sm{font-size:22px;line-height:28px;letter-spacing:.06em}
+.p-mid{font-size:26px;line-height:32px;font-weight:800;letter-spacing:-.02em}
+.chip{font-weight:600}
+.btn{font-weight:700}
+.sr32{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* GC-02 Số và tiền tệ: tabular-nums, chữ "đ" tối thiểu 12px */
+.p-hero{letter-spacing:-.02em}
+.p-card,.tk-stub .p-card{letter-spacing:-.015em}
+.p-row{letter-spacing:-.01em}
+.p-hero,.p-mid,.p-card,.p-row,.t-code{font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1,"lnum" 1}
+.dd{font-weight:700;letter-spacing:0;margin-left:.04em}
+.p-hero .dd{font-size:20px}
+.p-mid .dd{font-size:16px}
+.p-card .dd{font-size:13px}
+.tk-stub .p-card .dd,.p-row .dd{font-size:12px}
+/* GC-03 Vòng focus hai lớp đạt 3:1 trên mọi nền */
+.s :focus-visible{outline:2px solid #2E2CB0;outline-offset:2px;box-shadow:0 0 0 4px #FFFFFF}
+.s .hero :focus-visible{outline:2px solid #FFFFFF;outline-offset:2px;box-shadow:0 0 0 4px #2E2CB0}
+/* GC-04 Nút: mỗi màn một nút tím đặc; nút phụ và nút viền */
+.btn-2{background:#ECEBFF;color:#3D3BD4}
+.btn-o{background:#FFFFFF;color:#3D3BD4;box-shadow:inset 0 0 0 1.5px #3D3BD4}
+/* GC-05 Trạng thái chọn và chip lọc: hai quy tắc duy nhất */
+.sel-off{border:2px solid #E8EAF2;background:#FFFFFF}
+.sel-on{border:2px solid #3D3BD4;background:#ECEBFF}
+.fchip{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #E8EAF2;background:#FFFFFF;color:#14152B;display:inline-flex;align-items:center;gap:6px;font-size:14px;line-height:20px;font-weight:600;white-space:nowrap}
+.fchip[aria-selected=true],.fchip[aria-checked=true]{background:#14152B;border-color:#14152B;color:#FFFFFF}
+/* GC-06 Nhấn theo 3 mức; nav không co */
+.s .row-press:active,.s a.row-press[href]:active{transform:scale(.985)}
+.s .navw a[href]:active{transform:none}
+/* GC-08 Icon nét: 3 cỡ, nét 2 */
+.ic16{width:16px;height:16px}
+.ic20{width:20px;height:20px}
+.ic24{width:24px;height:24px}
+/* GC-09 Mẫu trạng thái dùng chung: khung chờ, trống, lỗi nội tuyến */
+.st-skel{background:#E2E5EF;border-radius:8px}
+.st-err{background:#FDECEC;color:#B42318;border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:13px;line-height:20px;font-weight:600}
+.st-empty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:28px 16px}
+/* GC-10 Đổi giá có chiều; giảm chuyển động vẫn giữ fade */
+@keyframes r32Dn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes r32Up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes r32Fade{from{opacity:0}to{opacity:1}}
+.swap.dn{animation:r32Dn 200ms cubic-bezier(.23,1,.32,1) both}
+.swap.up{animation:r32Up 200ms cubic-bezier(.23,1,.32,1) both}
+@media (prefers-reduced-motion:reduce){.s .swap.dn,.s .swap.up{animation:r32Fade 150ms ease both!important}}
+/* GC-03 sửa: cộng dồn bóng khi focus */
+.s .btn-o:focus-visible{box-shadow:inset 0 0 0 1.5px #3D3BD4,0 0 0 4px #FFFFFF}
+.s .e1:focus-visible{box-shadow:0 0 0 4px #FFFFFF,0 1px 2px rgba(20,21,43,.05),0 12px 24px -14px rgba(20,21,43,.22)}
+/* ===== hết v3.2 ===== */
+
+@keyframes y31Dim{from{opacity:0}to{opacity:1}}
+@keyframes y31Sheet{from{transform:translateY(56px)}to{transform:none}}
+.y31-dim{animation:y31Dim 200ms ease-out both}
+.y31-sheet{animation:y31Sheet 300ms cubic-bezier(.32,.72,0,1) both}
+/* Nền là màn V32-SoGia nhúng vào; CSS v3.1 của màn nhúng nạp sau và đè v32.css, nên nhắc lại quy tắc v3.2 dùng trong tấm trượt */
+.y31-sheet .t-screen{line-height:28px;letter-spacing:-.015em}
+.y31-sheet .t-card{line-height:22px;letter-spacing:0}
+.y31-sheet .t-sub{line-height:20px}
+.y31-sheet .t-label{font-weight:600;letter-spacing:.01em}
+.y31-sheet .chip{font-weight:600}
+.y31-sheet .btn,.s .btn.y31-reopen{font-weight:700}
+.y31-sheet .btn-2{background:#ECEBFF;color:#3D3BD4}
+.y31-sheet .tk-stub .p-card{letter-spacing:-.015em;font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1,"lnum" 1}
+.y31-sheet .dd{font-weight:700;letter-spacing:0;margin-left:.04em}
+.y31-sheet .tk-stub .p-card .dd{font-size:12px}
+.y31-sheet :focus-visible,.s .y31-dim:focus-visible,.s .y31-reopen:focus-visible{outline:2px solid #2E2CB0;outline-offset:2px;box-shadow:0 0 0 4px #FFFFFF}
+
+/* v3.2: thẻ vé giữ cỡ gọn của v3.1 (góp ý 05/12/2026) */.tk .t-card{line-height:20px}.tk .t-sub{line-height:19px}
+</style>
+</helmet>
+<div class="s" style="background:#FFFFFF">
+<div aria-hidden="true" style="position:absolute;top:0;left:0;width:390px;height:844px;pointer-events:none"><dc-import name="V32-SoGia" hint-size="390px,844px"></dc-import></div>
+<sc-if value="{{ open }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;top:0;right:0;bottom:0;left:0;z-index:5">
+<a href="V32-SoGia.dc.html" aria-label="Đóng, chọn hãng khác" class="y31-dim" style="position:absolute;top:0;right:0;bottom:0;left:0;display:block;background:rgba(20,21,43,.32)"></a>
+<section class="y31-sheet" role="dialog" aria-modal="true" aria-labelledby="hoi-dang-nhap" style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:28px 28px 0 0;box-shadow:0 -10px 32px -12px rgba(20,21,43,.22);padding:0 20px 28px;display:flex;flex-direction:column;gap:14px">
+<div style="position:relative;display:flex;flex-direction:column;align-items:center;padding-top:10px">
+<span aria-hidden="true" style="width:36px;height:4px;border-radius:2px;background:#C9CDD8"></span>
+<button type="button" aria-label="Đóng" onClick="{{ close }}" style="position:absolute;top:8px;right:0;width:44px;height:44px;border:0;border-radius:22px;background:#F1F2F8;color:#14152B;display:flex;align-items:center;justify-content:center"><svg class="ic24" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+<div aria-hidden="true" style="margin-top:6px;width:136px;height:124px;border-radius:68px;background:radial-gradient(circle at 50% 52%,#FFFFFF 0%,#ECEBFF 58%,rgba(236,235,255,0) 72%);display:flex;align-items:center;justify-content:center"><img class="o3" src="/_blob/a818a2b8a830b4fb14f942d7948bab6b" alt="" width="112" height="112" style="width:112px;height:112px;transform:none"></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px;text-align:center">
+<h2 id="hoi-dang-nhap" class="t-screen">Đăng nhập để nhận mã của quán</h2>
+<p class="t-body" style="color:#4A4E66">Mã của quán là quà riêng cho tài khoản đã xác thực số điện thoại. Đăng nhập mất khoảng 30 giây, rồi so giá lại để nhận mã.</p>
+</div>
+<article class="tk e1" aria-label="Quà riêng của Quán bún Ngõ Nhỏ, giảm 10.000 đồng cho chuyến Grab xe máy" style="flex:none">
+<div class="tk-stub stub-deal"><span aria-hidden="true" style="position:relative;flex:none;width:64px;height:62px"><span style="position:absolute;left:6px;top:6px;right:0;bottom:0;border-radius:16px;background:#FFFFFF;border:1px solid #E8EAF2;box-shadow:0 4px 12px -6px rgba(20,21,43,.28);display:flex;align-items:center;justify-content:center"><img class="o3" src="/_blob/b47ab929d5d6d9f6c13df39361aaf922" alt="" width="44" height="44" style="width:44px;height:44px;transform:translateY(.4%) scale(.87)"></span><img src="/_blob/ab80fec63726111eceb73d887e9d77d3" alt="" width="24" height="24" style="position:absolute;left:0;top:0;width:24px;height:24px;border-radius:8px;border:2px solid #FFFFFF;background:#FFFFFF;box-shadow:0 2px 6px rgba(20,21,43,.2);object-fit:cover"></span><span class="p-card">−10.000<span class="dd">đ</span></span></div>
+<span aria-hidden="true" class="tk-n" style="top:0;border-radius:0 0 9px 9px;background:#FFFFFF"></span><span aria-hidden="true" class="tk-n" style="bottom:0;border-radius:9px 9px 0 0;background:#FFFFFF"></span>
+<div class="tk-body" style="justify-content:center"><span class="chip c-deal" style="align-self:flex-start;height:24px">Quà riêng của quán</span><p class="t-card" style="display:flex;align-items:center;gap:4px"><img class="o3" src="/_blob/9e6541cd941c4193d80da09b92b7febd" alt="" width="20" height="20" style="flex:none;width:20px;height:20px;transform:none">Quán bún Ngõ Nhỏ</p><p class="t-sub">Mã Grab xe máy</p></div>
+</article>
+<ul style="padding:12px 14px;border-radius:16px;background:#F4F5FA;display:flex;flex-direction:column;gap:8px">
+<li class="t-sub" style="display:flex;gap:8px;color:#14152B"><svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:#3D3BD4;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg><span>Nhận thêm quà chào mừng <strong style="font-weight:700;white-space:nowrap">FREGO20 −20.000đ</strong></span></li>
+<li class="t-sub" style="display:flex;gap:8px;color:#14152B"><svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:#3D3BD4;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg><span>Báo giá thật để tích điểm đổi voucher</span></li>
+</ul>
+<div style="display:flex;flex-direction:column;gap:8px">
+<a href="V32-DangNhap.dc.html" class="btn" style="width:100%;min-height:56px;font-size:16px">Đăng nhập</a>
+<a href="V32-SoGia.dc.html" class="btn btn-2" style="width:100%">Chọn hãng khác</a>
+</div>
+<p class="t-sub">Hãng chỉ có mã công khai hoặc chưa có mã thì bạn vẫn mở app được ngay khi chưa đăng nhập.</p>
+</section>
+</div>
+</sc-if>
+<sc-if value="{{ closed }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ reopen }}" class="btn btn-sm y31-reopen" style="position:absolute;left:16px;right:16px;top:120px;z-index:6;background:#14152B">Xem lại hộp đăng nhập (bản thiết kế)</button></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const open = s.open !== false;
+    return {
+      open: open,
+      closed: !open,
+      close: () => this.setState({ open: false }),
+      reopen: () => this.setState({ open: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

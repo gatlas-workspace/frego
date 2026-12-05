@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Frego v3.2 đề xuất – Điểm thưởng</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#3D3BD4;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+p,h1,h2,h3,ul{margin:0}
+ul{padding:0;list-style:none}
+.s{position:relative;width:390px;height:844px;overflow:hidden;background:#F4F5FA;color:#14152B;font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column}
+.s.wide{width:860px;height:1300px}
+.s button,.s a[href]{-webkit-tap-highlight-color:transparent;transition:transform 180ms cubic-bezier(.23,1,.32,1),background-color 180ms ease,border-color 180ms ease,color 180ms ease}
+.s button:active,.s a[href]:active{transform:scale(.97);transition-duration:120ms}
+.s :focus-visible{outline:3px solid #8B8AF0;outline-offset:2px}
+.e0{background:#FFFFFF;border:1px solid #E8EAF2}
+.e1{background:#FFFFFF;border:1px solid #EEF0F5;box-shadow:0 1px 2px rgba(20,21,43,.05),0 12px 24px -14px rgba(20,21,43,.22)}
+.hero{background:linear-gradient(140deg,#4B49E0 0%,#3D3BD4 52%,#2E2CB0 100%);color:#FFFFFF;box-shadow:0 18px 32px -18px rgba(20,21,43,.55)}
+.o3{display:block;flex:none;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.t-hero{font-size:36px;line-height:46px;font-weight:800;letter-spacing:-.8px}
+.t-display{font-size:30px;line-height:38px;font-weight:800;letter-spacing:-.6px}
+.t-tab{font-size:26px;line-height:33px;font-weight:800;letter-spacing:-.5px}
+.t-screen{font-size:20px;line-height:26px;font-weight:700;letter-spacing:-.3px}
+.t-sec{font-size:17px;line-height:22px;font-weight:700;letter-spacing:-.2px}
+.t-card{font-size:15px;line-height:20px;font-weight:700;letter-spacing:-.1px}
+.t-body{font-size:15px;line-height:22px}
+.t-sub{font-size:13px;line-height:19px;color:#4A4E66}
+.t-label{font-size:12px;line-height:16px;font-weight:700;letter-spacing:.1px}
+.p-hero{font-size:32px;line-height:40px;font-weight:800;letter-spacing:-.8px}
+.p-card{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.4px}
+.tk-stub .p-card{font-size:18px;line-height:24px;letter-spacing:-.4px;white-space:nowrap}
+.p-row{font-size:17px;line-height:22px;font-weight:800;letter-spacing:-.2px}
+.dd{font-size:.6em;font-weight:700;letter-spacing:0;margin-left:1px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:14px;font-size:12px;line-height:16px;font-weight:700;white-space:nowrap}
+.c-deal{background:#FFF0E5;color:#9A3412}
+.c-good{background:#DCFCE7;color:#166534}
+.c-brand{background:#ECEBFF;color:#3D3BD4}
+.c-neu{background:#F1F2F8;color:#4A4E66}
+.btn{min-height:48px;padding:0 20px;border:0;border-radius:16px;background:#3D3BD4;color:#FFFFFF;font-size:15px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-sm{min-height:44px;padding:0 16px;border-radius:14px;font-size:14px}
+.tk{position:relative;display:flex;border-radius:20px}
+.tk-stub{flex:none;width:108px;border-radius:20px 0 0 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px 6px}
+.stub-deal{background:linear-gradient(165deg,#FFF6EF 0%,#FFE6D3 100%);color:#9A3412;border-right:2px dashed #F2C9AA}
+.stub-brand{background:linear-gradient(165deg,#F4F3FF 0%,#E3E1FF 100%);color:#2E2CB0;border-right:2px dashed #CFCDF7}
+.tk-n{position:absolute;left:108px;width:18px;height:9px;margin-left:-9px;background:#F4F5FA}
+.tk-body{flex:1;min-width:0;padding:14px 14px 14px 16px;display:flex;flex-direction:column;gap:6px}
+.navw a{transition:none}
+.s *{scrollbar-width:none}
+.s *::-webkit-scrollbar{display:none}
+.s main>*{flex-shrink:0}
+@keyframes r31Draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes r31Drop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes r31Swap0{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes r31Swap1{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.draw{stroke-dasharray:1;animation:r31Draw 300ms cubic-bezier(.23,1,.32,1) both}
+.drop{transform-box:fill-box;animation:r31Drop 240ms cubic-bezier(.23,1,.32,1) 260ms both}
+.swap.k0{animation:r31Swap0 240ms cubic-bezier(.23,1,.32,1) both}
+.swap.k1{animation:r31Swap1 240ms cubic-bezier(.23,1,.32,1) both}
+@media (prefers-reduced-motion:reduce){.s *,.s *::before,.s *::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+/* ===== v3.2 đề xuất (05/12/2026) – dán NGUYÊN VĂN vào cuối <style> của helmet, trước CSS riêng màn ===== */
+/* GC-01 Thang chữ v3.2 (Be Vietnam Pro), độ đậm có vai trò, khoảng chữ theo em */
+.s{font-family:'Be Vietnam Pro','Segoe UI','Noto Sans',system-ui,sans-serif}
+.t-hero{letter-spacing:-.02em}
+.t-display{letter-spacing:-.02em}
+.t-tab{line-height:34px;letter-spacing:-.018em}
+.t-screen{line-height:28px;letter-spacing:-.015em}
+.t-sec{font-size:18px;line-height:24px;letter-spacing:-.01em}
+.t-card{line-height:22px;letter-spacing:0}
+.t-sub{line-height:20px}
+.t-label{font-weight:600;letter-spacing:.01em}
+.t-meta{font-size:14px;line-height:20px;font-weight:600}
+.t-code{font-size:28px;line-height:36px;font-weight:800;letter-spacing:.08em;white-space:nowrap;-webkit-user-select:all;user-select:all}
+.t-code-sm{font-size:22px;line-height:28px;letter-spacing:.06em}
+.p-mid{font-size:26px;line-height:32px;font-weight:800;letter-spacing:-.02em}
+.chip{font-weight:600}
+.btn{font-weight:700}
+.sr32{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* GC-02 Số và tiền tệ: tabular-nums, chữ "đ" tối thiểu 12px */
+.p-hero{letter-spacing:-.02em}
+.p-card,.tk-stub .p-card{letter-spacing:-.015em}
+.p-row{letter-spacing:-.01em}
+.p-hero,.p-mid,.p-card,.p-row,.t-code{font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1,"lnum" 1}
+.dd{font-weight:700;letter-spacing:0;margin-left:.04em}
+.p-hero .dd{font-size:20px}
+.p-mid .dd{font-size:16px}
+.p-card .dd{font-size:13px}
+.tk-stub .p-card .dd,.p-row .dd{font-size:12px}
+/* GC-03 Vòng focus hai lớp đạt 3:1 trên mọi nền */
+.s :focus-visible{outline:2px solid #2E2CB0;outline-offset:2px;box-shadow:0 0 0 4px #FFFFFF}
+.s .hero :focus-visible{outline:2px solid #FFFFFF;outline-offset:2px;box-shadow:0 0 0 4px #2E2CB0}
+/* GC-04 Nút: mỗi màn một nút tím đặc; nút phụ và nút viền */
+.btn-2{background:#ECEBFF;color:#3D3BD4}
+.btn-o{background:#FFFFFF;color:#3D3BD4;box-shadow:inset 0 0 0 1.5px #3D3BD4}
+/* GC-05 Trạng thái chọn và chip lọc: hai quy tắc duy nhất */
+.sel-off{border:2px solid #E8EAF2;background:#FFFFFF}
+.sel-on{border:2px solid #3D3BD4;background:#ECEBFF}
+.fchip{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #E8EAF2;background:#FFFFFF;color:#14152B;display:inline-flex;align-items:center;gap:6px;font-size:14px;line-height:20px;font-weight:600;white-space:nowrap}
+.fchip[aria-selected=true],.fchip[aria-checked=true]{background:#14152B;border-color:#14152B;color:#FFFFFF}
+/* GC-06 Nhấn theo 3 mức; nav không co */
+.s .row-press:active,.s a.row-press[href]:active{transform:scale(.985)}
+.s .navw a[href]:active{transform:none}
+/* GC-08 Icon nét: 3 cỡ, nét 2 */
+.ic16{width:16px;height:16px}
+.ic20{width:20px;height:20px}
+.ic24{width:24px;height:24px}
+/* GC-09 Mẫu trạng thái dùng chung: khung chờ, trống, lỗi nội tuyến */
+.st-skel{background:#E2E5EF;border-radius:8px}
+.st-err{background:#FDECEC;color:#B42318;border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:13px;line-height:20px;font-weight:600}
+.st-empty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:28px 16px}
+/* GC-10 Đổi giá có chiều; giảm chuyển động vẫn giữ fade */
+@keyframes r32Dn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes r32Up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes r32Fade{from{opacity:0}to{opacity:1}}
+.swap.dn{animation:r32Dn 200ms cubic-bezier(.23,1,.32,1) both}
+.swap.up{animation:r32Up 200ms cubic-bezier(.23,1,.32,1) both}
+@media (prefers-reduced-motion:reduce){.s .swap.dn,.s .swap.up{animation:r32Fade 150ms ease both!important}}
+/* GC-03 sửa: cộng dồn bóng khi focus */
+.s .btn-o:focus-visible{box-shadow:inset 0 0 0 1.5px #3D3BD4,0 0 0 4px #FFFFFF}
+.s .e1:focus-visible{box-shadow:0 0 0 4px #FFFFFF,0 1px 2px rgba(20,21,43,.05),0 12px 24px -14px rgba(20,21,43,.22)}
+/* ===== hết v3.2 ===== */
+
+@keyframes dt31Bounce{0%{transform:scale(.92)}50%{transform:scale(1.06)}100%{transform:none}}
+@keyframes dt31In{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes dt31Sheet{from{transform:translateY(24px)}to{transform:none}}
+@keyframes dt31Conf{0%{opacity:0;transform:translate(0,0) rotate(0)}12%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r))}}
+.dt-in{animation:dt31In 240ms cubic-bezier(.23,1,.32,1) both}
+.dt-bounce{animation:dt31Bounce 360ms cubic-bezier(.23,1,.32,1) 120ms both}
+.dt-sheet{animation:dt31Sheet 300ms cubic-bezier(.32,.72,0,1) both}
+.dt-cf{position:absolute;left:30px;top:28px;opacity:0;animation:dt31Conf 900ms cubic-bezier(.23,1,.32,1) both}
+/* v3.2 riêng màn */
+.dt-sec{margin-top:8px}
+.dt-ic{flex:none;width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+
+
+/* v3.2: thẻ vé giữ cỡ gọn của v3.1 (góp ý 05/12/2026) */.tk .t-card{line-height:20px}.tk .t-sub{line-height:19px}
+</style>
+</helmet>
+<div class="s">
+<header style="flex:none;padding:52px 16px 8px;display:flex;align-items:center;gap:12px">
+<a href="V32-TaiKhoan.dc.html" aria-label="Quay lại Tài khoản" class="e1" style="flex:none;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;color:#14152B"><svg class="ic24" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+<h1 class="t-screen">Điểm thưởng</h1>
+</header>
+
+<main style="flex:1;min-height:0;overflow-y:auto;padding:8px 16px 28px;display:flex;flex-direction:column;gap:16px">
+<section class="hero" aria-label="{{ heroLabel }}" style="position:relative;border-radius:24px;padding:18px 20px 20px;display:flex;flex-direction:column;gap:14px;overflow:hidden">
+<div style="display:flex;align-items:center;gap:12px">
+<div style="flex:1;min-width:0"><p class="t-label" style="color:#E3E2FF">Điểm của bạn</p><p style="display:flex;align-items:baseline;gap:6px;white-space:nowrap"><span class="t-hero" style="font-variant-numeric:tabular-nums">{{ pointsText }}</span><span style="font-size:20px;line-height:28px;font-weight:700">điểm</span></p></div>
+<img class="o3" src="/_blob/097ce4bef9ffa595ff98553bdd92f666" alt="" width="56" height="56" style="flex:none;width:56px;height:56px">
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div aria-hidden="true" style="height:8px;border-radius:4px;background:rgba(255,255,255,.28);overflow:hidden"><div style="height:8px;border-radius:4px;background:#FFFFFF;width:{{ progressW }};transition:width 300ms cubic-bezier(.23,1,.32,1)"></div></div>
+<p class="t-sub" style="color:#E3E2FF">{{ progressText }}</p>
+</div>
+</section>
+
+<sc-if value="{{ hasDone }}" hint-placeholder-val="{{ false }}">
+<div role="status" class="dt-in" style="position:relative;min-height:64px;padding:8px 8px 8px 12px;border-radius:16px;background:#ECEBFF;color:#3D3BD4;display:flex;align-items:center;gap:10px">
+<img class="o3 dt-bounce" src="/_blob/9ab4580c5da6979105201a8be1f981af" alt="" width="40" height="40" style="width:40px;height:40px">
+<span class="t-sub" style="flex:1;min-width:0;font-weight:600;color:#3D3BD4">{{ doneText }}</span>
+<a href="V32-ViVoucher.dc.html" class="t-meta" style="flex:none;min-height:44px;min-width:44px;padding:0 10px;display:flex;align-items:center;justify-content:center;color:#3D3BD4;font-weight:700;text-decoration:underline">Mở Ví</a>
+<div aria-hidden="true" style="position:absolute;top:0;left:0;width:1px;height:1px;pointer-events:none"><span class="dt-cf" style="width:8px;height:8px;border-radius:4px;background:#3D3BD4;--dx:-20px;--dy:70px;--r:-200deg;animation-delay:200ms"></span><span class="dt-cf" style="width:12px;height:7px;border-radius:2px;background:#F26522;--dx:60px;--dy:90px;--r:140deg;animation-delay:220ms"></span><span class="dt-cf" style="width:12px;height:7px;border-radius:2px;background:#FFFFFF;box-shadow:0 0 0 1px #E3E2FF;--dx:110px;--dy:60px;--r:-120deg;animation-delay:240ms"></span><span class="dt-cf" style="width:8px;height:8px;border-radius:4px;background:#F26522;--dx:160px;--dy:110px;--r:90deg;animation-delay:260ms"></span><span class="dt-cf" style="width:12px;height:7px;border-radius:2px;background:#3D3BD4;--dx:220px;--dy:80px;--r:-240deg;animation-delay:280ms"></span><span class="dt-cf" style="width:8px;height:8px;border-radius:4px;background:#FFFFFF;box-shadow:0 0 0 1px #E3E2FF;--dx:30px;--dy:120px;--r:60deg;animation-delay:210ms"></span><span class="dt-cf" style="width:12px;height:7px;border-radius:2px;background:#3D3BD4;--dx:90px;--dy:140px;--r:200deg;animation-delay:230ms"></span><span class="dt-cf" style="width:8px;height:8px;border-radius:4px;background:#F26522;--dx:250px;--dy:130px;--r:-90deg;animation-delay:250ms"></span><span class="dt-cf" style="width:12px;height:7px;border-radius:2px;background:#F26522;--dx:-10px;--dy:150px;--r:120deg;animation-delay:270ms"></span><span class="dt-cf" style="width:12px;height:7px;border-radius:2px;background:#FFFFFF;box-shadow:0 0 0 1px #E3E2FF;--dx:190px;--dy:160px;--r:-160deg;animation-delay:290ms"></span></div>
+</div>
+</sc-if>
+
+<section aria-labelledby="doi-diem" class="dt-sec" style="display:flex;flex-direction:column;gap:12px">
+<h2 id="doi-diem" class="t-sec" style="padding:0 4px">Đổi điểm lấy voucher</h2>
+<ul style="display:flex;flex-direction:column;gap:12px">
+<sc-for list="{{ rewards }}" as="r" hint-placeholder-count="3">
+<li><article class="tk e1">
+<div class="tk-stub stub-deal" style="padding:12px 4px">
+<span aria-hidden="true" style="position:relative;flex:none;width:64px;height:62px"><span style="position:absolute;left:6px;top:6px;right:0;bottom:0;border-radius:16px;background:#FFFFFF;border:1px solid #E8EAF2;box-shadow:0 4px 12px -6px rgba(20,21,43,.28);display:flex;align-items:center;justify-content:center"><img class="o3" src="{{ r.img }}" alt="" width="44" height="44" style="width:44px;height:44px;transform:{{ r.fit }}"></span><img src="{{ r.logo }}" alt="" width="24" height="24" style="position:absolute;left:0;top:0;width:24px;height:24px;border-radius:8px;border:2px solid #FFFFFF;background:#FFFFFF;box-shadow:0 2px 6px rgba(20,21,43,.2);object-fit:cover"></span>
+<span class="p-card" style="font-variant-numeric:tabular-nums">{{ r.amountNum }}<span class="dd">đ</span></span>
+<span style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">{{ r.stubBrand }}</span>
+</div>
+<span aria-hidden="true" class="tk-n" style="top:0;border-radius:0 0 9px 9px"></span><span aria-hidden="true" class="tk-n" style="bottom:0;border-radius:9px 9px 0 0"></span>
+<div class="tk-body">
+<p class="t-card" style="font-variant-numeric:tabular-nums">{{ r.cost }}</p>
+<p class="t-sub" style="font-size:12px;line-height:17px">{{ r.sub }}</p>
+<div style="margin-top:auto;padding-top:4px;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:44px">
+<sc-if value="{{ r.showBtn }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ r.ask }}" aria-label="{{ r.btnLabel }}" class="btn btn-sm btn-2" style="min-width:76px">Đổi</button></sc-if>
+<sc-if value="{{ r.showShort }}" hint-placeholder-val="{{ false }}"><span class="chip c-neu" style="height:24px;font-variant-numeric:tabular-nums">{{ r.short }}</span></sc-if>
+<sc-if value="{{ r.showDone }}" hint-placeholder-val="{{ false }}"><span class="chip c-brand" style="height:24px"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Đã đổi</span></sc-if>
+</div>
+</div>
+</article></li>
+</sc-for>
+</ul>
+</section>
+
+<section aria-labelledby="kiem-diem" class="dt-sec" style="display:flex;flex-direction:column;gap:12px">
+<h2 id="kiem-diem" class="t-sec" style="padding:0 4px">Cách kiếm điểm</h2>
+<ul style="display:flex;flex-direction:column;gap:8px">
+<li class="e0" style="min-height:72px;padding:12px 14px 12px 12px;border-radius:16px;display:flex;align-items:center;gap:12px"><span aria-hidden="true" class="dt-ic" style="background:#ECEBFF;display:flex;align-items:center;justify-content:center"><img class="o3" src="/_blob/b7794ae4899aa7ec33a03c4001a4e42f" alt="" width="40" height="40" style="width:40px;height:40px"></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span class="t-card" style="text-wrap:balance">Trả lời nhanh giá thật sau chuyến</span><span class="t-sub">Một chạm: rẻ hơn, đúng khoảng hay đắt hơn</span></span><span class="chip c-brand" style="flex:none;min-width:44px;justify-content:center;font-variant-numeric:tabular-nums">+10</span></li>
+<li class="e0" style="min-height:72px;padding:12px 14px 12px 12px;border-radius:16px;display:flex;align-items:center;gap:12px"><span aria-hidden="true" class="dt-ic" style="background:#FFF0E5;display:flex;align-items:center;justify-content:center"><img class="o3" src="/_blob/5c19c64414f01e1a7cc6c43f52e4dd24" alt="" width="40" height="40" style="width:40px;height:40px"></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span class="t-card" style="text-wrap:balance">Chụp ảnh khi ghé quán tài trợ</span><span class="t-sub">Ảnh chụp tại quán, khớp vị trí và&nbsp;giờ</span></span><span class="chip c-brand" style="flex:none;min-width:44px;justify-content:center;font-variant-numeric:tabular-nums">+50</span></li>
+<li class="e0" style="min-height:72px;padding:12px 14px 12px 12px;border-radius:16px;display:flex;align-items:center;gap:12px"><span aria-hidden="true" class="dt-ic" style="background:#DCFCE7;display:flex;align-items:center;justify-content:center"><img class="o3" src="/_blob/b22aa137399054e54f1fb224c2b05199" alt="" width="40" height="40" style="width:40px;height:40px"></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span class="t-card" style="text-wrap:balance">Báo giá ở nơi chưa có dữ liệu</span><span class="t-sub">Ví dụ Green SM khi chưa có bảng&nbsp;giá</span></span><span class="chip c-brand" style="flex:none;min-width:44px;justify-content:center">×2</span></li>
+<li><a href="V32-GioiThieu.dc.html" class="e0 row-press" style="min-height:72px;padding:12px 10px 12px 12px;border-radius:16px;display:flex;align-items:center;gap:12px;color:#14152B"><span aria-hidden="true" class="dt-ic" style="background:#FFF0E5;display:flex;align-items:center;justify-content:center"><img class="o3" src="/_blob/5b8d260343eba656d3c9c331db565eff" alt="" width="40" height="40" style="width:40px;height:40px"></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span class="t-card">Giới thiệu bạn bè</span><span class="t-sub">Khi bạn bè báo giá thật chuyến đầu tiên</span></span><span class="chip c-brand" style="flex:none;min-width:44px;justify-content:center;font-variant-numeric:tabular-nums">+200</span><svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:#62677E;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="m10 6.5 5.5 5.5-5.5 5.5"></path></svg></a></li>
+</ul>
+</section>
+
+<p class="t-sub" style="margin:0 4px">Điểm không đổi ra tiền mặt. Voucher đổi từ điểm do Frego tài trợ, dùng như mã thường.</p>
+</main>
+
+<sc-if value="{{ asking }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;top:0;right:0;bottom:0;left:0;z-index:5">
+<button type="button" aria-label="Để sau, đóng hộp đổi điểm" onClick="{{ closeAsk }}" style="position:absolute;top:0;right:0;bottom:0;left:0;padding:0;border:0;background:rgba(20,21,43,.32)"></button>
+<section role="dialog" aria-modal="true" aria-labelledby="hoi-doi" class="dt-sheet" style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:28px 28px 0 0;box-shadow:0 -10px 32px -12px rgba(20,21,43,.22);padding:10px 20px 28px;display:flex;flex-direction:column;gap:14px">
+<span aria-hidden="true" style="align-self:center;width:36px;height:4px;border-radius:2px;background:#C9CDD8"></span>
+<div style="display:flex;align-items:flex-start;gap:12px">
+<h2 id="hoi-doi" class="t-screen" style="flex:1;min-width:0;padding-top:4px">{{ askTitle }}</h2>
+<button type="button" aria-label="Đóng" onClick="{{ closeAsk }}" style="flex:none;width:44px;height:44px;padding:0;border:0;border-radius:22px;background:#F1F2F8;display:flex;align-items:center;justify-content:center;color:#14152B"><svg class="ic24" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+</div>
+<p class="t-body" style="color:#4A4E66">Voucher vào Ví ngay. Điểm đã đổi không hoàn lại được.</p>
+<div style="padding:12px 14px;border-radius:16px;background:#F4F5FA;display:flex;align-items:center;justify-content:space-between;gap:12px"><span class="t-sub">{{ askRowLabel }}</span><span class="p-row">{{ askRowVal }}</span></div>
+<sc-if value="{{ askErr }}" hint-placeholder-val="{{ false }}">
+<div class="st-err dt-in" style="padding:8px 8px 8px 14px">
+<svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5v.01"></path></svg>
+<span role="alert" style="flex:1;min-width:0;text-wrap:balance">Chưa đổi được, điểm vẫn giữ nguyên.</span>
+<button type="button" onClick="{{ retry }}" class="btn btn-sm btn-o" style="flex:none">Thử lại</button>
+</div>
+</sc-if>
+<div style="display:flex;flex-direction:column;gap:8px">
+<sc-if value="{{ askOk }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ confirm }}" class="btn" style="width:100%;min-height:56px;font-size:16px">Đổi điểm</button></sc-if>
+<button type="button" onClick="{{ closeAsk }}" class="btn btn-2">Để sau</button>
+</div>
+</section>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}, "loiDoi": {"editor": "boolean", "default": false}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const points = typeof s.points === 'number' ? s.points : 1250;
+    const done = s.done || [];
+    const FIT = { bike: 'translateY(.4%) scale(.87)', car: 'translateY(4.9%) scale(1.12)', suv: 'translateY(1.6%) scale(1)' };
+    const defs = [
+      { id: 'rw-be', mono: 'Be', brand: 'be', kind: 'bike', amount: '−10.000đ', amountNum: '−10.000', service: 'Be xe máy', stubBrand: 'Be', cost: 500,
+        img: '/_blob/6a4400acbb8229222a7ff9de755edcaf', logo: '/_blob/b90207cb2c67cd6f805f575a4eb5b032' },
+      { id: 'rw-gsm', mono: 'GS', brand: 'gsm', kind: 'bike', amount: '−15.000đ', amountNum: '−15.000', service: 'Green SM', stubBrand: 'Green SM', cost: 1000,
+        img: '/_blob/4d8b010d85fecf7934f7f6d683e58c39', logo: '/_blob/a3e7501ff13d903a509fd9e9085ab27b' },
+      { id: 'rw-grab', mono: 'Gr', brand: 'grab', kind: 'car', amount: '−20.000đ', amountNum: '−20.000', service: 'Grab ô tô', stubBrand: 'Grab', cost: 1500,
+        img: '/_blob/505f0769abaa69cc7be713ec6f0c5cde', logo: '/_blob/ab80fec63726111eceb73d887e9d77d3' }
+    ];
+    const target = defs[defs.length - 1];
+    const targetLabel = target.service + ' ' + target.amount;
+    const rewards = defs.map((r) => {
+      const isDone = done.indexOf(r.id) >= 0;
+      const can = !isDone && points >= r.cost;
+      return {
+        mono: r.mono,
+        brand: r.brand,
+        kind: r.kind,
+        img: r.img,
+        logo: r.logo,
+        fit: FIT[r.kind],
+        amount: r.amount,
+        amountNum: r.amountNum,
+        stubBrand: r.stubBrand,
+        service: r.service,
+        cost: fmt(r.cost) + ' điểm',
+        sub: isDone ? 'Đã thêm vào Ví voucher' : 'Vào Ví ngay khi đổi',
+        showBtn: can,
+        showShort: !isDone && !can,
+        showDone: isDone,
+        short: 'Thiếu ' + fmt(r.cost - points) + ' điểm',
+        btnLabel: 'Đổi ' + fmt(r.cost) + ' điểm lấy voucher ' + r.service + ' ' + r.amount,
+        ask: () => this.setState({ ask: r.id, err: false })
+      };
+    });
+    const loiDoi = !!this.props.loiDoi;
+    const askId = s.ask === undefined && loiDoi ? 'rw-gsm' : s.ask;
+    const askErr = typeof s.err === 'boolean' ? s.err : (s.ask === undefined && loiDoi);
+    const asked = defs.find((r) => r.id === askId) || null;
+    const doExchange = () => {
+      if (!asked) return;
+      this.setState({
+        ask: null,
+        err: false,
+        points: points - asked.cost,
+        done: done.concat([asked.id]),
+        doneText: 'Đã thêm voucher ' + asked.service + ' ' + asked.amount + ' vào Ví.'
+      });
+    };
+    const progressText = points >= target.cost
+      ? 'Đủ điểm đổi ' + targetLabel
+      : 'Còn ' + fmt(target.cost - points) + ' điểm nữa để đổi ' + targetLabel;
+    return {
+      pointsText: fmt(points),
+      progressText: progressText,
+      progressW: Math.round(Math.min(1, points / target.cost) * 100) + '%',
+      heroLabel: 'Điểm của bạn: ' + fmt(points) + ' điểm. ' + progressText,
+      rewards: rewards,
+      hasDone: !!s.doneText,
+      doneText: s.doneText || '',
+      asking: !!asked,
+      askTitle: asked ? 'Đổi ' + fmt(asked.cost) + ' điểm lấy voucher ' + asked.service + ' ' + asked.amount + '?' : '',
+      // Khi báo lỗi: dòng này cho số điểm hiện có (điểm giữ nguyên), không nói "sau khi đổi".
+      askRowLabel: askErr ? 'Điểm hiện có' : 'Sau khi đổi còn',
+      askRowVal: asked ? fmt(askErr ? points : points - asked.cost) + ' điểm' : '',
+      askErr: askErr,
+      askOk: !askErr,
+      closeAsk: () => this.setState({ ask: null, err: false }),
+      // v3.2 – nhánh lỗi (prop loiDoi): lần đổi đầu báo lỗi, điểm giữ nguyên; Thử lại thì đổi được.
+      confirm: () => {
+        if (!asked) return;
+        if (loiDoi && !s.retried) { this.setState({ ask: asked.id, err: true }); return; }
+        doExchange();
+      },
+      retry: () => { this.setState({ retried: true }); doExchange(); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1039 @@
+{
+ "title": "Frego – app voucher đặt xe công nghệ",
+ "version": "1796492303-24af",
+ "pages": [
+  {
+   "id": "web",
+   "name": "Web quản lý"
+  },
+  {
+   "id": "landing",
+   "name": "Landing page"
+  },
+  {
+   "id": "ui-v32",
+   "name": "UI v3.2 · bản chốt để code"
+  }
+ ],
+ "boards": {
+  "LandingFrego.dc.html": {
+   "expand": "fill",
+   "h": 6949,
+   "is_interactive": true,
+   "page": "landing",
+   "title": "Landing page · giới thiệu app Frego",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "V32-BanDoChuyen.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "2j · Bản đồ chuyến: ghim quán tài trợ và thẻ quán",
+   "w": 390,
+   "x": 430,
+   "y": 6639
+  },
+  "V32-BaoGia.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "2f · Báo giá thật",
+   "w": 390,
+   "x": 1720,
+   "y": 5675
+  },
+  "V32-CaiDatThongBao.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "4f · Cài đặt thông báo",
+   "w": 390,
+   "x": 2150,
+   "y": 10411
+  },
+  "V32-ChaoMung.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "0a · Chào mừng",
+   "w": 390,
+   "x": 0,
+   "y": 1760
+  },
+  "V32-ChiTietMa.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "3d · Chi tiết mã công khai",
+   "w": 390,
+   "x": 860,
+   "y": 8043
+  },
+  "V32-ChiTietVoucher.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "3c · Voucher tặng riêng",
+   "w": 390,
+   "x": 430,
+   "y": 8043
+  },
+  "V32-ChonDiemDonBanDo.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "1f · Chọn điểm đón trên bản đồ",
+   "w": 390,
+   "x": 430,
+   "y": 4271
+  },
+  "V32-ChonTrenBanDo.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "1d · Chọn trên bản đồ",
+   "w": 390,
+   "x": 860,
+   "y": 3307
+  },
+  "V32-DangNhap.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "0b · Nhập số điện thoại",
+   "w": 390,
+   "x": 430,
+   "y": 1760
+  },
+  "V32-DeXuat.dc.html": {
+   "h": 1800,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 24,
+   "title": "v3.2 · Tổng hợp rà soát: skill, điểm, nguyên tắc, font, việc cần duyệt",
+   "w": 860,
+   "x": 0,
+   "y": 16827
+  },
+  "V32-DiemDon.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "1c · Đổi điểm đón",
+   "w": 390,
+   "x": 430,
+   "y": 3307
+  },
+  "V32-DiemThuong.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "3e · Điểm thưởng",
+   "w": 390,
+   "x": 1290,
+   "y": 8043
+  },
+  "V32-GanVoucher.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "2a · Gắn voucher theo hãng",
+   "w": 390,
+   "x": 0,
+   "y": 5675
+  },
+  "V32-GanVoucherXe.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "2a' · Đã chọn loại xe ở Trang chủ: gắn voucher và chọn hãng (bỏ qua So giá) → 2c",
+   "w": 390,
+   "x": 0,
+   "y": 6639
+  },
+  "V32-GioiThieu.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "3f · Giới thiệu bạn bè",
+   "w": 390,
+   "x": 1720,
+   "y": 8043
+  },
+  "V32-KhamPha.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "5a · Khám phá: bản đồ, lớp ô khám phá, nơi yêu thích",
+   "w": 390,
+   "x": 0,
+   "y": 12779
+  },
+  "V32-KhamPhaDanhSach.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "5d · Địa điểm của bạn: quanh đây, yêu thích, đã đến",
+   "w": 390,
+   "x": 1290,
+   "y": 12779
+  },
+  "V32-KhamPhaDeXuat.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "5a1 · Khám phá mở: Đề xuất — nơi trong 1 km chưa thêm, thả tim để thêm",
+   "w": 390,
+   "x": 0,
+   "y": 13743
+  },
+  "V32-KhamPhaDiaDiem.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "5c · Địa điểm bất kỳ: thả tim, đặt xe tới",
+   "w": 390,
+   "x": 860,
+   "y": 12779
+  },
+  "V32-KhamPhaDongY.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "5g · Bật ghi khám phá? (chỉ hiện khi bạn chưa bật ở 0e)",
+   "w": 390,
+   "x": 2150,
+   "y": 13743
+  },
+  "V32-KhamPhaGanDay.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "5a2 · Khám phá mở: Gần đây — nơi vừa thêm, nhãn \"Mới\"",
+   "w": 390,
+   "x": 430,
+   "y": 13743
+  },
+  "V32-KhamPhaHanhTrinh.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "5e · Bản đồ khám phá của tôi + cài đặt ghi",
+   "w": 390,
+   "x": 1720,
+   "y": 12779
+  },
+  "V32-KhamPhaHayDen.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "5a3 · Khám phá mở: Hay đến — nơi đến nhiều nhất",
+   "w": 390,
+   "x": 860,
+   "y": 13743
+  },
+  "V32-KhamPhaLuotDung.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "5h · Khám phá, đã bỏ thẻ Lượt dừng chờ xác nhận",
+   "w": 390,
+   "x": 1720,
+   "y": 13743
+  },
+  "V32-KhamPhaNguoiThich.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "5i · Người thích địa điểm",
+   "w": 390,
+   "x": 1290,
+   "y": 13743
+  },
+  "V32-KhamPhaQuan.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "5b · Quán đang tặng mã (đã thích, đã đến 3 lần)",
+   "w": 390,
+   "x": 430,
+   "y": 12779
+  },
+  "V32-KhamPhaViTri.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "5f · Chưa bật vị trí (chỉ hiện khi bạn chưa bật ở 0e)",
+   "w": 390,
+   "x": 2150,
+   "y": 12779
+  },
+  "V32-Landing.dc.html": {
+   "x": 2040,
+   "y": 0,
+   "w": 1440,
+   "h": 6500,
+   "page": "landing",
+   "expand": "fill",
+   "is_interactive": true,
+   "title": "Landing v3.2 · người đặt xe"
+  },
+  "V32-LandingDoanhNghiep.dc.html": {
+   "x": 3560,
+   "y": 0,
+   "w": 1440,
+   "h": 6420,
+   "page": "landing",
+   "expand": "fill",
+   "is_interactive": true,
+   "title": "Landing v3.2 · doanh nghiệp"
+  },
+  "V32-LichHen.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "4j · Lịch hẹn và nhắc (mở từ Tài khoản; hẹn rủ bạn bè tự vào lịch) · mới",
+   "w": 390,
+   "x": 860,
+   "y": 11375
+  },
+  "V32-LichSu.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "4c · Lịch sử so giá",
+   "w": 390,
+   "x": 860,
+   "y": 10411
+  },
+  "V32-LienKet.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "4d · Liên kết ví, thẻ, ứng dụng",
+   "w": 390,
+   "x": 1290,
+   "y": 10411
+  },
+  "V32-MaKhongConDung.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "3i · Mã đã dùng, hết hạn hoặc tạm ẩn",
+   "w": 390,
+   "x": 430,
+   "y": 9007
+  },
+  "V32-MoApp.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "2e · Mở app hãng kèm mã",
+   "w": 390,
+   "x": 1290,
+   "y": 5675
+  },
+  "V32-MoAppBe.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "2g · Mở app Be kèm mã FREGO20",
+   "w": 390,
+   "x": 1290,
+   "y": 6639
+  },
+  "V32-MoAppKhongMa.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "2h · Mở app hãng khi chuyến chưa có mã (Green SM)",
+   "w": 390,
+   "x": 1720,
+   "y": 6639
+  },
+  "V32-QuaChaoMung.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "4 · Quà chào mừng",
+   "w": 390,
+   "x": 1290,
+   "y": 0
+  },
+  "V32-QuangCao.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "2d · Quảng cáo quán tài trợ",
+   "w": 390,
+   "x": 860,
+   "y": 5675
+  },
+  "V32-QuangCaoGon.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "2i · Quảng cáo quán chưa có banner (popup gọn)",
+   "w": 390,
+   "x": 860,
+   "y": 6639
+  },
+  "V32-QuyenDuLieu.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "4h · Quyền dữ liệu (mở từ Tài khoản)",
+   "w": 390,
+   "x": 430,
+   "y": 11375
+  },
+  "V32-QuyenRiengTu.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "0e · Quyền dữ liệu: vị trí, ghi khám phá, danh bạ… chọn ngay từ đầu",
+   "w": 390,
+   "x": 1720,
+   "y": 1760
+  },
+  "V32-RuBanChonBan.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "5j2 · Rủ bạn: chọn giờ, chọn bạn, mời qua Zalo/Messenger · mới",
+   "w": 390,
+   "x": 430,
+   "y": 14967
+  },
+  "V32-RuBanChonNoi.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "5j1 · Rủ bạn: chọn nơi (bấm nút Bạn bè ở 5h) · mới",
+   "w": 390,
+   "x": 0,
+   "y": 14967
+  },
+  "V32-RuBanDaGui.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "5j3 · Đã gửi: ai sẽ đi, ai chưa trả lời · mới",
+   "w": 390,
+   "x": 860,
+   "y": 14967
+  },
+  "V32-RuBanDongY.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "5j5 · Đã nhận lời: đặt xe hoặc chỉ đường tới quán · mới",
+   "w": 390,
+   "x": 1720,
+   "y": 14967
+  },
+  "V32-RuBanNhan.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "5j4 · Bạn nhận lời mời (Lan): Bận / Mình đi · mới",
+   "w": 390,
+   "x": 1290,
+   "y": 14967
+  },
+  "V32-RuBanWeb.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "5j6 · Trang web mở trong Zalo cho người chưa có Frego · mới",
+   "w": 390,
+   "x": 2150,
+   "y": 14967
+  },
+  "V32-SoGia.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "2 · So giá sau voucher",
+   "w": 390,
+   "x": 430,
+   "y": 0
+  },
+  "V32-SuaThongTin.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "4g · Sửa thông tin của bạn (mở từ Tài khoản)",
+   "w": 390,
+   "x": 0,
+   "y": 11375
+  },
+  "V32-TaiKhoan.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "4a · Tài khoản",
+   "w": 390,
+   "x": 0,
+   "y": 10411
+  },
+  "V32-TaiKhoanKhach.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "4b · Tài khoản khi chưa đăng nhập",
+   "w": 390,
+   "x": 430,
+   "y": 10411
+  },
+  "V32-ThanhDieuHuong.dc.html": {
+   "h": 330,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "Thanh điều hướng 5 ô · nút Khám phá nổi ở giữa",
+   "w": 390,
+   "x": 2580,
+   "y": 12779
+  },
+  "V32-ThanhPhan.dc.html": {
+   "h": 1700,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 24,
+   "title": "v3.2 · Bảng thành phần đề xuất (chữ, giá, nút, chọn, vé, icon, trạng thái)",
+   "w": 860,
+   "x": 940,
+   "y": 16827
+  },
+  "V32-ThemDiaDiem.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "1e · Thêm địa điểm đã lưu",
+   "w": 390,
+   "x": 1290,
+   "y": 3307
+  },
+  "V32-ThongBao.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "4e · Thông báo",
+   "w": 390,
+   "x": 1720,
+   "y": 10411
+  },
+  "V32-ThongBaoKhach.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "4i · Thông báo khi chưa đăng nhập (khách)",
+   "w": 390,
+   "x": 1290,
+   "y": 11375
+  },
+  "V32-ThongTin.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "0d · Tạo tài khoản: thông tin và mã giới thiệu",
+   "w": 390,
+   "x": 1290,
+   "y": 1760
+  },
+  "V32-TimKiem.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "1b · Chọn điểm đến",
+   "w": 390,
+   "x": 0,
+   "y": 3307
+  },
+  "V32-TrangChu.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "1 · Trang chủ",
+   "w": 390,
+   "x": 0,
+   "y": 0
+  },
+  "V32-TrangChuKhach.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "1g · Trang chủ khi chưa đăng nhập (khách)",
+   "w": 390,
+   "x": 0,
+   "y": 4271
+  },
+  "V32-TrangMoi.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "3g · Trang mời bạn bè (web)",
+   "w": 390,
+   "x": 2150,
+   "y": 8043
+  },
+  "V32-ViKhach.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "3h · Ví voucher khi chưa đăng nhập (khách)",
+   "w": 390,
+   "x": 0,
+   "y": 9007
+  },
+  "V32-ViTrong.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "3b · Ví voucher lần đầu (trống)",
+   "w": 390,
+   "x": 0,
+   "y": 8043
+  },
+  "V32-ViVoucher.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "3 · Ví voucher",
+   "w": 390,
+   "x": 860,
+   "y": 0
+  },
+  "V32-XacNhan.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "0c · Mã xác nhận và quà chào mừng",
+   "w": 390,
+   "x": 860,
+   "y": 1760
+  },
+  "V32-YeuCauDangNhap.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "ui-v32",
+   "radius": 40,
+   "title": "2c · Khách: đăng nhập để nhận mã quán",
+   "w": 390,
+   "x": 430,
+   "y": 5675
+  },
+  "WebBanDoTinhNang.dc.html": {
+   "h": 1354,
+   "page": "web",
+   "radius": 8,
+   "title": "Bản đồ tính năng",
+   "w": 1200,
+   "x": 4640,
+   "y": 0
+  },
+  "WebBangThanhPhan.dc.html": {
+   "h": 3420,
+   "page": "web",
+   "title": "Bảng thành phần web",
+   "w": 1200,
+   "x": 1280,
+   "y": 0
+  },
+  "WebBarChart.dc.html": {
+   "h": 184,
+   "page": "web",
+   "title": "Biểu đồ cột · WebBarChart",
+   "w": 560,
+   "x": 2880,
+   "y": 769
+  },
+  "WebButton.dc.html": {
+   "h": 40,
+   "page": "web",
+   "title": "Nút · WebButton",
+   "w": 96,
+   "x": 2880,
+   "y": 165
+  },
+  "WebCallout.dc.html": {
+   "h": 46,
+   "page": "web",
+   "title": "Khối ghi chú · WebCallout",
+   "w": 360,
+   "x": 3960,
+   "y": 341
+  },
+  "WebCheck.dc.html": {
+   "h": 42,
+   "page": "web",
+   "title": "Dòng kiểm tra · WebCheck",
+   "w": 360,
+   "x": 3520,
+   "y": 341
+  },
+  "WebDnBaoCao.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "page": "web",
+   "radius": 8,
+   "title": "DN 4 · Báo cáo chuyến đến",
+   "w": 1440,
+   "x": 4560,
+   "y": 3820
+  },
+  "WebDnChiTietChienDich.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "page": "web",
+   "radius": 8,
+   "title": "DN 6 · Chi tiết chiến dịch",
+   "w": 1440,
+   "x": 7600,
+   "y": 3820
+  },
+  "WebDnChienDich.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "page": "web",
+   "radius": 8,
+   "title": "DN 2 · Chiến dịch",
+   "w": 1440,
+   "x": 1520,
+   "y": 3820
+  },
+  "WebDnDangKy.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "page": "web",
+   "radius": 8,
+   "title": "DN 0 · Đăng ký doanh nghiệp",
+   "w": 1440,
+   "x": 10640,
+   "y": 3820
+  },
+  "WebDnHoSo.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "page": "web",
+   "radius": 8,
+   "title": "DN 7 · Hồ sơ cửa hàng",
+   "w": 1440,
+   "x": 9120,
+   "y": 3820
+  },
+  "WebDnQuangCao.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "page": "web",
+   "radius": 8,
+   "title": "DN 8 · Quảng cáo và ưu đãi tại quầy · mới",
+   "w": 1440,
+   "x": 12160,
+   "y": 3820
+  },
+  "WebDnTaoChienDich.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "page": "web",
+   "radius": 8,
+   "title": "DN 3 · Tạo chiến dịch",
+   "w": 1440,
+   "x": 3040,
+   "y": 3820
+  },
+  "WebDnTongQuan.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "page": "web",
+   "radius": 8,
+   "title": "DN 1 · Tổng quan",
+   "w": 1440,
+   "x": 0,
+   "y": 3820
+  },
+  "WebDnVi.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "page": "web",
+   "radius": 8,
+   "title": "DN 5 · Ví và hóa đơn",
+   "w": 1440,
+   "x": 6080,
+   "y": 3820
+  },
+  "WebInput.dc.html": {
+   "h": 56,
+   "page": "web",
+   "title": "Ô nhập · WebInput",
+   "w": 280,
+   "x": 3700,
+   "y": 165
+  },
+  "WebNenTang.dc.html": {
+   "h": 2327,
+   "page": "web",
+   "title": "Nền tảng giao diện web",
+   "w": 1200,
+   "x": 0,
+   "y": 0
+  },
+  "WebQtAnhBia.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "page": "web",
+   "radius": 8,
+   "title": "QT 13 · Ảnh bìa Trang chủ app",
+   "w": 1440,
+   "x": 7600,
+   "y": 6120
+  },
+  "WebQtBangGia.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "page": "web",
+   "radius": 8,
+   "title": "QT 10 · Bảng giá ước tính",
+   "w": 1440,
+   "x": 3040,
+   "y": 6120
+  },
+  "WebQtChienDich.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "page": "web",
+   "radius": 8,
+   "title": "QT 6 · Chiến dịch",
+   "w": 1440,
+   "x": 7600,
+   "y": 5100
+  },
+  "WebQtDiemThuong.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "page": "web",
+   "radius": 8,
+   "title": "QT 8 · Điểm và mã Frego",
+   "w": 1440,
+   "x": 0,
+   "y": 6120
+  },
+  "WebQtDoanhNghiep.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "page": "web",
+   "radius": 8,
+   "title": "QT 5 · Doanh nghiệp",
+   "w": 1440,
+   "x": 6080,
+   "y": 5100
+  },
+  "WebQtDoiTac.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "page": "web",
+   "radius": 8,
+   "title": "QT 11 · Đối tác và liên kết",
+   "w": 1440,
+   "x": 4560,
+   "y": 6120
+  },
+  "WebQtDuyet.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "page": "web",
+   "radius": 8,
+   "title": "QT 2 · Duyệt doanh nghiệp, chiến dịch",
+   "w": 1440,
+   "x": 1520,
+   "y": 5100
+  },
+  "WebQtHoTro.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "page": "web",
+   "radius": 8,
+   "title": "QT 12 · Hỗ trợ và nhật ký",
+   "w": 1440,
+   "x": 6080,
+   "y": 6120
+  },
+  "WebQtKhoMa.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "page": "web",
+   "radius": 8,
+   "title": "QT 3 · Kho mã công khai",
+   "w": 1440,
+   "x": 3040,
+   "y": 5100
+  },
+  "WebQtNguoiDung.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "page": "web",
+   "radius": 8,
+   "title": "QT 4 · Người dùng, điểm, báo giá",
+   "w": 1440,
+   "x": 4560,
+   "y": 5100
+  },
+  "WebQtThanhToan.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "page": "web",
+   "radius": 8,
+   "title": "QT 7 · Tiền và đối soát",
+   "w": 1440,
+   "x": 9120,
+   "y": 5100
+  },
+  "WebQtThongBao.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "page": "web",
+   "radius": 8,
+   "title": "QT 9 · Thông báo",
+   "w": 1440,
+   "x": 1520,
+   "y": 6120
+  },
+  "WebQtTongQuan.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "page": "web",
+   "radius": 8,
+   "title": "QT 1 · Tổng quan hệ thống",
+   "w": 1440,
+   "x": 0,
+   "y": 5100
+  },
+  "WebSegmented.dc.html": {
+   "h": 40,
+   "page": "web",
+   "title": "Phân đoạn · WebSegmented",
+   "w": 280,
+   "x": 3340,
+   "y": 165
+  },
+  "WebSidebar.dc.html": {
+   "h": 900,
+   "page": "web",
+   "title": "Thanh bên · WebSidebar",
+   "w": 240,
+   "x": 2560,
+   "y": 0
+  },
+  "WebStatCard.dc.html": {
+   "h": 96,
+   "page": "web",
+   "title": "Ô số liệu · WebStatCard",
+   "w": 240,
+   "x": 2880,
+   "y": 507
+  },
+  "WebStatus.dc.html": {
+   "h": 40,
+   "page": "web",
+   "title": "Nhãn · WebStatus",
+   "w": 96,
+   "x": 3164,
+   "y": 165
+  },
+  "WebTable.dc.html": {
+   "h": 142,
+   "page": "web",
+   "title": "Bảng dữ liệu · WebTable",
+   "w": 720,
+   "x": 3200,
+   "y": 507
+  },
+  "WebTabs.dc.html": {
+   "h": 40,
+   "page": "web",
+   "title": "Tab chế độ xem · WebTabs",
+   "w": 560,
+   "x": 2880,
+   "y": 341
+  },
+  "WebToggle.dc.html": {
+   "h": 40,
+   "page": "web",
+   "title": "Công tắc · WebToggle",
+   "w": 40,
+   "x": 3056,
+   "y": 165
+  },
+  "WebTopbar.dc.html": {
+   "h": 45,
+   "page": "web",
+   "title": "Thanh trên cùng · WebTopbar",
+   "w": 1200,
+   "x": 2880,
+   "y": 0
+  }
+ }
+}

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Ô nhập</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<span style="box-sizing:border-box;display:flex;flex-direction:column;gap:6px;width:100%;color:#37352F;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<label for="{{ fieldId }}" style="box-sizing:border-box;font-size:12px;font-weight:500;line-height:1.3;color:#73726E">{{ label }}</label>
+<sc-if value="{{ sDefault }}" hint-placeholder-val="{{ true }}"><span style="box-sizing:border-box;display:flex;align-items:center;height:32px;border-radius:4px;background:#F7F6F3;box-shadow:inset 0 0 0 1px rgba(15,15,15,0.10)"><input id="{{ fieldId }}" type="{{ type }}" value="{{ value }}" placeholder="{{ placeholder }}" inputmode="{{ inputmode }}" autocomplete="{{ autocomplete }}" style="box-sizing:border-box;flex:1;min-width:0;height:100%;padding:0 10px;border:0;border-radius:4px;background:transparent;font-family:inherit;font-size:14px;color:#37352F;outline:none"><sc-if value="{{ hasSuffix }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;flex:none;padding:0 10px;font-size:14px;color:#73726E">{{ suffix }}</span></sc-if></span></sc-if><sc-if value="{{ sFocus }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;display:flex;align-items:center;height:32px;border-radius:4px;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(35,131,226,0.57),0 0 0 2px rgba(35,131,226,0.35)"><input id="{{ fieldId }}" type="{{ type }}" value="{{ value }}" placeholder="{{ placeholder }}" inputmode="{{ inputmode }}" autocomplete="{{ autocomplete }}" style="box-sizing:border-box;flex:1;min-width:0;height:100%;padding:0 10px;border:0;border-radius:4px;background:transparent;font-family:inherit;font-size:14px;color:#37352F;outline:none"><sc-if value="{{ hasSuffix }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;flex:none;padding:0 10px;font-size:14px;color:#73726E">{{ suffix }}</span></sc-if></span></sc-if><sc-if value="{{ sError }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;display:flex;align-items:center;height:32px;border-radius:4px;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(224,62,62,0.70)"><input id="{{ fieldId }}" type="{{ type }}" value="{{ value }}" placeholder="{{ placeholder }}" inputmode="{{ inputmode }}" autocomplete="{{ autocomplete }}" style="box-sizing:border-box;flex:1;min-width:0;height:100%;padding:0 10px;border:0;border-radius:4px;background:transparent;font-family:inherit;font-size:14px;color:#37352F;outline:none"><sc-if value="{{ hasSuffix }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;flex:none;padding:0 10px;font-size:14px;color:#73726E">{{ suffix }}</span></sc-if></span></sc-if>
+<sc-if value="{{ hasHelp }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;font-size:12px;line-height:1.4;color:{{ helpColor }}">{{ help }}</span></sc-if>
+</span>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state": {"editor": "enum", "options": ["default", "focus", "error"], "default": "default"}, "$preview": {"width": 280, "height": 56}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props || {};
+    const str = (v, d) => (v === undefined || v === null ? d : String(v));
+    const flag = (v, d) => (v === undefined || v === null || v === '' ? d : v === true || v === 'true');
+    const help = str(p.help, '');
+    const suffix = str(p.suffix, '');
+    const state = str(p.state, 'default');
+    return {
+      label: str(p.label, 'Tên chiến dịch'), fieldId: str(p.fieldId, 'o-nhap'), type: str(p.type, 'text'), value: str(p.value, ''), placeholder: str(p.placeholder, 'VD: Khách chiều quanh quán'),
+      inputmode: str(p.inputmode, 'text'), autocomplete: str(p.autocomplete, 'off'), suffix: suffix, hasSuffix: !!suffix, help: help, hasHelp: !!help,
+      helpColor: state === 'error' ? '#D4302B' : '#73726E', sDefault: state === 'default', sFocus: state === 'focus', sError: state === 'error'
+    };
+  }
+}
+</script>
+</body>
+</html>

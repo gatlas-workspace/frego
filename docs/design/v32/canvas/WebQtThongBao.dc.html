@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Frego quản trị – Thông báo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#0B6BCB;text-decoration:none}
+button,input{font-family:inherit}
+input::placeholder{color:#A5A4A0;opacity:1}
+.fr-web,.fr-web *{scrollbar-width:none}
+.fr-web::-webkit-scrollbar,.fr-web *::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div class="fr-web" style="position:relative;width:1440px;height:900px;display:flex;background:#FFFFFF;color:#37352F;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;overflow:hidden">
+<div style="flex:none;width:240px;height:100%"><dc-import name="WebSidebar" role="admin" active="thongbao" height="900" badge="6" hint-size="240px,900px"></dc-import></div>
+<div style="flex:1;min-width:0;height:100%;display:flex;flex-direction:column"><dc-import name="WebTopbar" crumbs="Frego / Thông báo" note="" hint-size="100%,45px"></dc-import>
+<main style="flex:1;min-height:0;overflow-y:auto;padding:20px 48px 28px;display:flex;flex-direction:column;gap:20px">
+<header style="flex:none;display:flex;align-items:flex-end;justify-content:space-between;gap:24px"><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><h1 style="margin:0;font-size:28px;font-weight:700;line-height:1.25;letter-spacing:-0.4px">Thông báo</h1><p style="margin:0;font-size:14px;line-height:1.5;color:#73726E">Các loại tin khớp với mục Cài đặt thông báo trong app. Tin tự động gửi theo sự kiện. Giờ yên lặng 22:00–07:00 áp dụng cho mọi loại tin, tin rơi vào giờ này dời sang 07:00 sáng hôm sau.</p></div><div style="flex:none;display:flex;align-items:center;gap:8px"></div></header><div style="flex:none;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start"><div style="min-width:0;display:flex;flex-direction:column;gap:24px"><section aria-labelledby="tb-da-soan" style="min-width:0;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><h2 id="tb-da-soan" style="margin:0;font-size:15px;font-weight:600;line-height:1.35">Tin đã soạn</h2><p style="margin:0;font-size:13px;line-height:1.5;color:#73726E">Chỉ gửi cho người bật Tin ưu đãi chung. Giờ yên lặng 22:00–07:00 tự dời. Tối đa 2 tin mỗi tuần.</p></div><button type="button" onClick="{{ sendDue }}" style="flex:none;display:inline-flex;padding:0;border:0;background:transparent;font-family:inherit;color:inherit;cursor:pointer;border-radius:4px"><dc-import name="WebButton" label="Gửi tin đến hạn" variant="secondary" size="md" icon="none" hint-size="auto,32px"></dc-import></button></div><dc-import name="WebTable" cols="{{ sentCols }}" rows="{{ sentRows }}" caption="Tin đã soạn" hint-size="100%,110px"></dc-import><sc-if value="{{ hasSendNote }}" hint-placeholder-val="{{ false }}"><div role="status" style="margin-top:6px"><dc-import name="WebCallout" text="{{ sendNote }}" tone="green" icon="check" hint-size="100%,46px"></dc-import></div></sc-if></section><section aria-labelledby="tb-loai" style="min-width:0;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><h2 id="tb-loai" style="margin:0;font-size:15px;font-weight:600;line-height:1.35">Loại tin</h2></div></div><dc-import name="WebTable" cols="{{ cols }}" rows="{{ rows }}" caption="Loại thông báo" hint-size="100%,300px"></dc-import></section></div><aside aria-labelledby="tb-soan" style="min-width:0;background:#FFFFFF;box-shadow:inset 0 0 0 1px #E9E9E7;border-radius:6px;padding:16px 20px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><h2 id="tb-soan" style="margin:0;font-size:15px;font-weight:600;line-height:1.35">Soạn tin ưu đãi chung</h2></div><dc-import name="WebStatus" text="Tuần này đủ 2 tin" tone="amber" shape="status" hint-size="auto,20px"></dc-import></div><dc-import name="WebInput" label="Tiêu đề" field-id="tb-tieu-de" value="Grab giảm 20% cuối tuần" hint-size="100%,56px"></dc-import><span style="display:flex;flex-direction:column;gap:6px;width:100%"><label for="tb-noi-dung" style="font-size:12px;font-weight:500;line-height:1.3;color:#73726E">Nội dung</label><textarea id="tb-noi-dung" rows="2" style="display:block;width:100%;resize:none;padding:6px 10px;border:0;border-radius:4px;background:#F7F6F3;box-shadow:inset 0 0 0 1px rgba(15,15,15,0.10);font-family:inherit;font-size:14px;line-height:1.45;color:#37352F;outline:none">Mã GRABCUOITUAN cho GrabCar từ 100.000đ, đến hết Chủ nhật.</textarea></span><dc-import name="WebInput" label="Gửi cho" field-id="tb-nhom" value="Người bật tin ưu đãi chung" help="Ước tính khoảng 4.100 người" hint-size="100%,74px"></dc-import><dc-import name="WebInput" label="Gửi lúc" field-id="tb-luc" value="28/11 17:30" help="Tuần sau, còn 2 tin" hint-size="100%,74px"></dc-import><div style="padding:12px;border-radius:6px;background:#F4F5FA"><dc-import name="UiPushNotif" title="Grab giảm 20% cuối tuần" body="Mã GRABCUOITUAN cho GrabCar từ 100.000đ, đến hết Chủ nhật." time="17:30" hint-size="100%,128px"></dc-import></div><sc-if value="{{ notScheduled }}" hint-placeholder-val="{{ true }}"><div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" style="display:inline-flex;padding:0;border:0;background:transparent;font-family:inherit;color:inherit;cursor:pointer;border-radius:4px"><dc-import name="WebButton" label="Lưu nháp" variant="secondary" size="sm" icon="none" hint-size="auto,28px"></dc-import></button><button type="button" onClick="{{ schedule }}" style="display:inline-flex;padding:0;border:0;background:transparent;font-family:inherit;color:inherit;cursor:pointer;border-radius:4px"><dc-import name="WebButton" label="Hẹn gửi" variant="primary" size="sm" icon="none" hint-size="auto,28px"></dc-import></button></div></sc-if><sc-if value="{{ scheduled }}" hint-placeholder-val="{{ false }}"><div role="status"><dc-import name="WebCallout" text="Đã hẹn gửi lúc 17:30 ngày 28/11 cho khoảng 4.100 người. Tin đã vào bảng Tin đã soạn." tone="green" icon="check" hint-size="100%,64px"></dc-import></div></sc-if></aside></div>
+</main></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const v = {};
+    const beSent = !!s.beSent;
+    v.cols = [{"label": "Loại tin", "w": "minmax(0,1fr)"}, {"label": "Gửi khi", "w": "minmax(0,1.5fr)", "type": "text"}, {"label": "Đã gửi", "align": "right", "w": "84px"}, {"label": "Mở", "align": "right", "w": "64px"}, {"label": "Tắt", "align": "right", "w": "64px"}, {"label": "Trạng thái", "w": "112px"}];
+    v.rows = [[{"text": "Voucher tặng riêng", "strong": true}, "Doanh nghiệp tặng mã cho người hay đến gần quán", "12.960", "41%", "6%", {"text": "Tự động", "status": "green"}], [{"text": "Mã mới hợp thẻ, ví", "strong": true}, "Kho mã có mã mới khớp thẻ, ví người dùng đã lưu", "3.420", "33%", "11%", {"text": "Tự động", "status": "green"}], [{"text": "Voucher sắp hết hạn", "strong": true}, "Còn 3 ngày, mã vẫn nằm trong Ví", "5.870", "28%", "9%", {"text": "Tự động", "status": "green"}], [{"text": "Nhắc báo giá sau chuyến", "strong": true}, "Hãng ghi nhận mã đã dùng", "4.120", "62%", "4%", {"text": "Tự động", "status": "green"}], [{"text": "Điểm thưởng", "strong": true}, "Được cộng điểm hoặc đủ điểm đổi quà", "3.996", "47%", "7%", {"text": "Tự động", "status": "green"}], [{"text": "Ưu đãi chung của hãng", "strong": true}, "Frego soạn tay, tối đa 2 tin mỗi tuần, mặc định tắt", beSent ? "8.083" : "3.996", beSent ? "21%" : "22%", "—", {"text": "Soạn tay", "status": "indigo"}]];
+    v.sentCols = [{"label": "Tiêu đề", "w": "minmax(0,1fr)", "type": "text"}, {"label": "Trạng thái", "w": "112px"}, {"label": "Thời gian", "w": "128px", "type": "date"}, {"label": "Người nhận", "align": "right", "w": "150px", "type": "number"}];
+    const rows = [[{"text": "Green SM giảm 25% đến 28/02", "logo": "gsm", "strong": true}, {"text": "Đã gửi", "status": "green"}, "17/11 10:00", "3.996"]];
+    rows.push(beSent ? [{"text": "Cuối tuần đi Be −10.000đ", "logo": "be", "strong": true}, {"text": "Đã gửi", "status": "green"}, "22/11 09:00", "4.087"] : [{"text": "Cuối tuần đi Be −10.000đ", "logo": "be", "strong": true}, {"text": "Hẹn gửi", "status": "amber"}, "22/11 09:00", {"text": "ước tính 4.100", "muted": true}]);
+    if (s.done) rows.push([{"text": "Grab giảm 20% cuối tuần", "logo": "grab", "strong": true}, {"text": "Hẹn gửi", "status": "amber"}, "28/11 17:30", {"text": "ước tính 4.100", "muted": true}]);
+    v.sentRows = rows;
+    const later = s.done ? ' Tin hẹn 28/11 17:30 chưa tới giờ, vẫn chờ.' : '';
+    v.sendDue = () => this.setState(beSent ? { sendNote: 'Không còn tin đến hạn.' + later } : { beSent: true, sendNote: 'Đã gửi tin "Cuối tuần đi Be −10.000đ" cho 4.087 người.' + later });
+    v.hasSendNote = !!s.sendNote; v.sendNote = s.sendNote || '';
+    v.scheduled = !!s.done; v.notScheduled = !s.done;
+    v.schedule = () => this.setState({ done: true });
+    return v;
+  }
+}
+</script>
+</body>
+</html>

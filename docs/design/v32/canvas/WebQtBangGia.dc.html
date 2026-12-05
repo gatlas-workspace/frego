@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Frego quản trị – Bảng giá ước tính</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#0B6BCB;text-decoration:none}
+button,input{font-family:inherit}
+input::placeholder{color:#A5A4A0;opacity:1}
+.fr-web,.fr-web *{scrollbar-width:none}
+.fr-web::-webkit-scrollbar,.fr-web *::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div class="fr-web" style="position:relative;width:1440px;height:900px;display:flex;background:#FFFFFF;color:#37352F;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;overflow:hidden">
+<div style="flex:none;width:240px;height:100%"><dc-import name="WebSidebar" role="admin" active="banggia" height="900" badge="4" hint-size="240px,900px"></dc-import></div>
+<div style="flex:1;min-width:0;height:100%;display:flex;flex-direction:column"><dc-import name="WebTopbar" crumbs="Frego / Bảng giá ước tính" note="" hint-size="100%,45px"></dc-import>
+<main style="flex:1;min-height:0;overflow-y:auto;padding:20px 48px 28px;display:flex;flex-direction:column;gap:20px">
+<header style="flex:none;display:flex;align-items:flex-end;justify-content:space-between;gap:24px"><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><h1 style="margin:0;font-size:28px;font-weight:700;line-height:1.25;letter-spacing:-0.4px">Bảng giá ước tính</h1><p style="margin:0;font-size:14px;line-height:1.5;color:#73726E">Công thức Frego dùng để ước tính giá trước khi trừ mã, theo hãng, loại xe và khu vực. Chỉnh từ báo giá thật của người dùng.</p></div><div style="flex:none;display:flex;align-items:center;gap:8px"></div></header><div style="flex:none;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:24px;align-items:start"><section aria-label="Bảng giá TP.HCM" style="min-width:0;display:flex;flex-direction:column"><dc-import name="WebTabs" items="{{ aItems }}" label="Khu vực" toolbar="{{ false }}" hint-size="100%,35px"></dc-import><dc-import name="WebTable" cols="{{ cols }}" rows="{{ rows }}" caption="Bảng giá ước tính" highlight="3" flush="{{ true }}" hint-size="100%,300px"></dc-import><p style="margin:10px 0 0;font-size:13px;color:#73726E">Green SM bật ước tính khi đủ 30 báo giá ở mỗi khu vực. Hiện có 46 báo giá.</p></section><aside aria-label="Sửa bảng giá Be xe máy" style="min-width:0;background:#FFFFFF;box-shadow:inset 0 0 0 1px #E9E9E7;border-radius:6px;padding:18px 20px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;align-items:flex-start;gap:12px;padding-bottom:12px;box-shadow:inset 0 -1px 0 #E9E9E7"><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><h2 style="margin:0;font-size:18px;font-weight:600;line-height:1.35">Be xe máy · TP.HCM</h2><span style="font-size:13px;color:#73726E">Cập nhật 18/11 từ 1.410 báo giá</span></div><img src="/_blob/b90207cb2c67cd6f805f575a4eb5b032" alt="" style="width:24px;height:24px;flex:none;border-radius:6px;border:1px solid #E9E9E7;object-fit:cover;display:block"></div><div style="flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px"><dc-import name="WebInput" label="Giá mở cửa 2 km đầu" field-id="bg-mo" value="12.000" suffix="đ" inputmode="numeric" hint-size="100%,56px"></dc-import><dc-import name="WebInput" label="Mỗi km sau đó" field-id="bg-km" value="4.200" suffix="đ" inputmode="numeric" hint-size="100%,56px"></dc-import><dc-import name="WebInput" label="Mỗi phút di chuyển" field-id="bg-phut" value="300" suffix="đ" inputmode="numeric" hint-size="100%,56px"></dc-import><dc-import name="WebInput" label="Hệ số giờ cao điểm" field-id="bg-cao-diem" value="1,2" suffix="lần" hint-size="100%,56px"></dc-import></div><div style="display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:4px;background:#F7F7F5"><span style="font-size:13px;color:#73726E">Thử với chuyến Landmark 81 → Chợ Bến Thành, 5,8 km, 20 phút</span><span style="font-size:20px;font-weight:600;font-variant-numeric:tabular-nums">31.000 – 36.000đ</span><span style="font-size:13px;color:#73726E">khớp giá app đang hiện cho Be xe máy trước khi trừ mã</span></div><sc-if value="{{ notSaved }}" hint-placeholder-val="{{ true }}"><div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" style="display:inline-flex;padding:0;border:0;background:transparent;font-family:inherit;color:inherit;cursor:pointer;border-radius:4px"><dc-import name="WebButton" label="Xem lịch sử" variant="secondary" size="sm" icon="none" hint-size="auto,28px"></dc-import></button><button type="button" onClick="{{ save }}" style="display:inline-flex;padding:0;border:0;background:transparent;font-family:inherit;color:inherit;cursor:pointer;border-radius:4px"><dc-import name="WebButton" label="Lưu bảng giá" variant="primary" size="sm" icon="none" hint-size="auto,28px"></dc-import></button></div></sc-if><sc-if value="{{ saved }}" hint-placeholder-val="{{ false }}"><div role="status"><dc-import name="WebCallout" text="Đã lưu. Ước tính mới dùng bảng giá này, giá đã báo trước đó không đổi." tone="green" icon="check" hint-size="100%,46px"></dc-import></div></sc-if></aside></div>
+</main></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const v = {};
+    const a = s.a || 'hcm';
+    v.aItems = [{"k": "hcm", "label": "TP.HCM", "count": "7", "icon": "table"}, {"k": "hn", "label": "Hà Nội", "count": "sắp có", "icon": ""}].map((t) => ({ label: t.label, count: t.count, icon: t.icon, on: a === t.k, pick: () => this.setState({ a: t.k }) }));
+    v.cols = [{"label": "Hãng và loại xe", "w": "minmax(0,1fr)"}, {"label": "Mở cửa", "align": "right", "w": "96px", "type": "money"}, {"label": "Mỗi km", "align": "right", "w": "86px", "type": "money"}, {"label": "Mỗi phút", "align": "right", "w": "90px", "type": "money"}, {"label": "Cao điểm", "align": "right", "w": "92px"}, {"label": "Khớp", "align": "right", "w": "72px"}, {"label": "Trạng thái", "w": "146px"}]; v.rows = [[{"text": "Grab xe máy", "logo": "grab", "strong": true}, {"text": "13.500đ", "muted": false}, "4.300đ", "350đ", "×1,3", "81%", {"text": "Đang dùng", "status": "green"}], [{"text": "Grab ô tô 4 chỗ", "logo": "grab", "strong": true}, {"text": "29.000đ", "muted": false}, "9.800đ", "450đ", "×1,4", "84%", {"text": "Đang dùng", "status": "green"}], [{"text": "Grab ô tô 7 chỗ", "logo": "grab", "strong": true}, {"text": "34.000đ", "muted": false}, "11.900đ", "500đ", "×1,4", "79%", {"text": "Đang dùng", "status": "green"}], [{"text": "Be xe máy", "logo": "be", "strong": true}, {"text": "12.000đ", "muted": false}, "4.200đ", "300đ", "×1,2", "78%", {"text": "Đang dùng", "status": "green"}], [{"text": "Be ô tô 4 chỗ", "logo": "be", "strong": true}, {"text": "27.000đ", "muted": false}, "9.500đ", "400đ", "×1,3", "74%", {"text": "Cần thêm dữ liệu", "status": "amber"}], [{"text": "Green SM xe máy", "logo": "gsm", "strong": true}, {"text": "chưa có", "muted": true}, "—", "—", "—", "—", {"text": "Chưa bật", "status": "grey"}], [{"text": "Green SM ô tô", "logo": "gsm", "strong": true}, {"text": "chưa có", "muted": true}, "—", "—", "—", "—", {"text": "Chưa bật", "status": "grey"}]];
+    v.saved = !!s.saved; v.notSaved = !s.saved; v.save = () => this.setState({ saved: true });
+    return v;
+  }
+}
+</script>
+</body>
+</html>

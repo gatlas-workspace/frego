@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Frego v3.2 đề xuất – Sửa thông tin của bạn (mở từ Tài khoản)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#3D3BD4;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+p,h1,h2,h3,ul{margin:0}
+ul{padding:0;list-style:none}
+.s{position:relative;width:390px;height:844px;overflow:hidden;background:#F4F5FA;color:#14152B;font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column}
+.s.wide{width:860px;height:1300px}
+.s button,.s a[href]{-webkit-tap-highlight-color:transparent;transition:transform 180ms cubic-bezier(.23,1,.32,1),background-color 180ms ease,border-color 180ms ease,color 180ms ease}
+.s button:active,.s a[href]:active{transform:scale(.97);transition-duration:120ms}
+.s :focus-visible{outline:3px solid #8B8AF0;outline-offset:2px}
+.e0{background:#FFFFFF;border:1px solid #E8EAF2}
+.e1{background:#FFFFFF;border:1px solid #EEF0F5;box-shadow:0 1px 2px rgba(20,21,43,.05),0 12px 24px -14px rgba(20,21,43,.22)}
+.hero{background:linear-gradient(140deg,#4B49E0 0%,#3D3BD4 52%,#2E2CB0 100%);color:#FFFFFF;box-shadow:0 18px 32px -18px rgba(20,21,43,.55)}
+.o3{display:block;flex:none;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.t-hero{font-size:36px;line-height:46px;font-weight:800;letter-spacing:-.8px}
+.t-display{font-size:30px;line-height:38px;font-weight:800;letter-spacing:-.6px}
+.t-tab{font-size:26px;line-height:33px;font-weight:800;letter-spacing:-.5px}
+.t-screen{font-size:20px;line-height:26px;font-weight:700;letter-spacing:-.3px}
+.t-sec{font-size:17px;line-height:22px;font-weight:700;letter-spacing:-.2px}
+.t-card{font-size:15px;line-height:20px;font-weight:700;letter-spacing:-.1px}
+.t-body{font-size:15px;line-height:22px}
+.t-sub{font-size:13px;line-height:19px;color:#4A4E66}
+.t-label{font-size:12px;line-height:16px;font-weight:700;letter-spacing:.1px}
+.p-hero{font-size:32px;line-height:40px;font-weight:800;letter-spacing:-.8px}
+.p-card{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.4px}
+.tk-stub .p-card{font-size:18px;line-height:24px;letter-spacing:-.4px;white-space:nowrap}
+.p-row{font-size:17px;line-height:22px;font-weight:800;letter-spacing:-.2px}
+.dd{font-size:.6em;font-weight:700;letter-spacing:0;margin-left:1px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:14px;font-size:12px;line-height:16px;font-weight:700;white-space:nowrap}
+.c-deal{background:#FFF0E5;color:#9A3412}
+.c-good{background:#DCFCE7;color:#166534}
+.c-brand{background:#ECEBFF;color:#3D3BD4}
+.c-neu{background:#F1F2F8;color:#4A4E66}
+.btn{min-height:48px;padding:0 20px;border:0;border-radius:16px;background:#3D3BD4;color:#FFFFFF;font-size:15px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-sm{min-height:44px;padding:0 16px;border-radius:14px;font-size:14px}
+.tk{position:relative;display:flex;border-radius:20px}
+.tk-stub{flex:none;width:108px;border-radius:20px 0 0 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px 6px}
+.stub-deal{background:linear-gradient(165deg,#FFF6EF 0%,#FFE6D3 100%);color:#9A3412;border-right:2px dashed #F2C9AA}
+.stub-brand{background:linear-gradient(165deg,#F4F3FF 0%,#E3E1FF 100%);color:#2E2CB0;border-right:2px dashed #CFCDF7}
+.tk-n{position:absolute;left:108px;width:18px;height:9px;margin-left:-9px;background:#F4F5FA}
+.tk-body{flex:1;min-width:0;padding:14px 14px 14px 16px;display:flex;flex-direction:column;gap:6px}
+.navw a{transition:none}
+.s *{scrollbar-width:none}
+.s *::-webkit-scrollbar{display:none}
+.s main>*{flex-shrink:0}
+@keyframes r31Draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes r31Drop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes r31Swap0{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes r31Swap1{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.draw{stroke-dasharray:1;animation:r31Draw 300ms cubic-bezier(.23,1,.32,1) both}
+.drop{transform-box:fill-box;animation:r31Drop 240ms cubic-bezier(.23,1,.32,1) 260ms both}
+.swap.k0{animation:r31Swap0 240ms cubic-bezier(.23,1,.32,1) both}
+.swap.k1{animation:r31Swap1 240ms cubic-bezier(.23,1,.32,1) both}
+@media (prefers-reduced-motion:reduce){.s *,.s *::before,.s *::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+/* ===== v3.2 đề xuất (05/12/2026) – dán NGUYÊN VĂN vào cuối <style> của helmet, trước CSS riêng màn ===== */
+/* GC-01 Thang chữ v3.2 (Be Vietnam Pro), độ đậm có vai trò, khoảng chữ theo em */
+.s{font-family:'Be Vietnam Pro','Segoe UI','Noto Sans',system-ui,sans-serif}
+.t-hero{letter-spacing:-.02em}
+.t-display{letter-spacing:-.02em}
+.t-tab{line-height:34px;letter-spacing:-.018em}
+.t-screen{line-height:28px;letter-spacing:-.015em}
+.t-sec{font-size:18px;line-height:24px;letter-spacing:-.01em}
+.t-card{line-height:22px;letter-spacing:0}
+.t-sub{line-height:20px}
+.t-label{font-weight:600;letter-spacing:.01em}
+.t-meta{font-size:14px;line-height:20px;font-weight:600}
+.t-code{font-size:28px;line-height:36px;font-weight:800;letter-spacing:.08em;white-space:nowrap;-webkit-user-select:all;user-select:all}
+.t-code-sm{font-size:22px;line-height:28px;letter-spacing:.06em}
+.p-mid{font-size:26px;line-height:32px;font-weight:800;letter-spacing:-.02em}
+.chip{font-weight:600}
+.btn{font-weight:700}
+.sr32{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* GC-02 Số và tiền tệ: tabular-nums, chữ "đ" tối thiểu 12px */
+.p-hero{letter-spacing:-.02em}
+.p-card,.tk-stub .p-card{letter-spacing:-.015em}
+.p-row{letter-spacing:-.01em}
+.p-hero,.p-mid,.p-card,.p-row,.t-code{font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1,"lnum" 1}
+.dd{font-weight:700;letter-spacing:0;margin-left:.04em}
+.p-hero .dd{font-size:20px}
+.p-mid .dd{font-size:16px}
+.p-card .dd{font-size:13px}
+.tk-stub .p-card .dd,.p-row .dd{font-size:12px}
+/* GC-03 Vòng focus hai lớp đạt 3:1 trên mọi nền */
+.s :focus-visible{outline:2px solid #2E2CB0;outline-offset:2px;box-shadow:0 0 0 4px #FFFFFF}
+.s .hero :focus-visible{outline:2px solid #FFFFFF;outline-offset:2px;box-shadow:0 0 0 4px #2E2CB0}
+/* GC-04 Nút: mỗi màn một nút tím đặc; nút phụ và nút viền */
+.btn-2{background:#ECEBFF;color:#3D3BD4}
+.btn-o{background:#FFFFFF;color:#3D3BD4;box-shadow:inset 0 0 0 1.5px #3D3BD4}
+/* GC-05 Trạng thái chọn và chip lọc: hai quy tắc duy nhất */
+.sel-off{border:2px solid #E8EAF2;background:#FFFFFF}
+.sel-on{border:2px solid #3D3BD4;background:#ECEBFF}
+.fchip{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #E8EAF2;background:#FFFFFF;color:#14152B;display:inline-flex;align-items:center;gap:6px;font-size:14px;line-height:20px;font-weight:600;white-space:nowrap}
+.fchip[aria-selected=true],.fchip[aria-checked=true]{background:#14152B;border-color:#14152B;color:#FFFFFF}
+/* GC-06 Nhấn theo 3 mức; nav không co */
+.s .row-press:active,.s a.row-press[href]:active{transform:scale(.985)}
+.s .navw a[href]:active{transform:none}
+/* GC-08 Icon nét: 3 cỡ, nét 2 */
+.ic16{width:16px;height:16px}
+.ic20{width:20px;height:20px}
+.ic24{width:24px;height:24px}
+/* GC-09 Mẫu trạng thái dùng chung: khung chờ, trống, lỗi nội tuyến */
+.st-skel{background:#E2E5EF;border-radius:8px}
+.st-err{background:#FDECEC;color:#B42318;border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:13px;line-height:20px;font-weight:600}
+.st-empty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:28px 16px}
+/* GC-10 Đổi giá có chiều; giảm chuyển động vẫn giữ fade */
+@keyframes r32Dn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes r32Up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes r32Fade{from{opacity:0}to{opacity:1}}
+.swap.dn{animation:r32Dn 200ms cubic-bezier(.23,1,.32,1) both}
+.swap.up{animation:r32Up 200ms cubic-bezier(.23,1,.32,1) both}
+@media (prefers-reduced-motion:reduce){.s .swap.dn,.s .swap.up{animation:r32Fade 150ms ease both!important}}
+/* GC-03 sửa: cộng dồn bóng khi focus */
+.s .btn-o:focus-visible{box-shadow:inset 0 0 0 1.5px #3D3BD4,0 0 0 4px #FFFFFF}
+.s .e1:focus-visible{box-shadow:0 0 0 4px #FFFFFF,0 1px 2px rgba(20,21,43,.05),0 12px 24px -14px rgba(20,21,43,.22)}
+/* ===== hết v3.2 ===== */
+
+input{font-family:inherit}
+input::placeholder{color:#62677E;opacity:1}
+input:focus{outline:none}
+.st-in{border-width:1.5px;border-color:#C9CDD8;transition:border-color 180ms ease,box-shadow 180ms ease}
+.st-in:focus-within{border-color:#3D3BD4 !important;box-shadow:0 0 0 3px #ECEBFF}
+@keyframes st31Sheet{from{transform:translateY(48px)}to{transform:none}}
+@keyframes st31Dim{from{opacity:0}to{opacity:1}}
+.st-sheet{animation:st31Sheet 300ms cubic-bezier(.32,.72,0,1) both}
+.st-dim{animation:st31Dim 200ms ease-out both}
+.fchip[aria-pressed=true]{background:#14152B;border-color:#14152B;color:#FFFFFF}
+.stt-tile{transition:transform 180ms cubic-bezier(.23,1,.32,1),background-color 150ms ease,border-color 150ms ease}
+</style>
+</helmet>
+<div class="s">
+<header style="flex:none;padding:52px 16px 12px;display:flex;align-items:center;gap:12px">
+<a href="V32-TaiKhoan.dc.html" aria-label="Quay lại Tài khoản" class="e1" style="flex:none;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;color:#14152B"><svg class="ic24" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+<h1 class="t-screen">Thông tin của bạn</h1>
+</header>
+
+<main aria-busy="{{ busyAttr }}" style="flex:1;min-height:0;overflow-y:auto;padding:4px 16px 24px;display:flex;flex-direction:column;gap:20px">
+<p class="t-sub" style="padding:0 4px">Dùng để chọn voucher hợp với bạn hơn, như quà sinh nhật hay ưu đãi ở quán bạn thích. Frego không gửi thông tin này cho nhãn hàng.</p>
+
+<div class="e1" style="border-radius:20px;padding:16px;display:flex;align-items:center;gap:16px">
+<span aria-hidden="true" style="flex:none;width:72px;height:72px;border-radius:36px;background:#ECEBFF;color:#2E2CB0;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:30px;font-weight:800;letter-spacing:-.5px">MA</span>
+<span style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px"><span class="t-card">Ảnh đại diện</span><button type="button" onClick="{{ openSheet }}" aria-label="Đổi ảnh đại diện" aria-disabled="{{ busyAttr }}" class="btn btn-sm btn-2" style="pointer-events:{{ lockPe }}">Đổi ảnh</button></span>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<label for="ten" class="t-label" style="padding:0 4px;color:#62677E">Tên gọi</label>
+<div class="e0 st-in" style="pointer-events:{{ lockPe }};min-height:56px;border-radius:16px;display:flex">
+<input id="ten" type="text" autocomplete="given-name" autocapitalize="words" maxlength="40" aria-readonly="{{ busyAttr }}" value="{{ name }}" onChange="{{ onName }}" style="flex:1;min-width:0;padding:0 16px;border:0;background:transparent;font-size:16px;font-weight:600;color:#14152B">
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<label for="sdt" class="t-label" style="padding:0 4px;color:#62677E">Số điện thoại</label>
+<div style="min-height:56px;border:1px solid #E8EAF2;border-radius:16px;background:#F1F2F8;display:flex;align-items:center">
+<input id="sdt" type="text" readonly="readonly" value="0909 ••• 123" aria-describedby="sdt-ghi-chu" style="flex:1;min-width:0;padding:0 16px;border:0;background:transparent;font-size:16px;font-weight:600;color:#14152B;font-variant-numeric:tabular-nums">
+<svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;flex:none;margin-right:16px;fill:none;stroke:#62677E;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="5" y="10.5" width="14" height="9.5" rx="2"></rect><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"></path></svg>
+</div>
+<p id="sdt-ghi-chu" class="t-sub" style="padding:0 4px">Đăng nhập bằng số này. Muốn đổi số, liên hệ <a href="mailto:hotro@frego.vn" style="font-weight:700;color:#3D3BD4;text-decoration:underline;text-underline-offset:2px">hotro@frego.vn</a>.</p>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<label for="ngay-sinh" class="t-label" style="padding:0 4px;color:#62677E">Ngày sinh</label>
+<div class="st-in" style="pointer-events:{{ lockPe }};min-height:56px;border:1.5px solid {{ bdayBorder }};border-radius:16px;background:#FFFFFF;display:flex;align-items:center">
+<input id="ngay-sinh" type="text" inputmode="numeric" autocomplete="bday" maxlength="10" placeholder="dd/mm/yyyy" aria-describedby="ns-ghi-chu" aria-invalid="{{ bdayInvalid }}" aria-readonly="{{ busyAttr }}" value="{{ bday }}" onChange="{{ onBday }}" style="align-self:stretch;flex:1;min-width:0;padding:0 16px;border:0;background:transparent;font-size:16px;font-weight:600;color:#14152B;font-variant-numeric:tabular-nums">
+<svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;flex:none;margin-right:16px;fill:none;stroke:#62677E;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="4" y="5.5" width="16" height="14.5" rx="2"></rect><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"></path></svg>
+</div>
+<div id="ns-ghi-chu" aria-live="assertive">
+<sc-if value="{{ bdayOk }}" hint-placeholder-val="{{ true }}"><p class="e0" style="border-radius:16px;padding:8px 12px 8px 8px;display:flex;align-items:center;gap:10px"><span aria-hidden="true" style="flex:none;width:48px;height:48px;border-radius:14px;background:#FFF0E5;display:flex;align-items:center;justify-content:center"><img class="o3" src="/_blob/5b8d260343eba656d3c9c331db565eff" alt="" width="40" height="40" style="width:40px;height:40px"></span><span class="t-sub" style="flex:1;min-width:0">Frego gửi quà vào tuần sinh nhật của bạn.</span></p></sc-if>
+<sc-if value="{{ bdayErr }}" hint-placeholder-val="{{ false }}"><p role="alert" class="st-err"><svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.8v4.8M12 16.2v.1"></path></svg><span>{{ bdayMsg }}</span></p></sc-if>
+</div>
+</div>
+
+<div role="group" aria-labelledby="so-thich" style="display:flex;flex-direction:column;gap:10px">
+<h2 id="so-thich" class="t-label" style="padding:0 4px;color:#62677E">Sở thích<span style="font-weight:500"> · chọn nhiều</span></h2>
+<div style="pointer-events:{{ lockPe }};display:flex;flex-wrap:wrap;gap:8px">
+<sc-for list="{{ interests }}" as="c" hint-placeholder-count="8">
+<button type="button" aria-pressed="{{ c.pressed }}" aria-disabled="{{ c.busy }}" onClick="{{ c.toggle }}" class="fchip"><sc-if value="{{ c.on }}" hint-placeholder-val="{{ false }}"><svg class="ic16" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></sc-if>{{ c.label }}</button>
+</sc-for>
+</div>
+</div>
+
+<div role="group" aria-labelledby="loai-xe" style="display:flex;flex-direction:column;gap:10px">
+<h2 id="loai-xe" class="t-label" style="padding:0 4px;color:#62677E">Bạn hay đi loại xe nào?</h2>
+<div style="pointer-events:{{ lockPe }};display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:8px">
+<sc-for list="{{ vehicles }}" as="c" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{ c.pressed }}" aria-disabled="{{ c.busy }}" onClick="{{ c.toggle }}" class="stt-tile {{ c.sel }}" style="position:relative;min-height:84px;padding:8px 4px;border-radius:16px;color:#14152B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;white-space:nowrap"><img class="o3" src="{{ c.img }}" alt="" width="44" height="44" style="width:44px;height:44px;transform:{{ c.fit }}"><span class="t-label">{{ c.label }}</span><sc-if value="{{ c.on }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:10px;background:#3D3BD4;color:#FFFFFF;display:flex;align-items:center;justify-content:center"><svg class="ic16" viewBox="0 0 24 24" width="16" height="16" style="display:block;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></sc-if></button>
+</sc-for>
+</div>
+</div>
+</main>
+
+<div style="flex:none;padding:12px 16px 24px;background:#FFFFFF;border-top:1px solid #EEF0F5;display:flex;flex-direction:column;gap:8px">
+<sc-if value="{{ netErr }}" hint-placeholder-val="{{ false }}">
+<div role="alert" class="st-err"><svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.8v4.8M12 16.2v.1"></path></svg><span>Chưa lưu được. Kiểm tra kết nối rồi thử lại.</span></div>
+</sc-if>
+<div style="display:flex;flex-direction:column;gap:4px">
+<sc-if value="{{ canSave }}" hint-placeholder-val="{{ true }}"><a href="V32-TaiKhoan.dc.html" class="btn" style="width:100%;min-height:56px;font-size:16px">Lưu</a></sc-if>
+<sc-if value="{{ cannotSave }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ save }}" class="btn" style="width:100%;min-height:56px;font-size:16px">Lưu</button></sc-if>
+<sc-if value="{{ canRetry }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ retry }}" class="btn" style="width:100%;min-height:56px;font-size:16px"><svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"></path><path d="M19.5 4.5v4.2h-4.2"></path></svg>Thử lại</button></sc-if>
+<sc-if value="{{ saving }}" hint-placeholder-val="{{ false }}"><button type="button" disabled="disabled" aria-disabled="true" aria-busy="true" class="btn" style="width:100%;min-height:56px;background:#F1F2F8;color:#4A4E66;font-size:16px;cursor:not-allowed"><svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg><span role="status">Đang lưu…</span></button></sc-if>
+<sc-if value="{{ notSaving }}" hint-placeholder-val="{{ true }}"><a href="V32-TaiKhoan.dc.html" class="t-meta" style="min-height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:700">Hủy</a></sc-if>
+<sc-if value="{{ saving }}" hint-placeholder-val="{{ false }}"><button type="button" disabled="disabled" aria-disabled="true" class="t-meta" style="width:100%;min-height:44px;border:0;border-radius:14px;background:transparent;color:#62677E;display:flex;align-items:center;justify-content:center;font-weight:700;cursor:not-allowed">Hủy</button></sc-if>
+</div>
+</div>
+
+<sc-if value="{{ sheetOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:flex-end">
+<button type="button" tabindex="-1" aria-label="Đóng" onClick="{{ closeSheet }}" class="st-dim" style="position:absolute;inset:0;border:0;padding:0;background:rgba(20,21,43,.32)"></button>
+<section class="st-sheet" role="dialog" aria-modal="true" aria-labelledby="anh-dai-dien" style="position:relative;background:#FFFFFF;border-radius:28px 28px 0 0;box-shadow:0 -10px 32px -12px rgba(20,21,43,.22);padding:10px 20px 28px;display:flex;flex-direction:column;gap:12px">
+<span aria-hidden="true" style="align-self:center;width:36px;height:4px;border-radius:2px;background:#C9CDD8"></span>
+<div style="display:flex;align-items:flex-start;gap:12px">
+<h2 id="anh-dai-dien" class="t-screen" style="flex:1;min-width:0;padding-top:9px">Ảnh đại diện</h2>
+<button type="button" onClick="{{ closeSheet }}" aria-label="Đóng" style="flex:none;width:44px;height:44px;border:0;border-radius:22px;background:#F1F2F8;color:#14152B;display:flex;align-items:center;justify-content:center"><svg class="ic24" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+</div>
+<ul class="e0" style="border-radius:16px;overflow:hidden">
+<li><button type="button" onClick="{{ closeSheet }}" class="row-press" style="width:100%;min-height:64px;padding:0 14px;border:0;background:transparent;color:#14152B;display:flex;align-items:center;gap:12px;text-align:left"><span aria-hidden="true" style="flex:none;width:40px;height:40px;border-radius:12px;background:#ECEBFF;display:flex;align-items:center;justify-content:center"><svg class="ic20" viewBox="0 0 24 24" width="20" height="20" style="display:block;fill:none;stroke:#3D3BD4;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.5-2h5.6l1.5 2h2.2A1.5 1.5 0 0 1 20 8.5V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18Z"></path><circle cx="12" cy="13" r="3.4"></circle></svg></span><span class="t-card" style="flex:1">Chụp ảnh mới</span><svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:#62677E;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="m10 6.5 5.5 5.5-5.5 5.5"></path></svg></button></li>
+<li style="border-top:1px solid #EEF0F5"><button type="button" onClick="{{ closeSheet }}" class="row-press" style="width:100%;min-height:64px;padding:0 14px;border:0;background:transparent;color:#14152B;display:flex;align-items:center;gap:12px;text-align:left"><span aria-hidden="true" style="flex:none;width:40px;height:40px;border-radius:12px;background:#ECEBFF;display:flex;align-items:center;justify-content:center"><svg class="ic20" viewBox="0 0 24 24" width="20" height="20" style="display:block;fill:none;stroke:#3D3BD4;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="4" y="4.5" width="16" height="15" rx="2"></rect><circle cx="9.5" cy="9.5" r="1.8"></circle><path d="m20 15.5-4.5-4.5L6 19.5"></path></svg></span><span class="t-card" style="flex:1">Chọn từ thư viện ảnh</span><svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:#62677E;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="m10 6.5 5.5 5.5-5.5 5.5"></path></svg></button></li>
+</ul>
+<button type="button" onClick="{{ closeSheet }}" class="btn btn-2" style="width:100%">Đóng</button>
+</section>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}, "showBirthdayError": {"editor": "boolean", "default": false}, "trangThai": {"editor": "enum", "options": ["Bình thường", "Đang lưu", "Lỗi mạng"], "default": "Bình thường"}}'>
+class Component extends DCLogic {
+  componentWillUnmount() {
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+  }
+  renderVals() {
+    const s = this.state || {};
+    const demoErr = !!this.props.showBirthdayError;
+    const propMode = this.props.trangThai ?? 'Bình thường';
+    // "Thử lại" chỉ đổi trạng thái tạm cho đúng prop đang chọn; đổi prop thì về lại prop.
+    const mode = s.retryFor === propMode ? 'Đang lưu' : (s.okFor === propMode ? 'Bình thường' : propMode);
+    const isSaving = mode === 'Đang lưu';
+    const isNetErr = mode === 'Lỗi mạng';
+    const noop = () => {};
+    const name = typeof s.name === 'string' ? s.name : 'Minh Anh';
+    const bday = typeof s.bday === 'string' ? s.bday : (demoErr ? '31/02/1998' : '20/05/1998');
+    const shown = typeof s.shown === 'boolean' ? s.shown : demoErr;
+    const mask = (t) => {
+      const d = t.replace(/\D/g, '').slice(0, 8);
+      if (d.length <= 2) return d;
+      if (d.length <= 4) return d.slice(0, 2) + '/' + d.slice(2);
+      return d.slice(0, 2) + '/' + d.slice(2, 4) + '/' + d.slice(4);
+    };
+    const check = (t) => {
+      if (!t.trim()) return null;
+      const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(t.trim());
+      if (!m) return 'Ngày sinh chưa đúng. Nhập theo dạng dd/mm/yyyy, ví dụ 20/05/1998.';
+      const d = Number(m[1]);
+      const mo = Number(m[2]);
+      const y = Number(m[3]);
+      const dt = new Date(y, mo - 1, d);
+      if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return 'Ngày này không có trên lịch (VD 31/02). Kiểm tra lại ngày sinh.';
+      if (dt.getTime() > Date.now()) return 'Ngày sinh không thể sau hôm nay.';
+      return null;
+    };
+    const problem = check(bday);
+    const showErr = shown && !!problem;
+    const picked = (list, key) => (list.indexOf(key) >= 0 ? list.filter((k) => k !== key) : list.concat([key]));
+    const chip = (on) => ({
+      on: on,
+      pressed: on ? 'true' : 'false'
+    });
+    const tile = (on) => ({
+      on: on,
+      pressed: on ? 'true' : 'false',
+      sel: on ? 'sel-on' : 'sel-off'
+    });
+    const ints = s.ints || ['cafe', 'shop', 'movie'];
+    const vehs = s.vehs || ['bike', 'car4'];
+    const interests = [
+      { key: 'cafe', label: 'Cà phê' },
+      { key: 'food', label: 'Ăn uống' },
+      { key: 'shop', label: 'Mua sắm' },
+      { key: 'travel', label: 'Du lịch' },
+      { key: 'sport', label: 'Thể thao' },
+      { key: 'book', label: 'Sách' },
+      { key: 'movie', label: 'Phim ảnh' },
+      { key: 'beauty', label: 'Làm đẹp' }
+    ].map((c) => Object.assign({}, c, chip(ints.indexOf(c.key) >= 0), { busy: isSaving ? 'true' : 'false', toggle: isSaving ? noop : () => this.setState({ ints: picked(ints, c.key) }) }));
+    const vehicles = [
+      { key: 'bike', label: 'Xe máy', img: '/_blob/e5c073976b9f6160fcc47d28b9246a0d', fit: 'translateY(.4%) scale(.87)' },
+      { key: 'car4', label: 'Ô tô 4 chỗ', img: '/_blob/da69342baf1e4559560d78a35a81ced9', fit: 'translateY(4.9%) scale(1.12)' },
+      { key: 'car7', label: 'Ô tô 7 chỗ', img: '/_blob/f749e28b583e43765a0a802f7805bbec', fit: 'translateY(1.6%) scale(1)' }
+    ].map((c) => Object.assign({}, c, tile(vehs.indexOf(c.key) >= 0), { busy: isSaving ? 'true' : 'false', toggle: isSaving ? noop : () => this.setState({ vehs: picked(vehs, c.key) }) }));
+    return {
+      busyAttr: isSaving ? 'true' : 'false',
+      lockPe: isSaving ? 'none' : 'auto',
+      notSaving: !isSaving,
+      name: name,
+      onName: isSaving ? noop : (e) => this.setState({ name: e.target.value.slice(0, 40) }),
+      bday: bday,
+      onBday: isSaving ? noop : (e) => this.setState({ bday: mask(e.target.value), shown: false }),
+      bdayOk: !showErr,
+      bdayErr: showErr,
+      bdayMsg: problem || '',
+      bdayInvalid: showErr ? 'true' : 'false',
+      bdayBorder: showErr ? '#D63A3A' : '#C9CDD8',
+      interests: interests,
+      vehicles: vehicles,
+      saving: isSaving,
+      netErr: isNetErr && !isSaving,
+      canSave: !isSaving && !isNetErr && !problem,
+      canRetry: !isSaving && isNetErr && !problem,
+      cannotSave: !isSaving && !!problem,
+      save: () => this.setState({ shown: true }),
+      retry: () => {
+        if (this.retryTimer) clearTimeout(this.retryTimer);
+        this.setState({ retryFor: propMode, okFor: null });
+        this.retryTimer = setTimeout(() => this.setState({ retryFor: null, okFor: propMode }), 1200);
+      },
+      sheetOpen: !!s.sheet && !isSaving,
+      openSheet: isSaving ? noop : () => this.setState({ sheet: true }),
+      closeSheet: () => this.setState({ sheet: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

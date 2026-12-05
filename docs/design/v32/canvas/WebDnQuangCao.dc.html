@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Frego doanh nghiệp – Quảng cáo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#0B6BCB;text-decoration:none}
+button,input{font-family:inherit}
+input::placeholder{color:#A5A4A0;opacity:1}
+.fr-web,.fr-web *{scrollbar-width:none}
+.fr-web::-webkit-scrollbar,.fr-web *::-webkit-scrollbar{display:none}
+.qc-in:focus{background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(35,131,226,0.57),0 0 0 2px rgba(35,131,226,0.35)}
+.qc-btn:focus-visible{outline:2px solid #2383E2;outline-offset:2px}
+</style>
+</helmet>
+<div class="fr-web" style="position:relative;width:1440px;height:900px;display:flex;background:#FFFFFF;color:#37352F;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;overflow:hidden">
+<div style="flex:none;width:240px;height:100%"><dc-import name="WebSidebar" role="biz" active="quangcao" height="900" hint-size="240px,900px"></dc-import></div>
+<div style="flex:1;min-width:0;height:100%;display:flex;flex-direction:column"><dc-import name="WebTopbar" crumbs="Cà phê Mây / Quảng cáo" note="" hint-size="100%,45px"></dc-import>
+<main style="flex:1;min-height:0;overflow-y:auto;padding:20px 48px 28px;display:flex;flex-direction:column;gap:20px">
+<header style="flex:none;display:flex;align-items:flex-end;justify-content:space-between;gap:24px"><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><h1 style="margin:0;font-size:28px;font-weight:700;line-height:1.25;letter-spacing:-0.4px">Quảng cáo và ưu đãi tại quầy</h1><p style="margin:0;font-size:14px;line-height:1.5;color:#73726E">Banner hiện sau màn So giá. Khách đi xe tới quán với mã của quán nhận thêm một mã ưu đãi để dùng tại quầy.</p></div></header>
+<div style="flex:none;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:24px;align-items:start">
+
+<div style="min-width:0;display:flex;flex-direction:column;gap:20px">
+<section aria-labelledby="qc-banner" style="min-width:0;background:#FFFFFF;box-shadow:inset 0 0 0 1px #E9E9E7;border-radius:6px;padding:16px 20px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;flex-direction:column;gap:2px;min-width:0"><h2 id="qc-banner" style="margin:0;font-size:15px;font-weight:600;line-height:1.35">Banner sau So giá</h2><p style="margin:0;font-size:13px;line-height:1.45;color:#73726E">Hiện cho khách vừa so giá chuyến xe tới gần quán.</p></div>
+<div style="display:flex;align-items:center;gap:20px">
+<div role="img" aria-label="Ảnh banner của Cà phê Mây: Cà phê sữa đá mua 2 tặng 1, 13:00–19:00" style="position:relative;flex:none;width:272px;height:104px;border-radius:12px;background:linear-gradient(165deg,#FFF6EF 0%,#FFE6D3 100%);overflow:hidden;padding:14px 16px;display:flex;flex-direction:column;justify-content:center;gap:4px;font-family:'Be Vietnam Pro',Inter,sans-serif">
+<img src="/_blob/5b8d260343eba656d3c9c331db565eff" alt="" width="88" height="88" style="position:absolute;right:6px;top:8px;width:88px;height:88px">
+<span style="position:relative;max-width:170px;font-size:18px;line-height:22px;font-weight:800;color:#14152B">Cà phê sữa đá</span>
+<span style="position:relative;font-size:12px;line-height:16px;font-weight:600;color:#9A3412;white-space:nowrap">Mua 2 tặng 1 · 13:00–19:00</span>
+</div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px"><span style="font-size:14px;font-weight:600;line-height:1.4">Cà phê sữa đá mua 2 tặng 1</span><dc-import name="WebStatus" text="Đang chạy" tone="green" hint-size="auto,22px"></dc-import><span style="font-size:13px;line-height:1.45;color:#73726E"><b style="font-weight:600;color:#37352F;font-variant-numeric:tabular-nums">2.140</b> lượt xem · tính đến 22/11</span></div>
+</div>
+</section>
+
+<section aria-labelledby="qc-ud" style="min-width:0;background:#FFFFFF;box-shadow:inset 0 0 0 1px #E9E9E7;border-radius:6px;padding:16px 20px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><h2 id="qc-ud" style="margin:0;font-size:15px;font-weight:600;line-height:1.35">Ưu đãi tại quầy</h2><p style="margin:0;font-size:13px;line-height:1.45;color:#73726E">Khách đưa mã cho nhân viên quầy để nhận ưu đãi.</p></div><div style="flex:none"><sc-if value="{{ notSent }}" hint-placeholder-val="{{ true }}"><dc-import name="WebStatus" text="Đang áp dụng" tone="green" hint-size="auto,22px"></dc-import></sc-if><sc-if value="{{ sent }}" hint-placeholder-val="{{ false }}"><dc-import name="WebStatus" text="Chờ Frego duyệt" tone="amber" hint-size="auto,22px"></dc-import></sc-if></div></div>
+<dc-import name="WebInput" label="Tiêu đề ưu đãi" field-id="qc-tieude" value="Cà phê sữa đá mua 2 tặng 1" placeholder="VD: Mua 2 tặng 1" hint-size="100%,56px"></dc-import>
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr);gap:12px;align-items:end">
+<dc-import name="WebInput" label="Áp dụng từ" field-id="qc-tu" value="13:00" inputmode="numeric" placeholder="13:00" hint-size="100%,56px"></dc-import>
+<dc-import name="WebInput" label="Đến" field-id="qc-den" value="19:00" inputmode="numeric" placeholder="19:00" hint-size="100%,56px"></dc-import>
+<span style="display:flex;flex-direction:column;gap:6px;min-width:0"><label for="qc-tiento" style="font-size:12px;font-weight:500;line-height:1.3;color:#73726E">Tiền tố mã (chỉ xem)</label><span style="display:flex;align-items:center;height:32px;border-radius:4px;background:#FFFFFF;box-shadow:inset 0 0 0 1px #E9E9E7"><input id="qc-tiento" type="text" value="MAY" readonly aria-readonly="true" style="flex:1;min-width:0;height:100%;padding:0 10px;border:0;border-radius:4px;background:transparent;font-size:14px;font-weight:600;letter-spacing:0.04em;color:#37352F;outline:none"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block;flex:none;margin-right:10px;fill:none;stroke:#91918E;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><rect x="5" y="10.5" width="14" height="9.5" rx="2"></rect><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"></path></svg></span></span>
+</div>
+<p style="margin:0;font-size:12px;line-height:1.4;color:#73726E">Mỗi khách nhận một mã riêng dạng MAY-2T1: tiền tố của quán và 3 ký tự.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;font-weight:500;line-height:1.3;color:#73726E">Điều kiện cố định</span>
+<ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.45">
+<li style="display:flex;align-items:flex-start;gap:8px"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="display:block;flex:none;margin-top:1px;fill:none;stroke:#448361;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="m5.5 12.5 4 4 9-9.5"></path></svg><span>Chỉ khách đi xe tới quán với mã của quán</span></li>
+<li style="display:flex;align-items:flex-start;gap:8px"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="display:block;flex:none;margin-top:1px;fill:none;stroke:#448361;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="m5.5 12.5 4 4 9-9.5"></path></svg><span>Mỗi khách một mã, dùng một lần, hết hạn cuối ngày</span></li>
+</ul></div>
+<div role="status"><sc-if value="{{ notSent }}" hint-placeholder-val="{{ true }}"><dc-import name="WebCallout" text="Sửa tiêu đề, giờ hay ảnh thì Frego duyệt lại. Trong lúc chờ, bản đang chạy vẫn hiện cho khách." tone="grey" icon="info" hint-size="100%,46px"></dc-import></sc-if><sc-if value="{{ sent }}" hint-placeholder-val="{{ false }}"><dc-import name="WebCallout" text="Đã gửi Frego duyệt lúc 17:52. Bản đang chạy vẫn hiện tới khi bản mới được duyệt." tone="blue" icon="clock" hint-size="100%,46px"></dc-import></sc-if></div>
+<div style="display:flex;align-items:center;gap:8px"><sc-if value="{{ notSent }}" hint-placeholder-val="{{ true }}"><button type="button" class="qc-btn" onClick="{{ send }}" style="display:inline-flex;padding:0;border:0;background:transparent;font-family:inherit;color:inherit;cursor:pointer;border-radius:4px"><dc-import name="WebButton" label="Gửi Frego duyệt" variant="primary" size="md" icon="none" hint-size="auto,32px"></dc-import></button></sc-if><sc-if value="{{ sent }}" hint-placeholder-val="{{ false }}"><button type="button" class="qc-btn" onClick="{{ unsend }}" style="display:inline-flex;padding:0;border:0;background:transparent;font-family:inherit;color:inherit;cursor:pointer;border-radius:4px"><dc-import name="WebButton" label="Rút lại yêu cầu" variant="secondary" size="md" icon="none" hint-size="auto,32px"></dc-import></button></sc-if></div>
+</section>
+</div>
+
+<div style="min-width:0;display:flex;flex-direction:column;gap:20px">
+<section aria-labelledby="qc-xem" style="min-width:0;background:#FFFFFF;box-shadow:inset 0 0 0 1px #E9E9E7;border-radius:6px;padding:16px 20px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;flex-direction:column;gap:2px;min-width:0"><h2 id="qc-xem" style="margin:0;font-size:15px;font-weight:600;line-height:1.35">Khách thấy trên app</h2><p style="margin:0;font-size:13px;line-height:1.45;color:#73726E">Ví › Tại quán, sau khi khách đi xe tới quán với mã của quán.</p></div>
+<div style="padding:16px;border-radius:8px;background:#F4F5FA">
+<article aria-label="Xem trước thẻ ưu đãi trên app" style="width:100%;max-width:380px;margin:0 auto;background:#FFFFFF;border:1px solid #EEF0F5;box-shadow:0 1px 2px rgba(20,21,43,.05),0 12px 24px -14px rgba(20,21,43,.22);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:12px;font-family:'Be Vietnam Pro',Inter,sans-serif;color:#14152B">
+<div style="display:flex;align-items:flex-start;gap:12px">
+<span aria-hidden="true" style="flex:none;width:48px;height:48px;border-radius:14px;background:#FFF0E5;display:flex;align-items:center;justify-content:center"><img src="/_blob/a4a9b117c8926086b61e219e7fddf6e2" alt="" width="34" height="34" style="width:34px;height:34px"></span>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+<span style="align-self:flex-start;display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:12px;background:#FFF0E5;color:#9A3412;font-size:12px;line-height:16px;font-weight:600;white-space:nowrap">Hôm nay 13:00–19:00</span>
+<span style="font-size:16px;line-height:22px;font-weight:700;letter-spacing:-0.01em">Cà phê sữa đá mua 2 tặng 1</span>
+<span style="font-size:12px;line-height:17px;color:#4A4E66">Cà phê Mây · Lê Thánh Tôn, gần Chợ Bến Thành</span>
+</div>
+</div>
+<div style="padding:10px 14px;border-radius:14px;background:#F4F5FA;display:flex;align-items:center;justify-content:space-between;gap:12px">
+<span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;line-height:16px;font-weight:600;color:#62677E">Mã ưu đãi tại quầy</span><span style="font-size:20px;line-height:26px;font-weight:800;letter-spacing:0.06em;white-space:nowrap">MAY-2T1</span></span>
+<sc-if value="{{ prevOpen }}" hint-placeholder-val="{{ true }}"><span style="flex:none;display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:12px;background:#DCFCE7;color:#166534;font-size:12px;line-height:16px;font-weight:600;white-space:nowrap">Còn dùng được</span></sc-if><sc-if value="{{ prevUsed }}" hint-placeholder-val="{{ false }}"><span style="flex:none;display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:12px;background:#E8EAF2;color:#4A4E66;font-size:12px;line-height:16px;font-weight:600;white-space:nowrap">Đã dùng lúc 17:52</span></sc-if>
+</div>
+</article>
+</div>
+</section>
+
+<section aria-labelledby="qc-quay" style="min-width:0;background:#FFFFFF;box-shadow:inset 0 0 0 1px #E9E9E7;border-radius:6px;padding:16px 20px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;flex-direction:column;gap:2px;min-width:0"><h2 id="qc-quay" style="margin:0;font-size:15px;font-weight:600;line-height:1.35">Xác nhận mã tại quầy</h2><p style="margin:0;font-size:13px;line-height:1.45;color:#73726E">Nhập mã trên thẻ khách đưa, thấy “Hợp lệ” thì bấm Đã dùng.</p></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label for="qc-ma" style="font-size:12px;font-weight:500;line-height:1.3;color:#73726E">Mã của khách</label>
+<div style="display:flex;align-items:center;gap:8px"><input id="qc-ma" class="qc-in" type="text" value="{{ code }}" onChange="{{ onCode }}" placeholder="VD: MAY-2T1" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;height:44px;padding:0 12px;border:0;border-radius:4px;background:#F7F6F3;box-shadow:inset 0 0 0 1px rgba(15,15,15,0.10);font-size:16px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#37352F;outline:none"><button type="button" class="qc-btn" onClick="{{ check }}" style="flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:transparent;font-family:inherit;color:inherit;cursor:pointer;border-radius:4px"><dc-import name="WebButton" label="Kiểm tra" variant="secondary" size="md" icon="search" hint-size="auto,32px"></dc-import></button></div></div>
+<div role="status" aria-live="polite">
+<sc-if value="{{ resNone }}" hint-placeholder-val="{{ true }}"><p style="margin:0;font-size:13px;line-height:1.45;color:#73726E">Bấm Kiểm tra để xem mã còn dùng được không.</p></sc-if>
+<sc-if value="{{ resOk }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:12px;padding:8px 8px 8px 12px;border-radius:4px;background:#EDF3EC"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:#448361;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="m5.5 12.5 4 4 9-9.5"></path></svg><span style="flex:1;min-width:0;font-size:14px;line-height:1.45"><b style="font-weight:600">Hợp lệ</b> · Cà phê sữa đá mua 2 tặng 1 · dùng đến 19:00 hôm nay</span><button type="button" class="qc-btn" onClick="{{ markUsed }}" style="flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:transparent;font-family:inherit;color:inherit;cursor:pointer;border-radius:4px"><dc-import name="WebButton" label="Đã dùng" variant="primary" size="md" icon="check" hint-size="auto,32px"></dc-import></button></div></sc-if>
+<sc-if value="{{ resDone }}" hint-placeholder-val="{{ false }}"><dc-import name="WebCallout" text="Đã xác nhận lúc 17:52 · MAY-2T1 · Cà phê sữa đá mua 2 tặng 1. Mã này không dùng lại được." tone="green" icon="check" hint-size="100%,46px"></dc-import></sc-if>
+<sc-if value="{{ resUsed }}" hint-placeholder-val="{{ false }}"><dc-import name="WebCallout" text="{{ usedText }}" tone="red" icon="x" hint-size="100%,46px"></dc-import></sc-if>
+<sc-if value="{{ resBad }}" hint-placeholder-val="{{ false }}"><dc-import name="WebCallout" text="{{ badText }}" tone="red" icon="x" hint-size="100%,46px"></dc-import></sc-if>
+</div>
+<p style="margin:0;display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;color:#73726E"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block;flex:none;margin-top:1px;fill:none;stroke:#91918E;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><rect x="5" y="10.5" width="14" height="9.5" rx="2"></rect><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"></path></svg><span>Bạn chỉ thấy mã và ưu đãi, không thấy tên hay số điện thoại của khách.</span></p>
+<div style="height:1px;background:#E9E9E7"></div>
+<p style="margin:0;font-size:14px;line-height:1.45">Hôm nay đã dùng <b style="font-weight:600;font-variant-numeric:tabular-nums">{{ todayCount }}</b> mã quầy · tháng này <b style="font-weight:600;font-variant-numeric:tabular-nums">{{ monthCount }}</b> <span style="color:#73726E">mã đã phát</span></p>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px"><span style="font-size:12px;font-weight:500;color:#73726E;margin-right:2px">Đã dùng hôm nay</span><sc-for list="{{ recent }}" as="r" hint-placeholder-count="4"><button type="button" class="qc-btn" onClick="{{ r.pick }}" aria-label="{{ r.label }}" style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 8px;border:0;border-radius:4px;background:#F1F1EF;font-family:inherit;font-size:12px;color:#37352F;cursor:pointer"><span style="font-weight:600;letter-spacing:0.04em">{{ r.code }}</span><span style="color:#73726E;font-variant-numeric:tabular-nums">{{ r.time }}</span></button></sc-for></div>
+</section>
+</div>
+
+</div>
+</main></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const v = {};
+    const done = !!s.done;
+    const res = s.res || '';
+    const code = s.code === undefined ? 'MAY-2T1' : String(s.code);
+    const base = [['MAY-8KD', '15:10'], ['MAY-Q4N', '14:32'], ['MAY-H7P', '13:48'], ['MAY-3VB', '13:15']];
+    const list = done ? [['MAY-2T1', '17:52']].concat(base) : base;
+    const norm = (t) => { let c = String(t || '').toUpperCase().replace(/\s+/g, ''); if (/^MAY[A-Z0-9]{3}$/.test(c)) c = 'MAY-' + c.slice(3); return c; };
+    v.code = code;
+    v.onCode = (e) => this.setState({ code: e.target.value, res: '' });
+    v.check = () => {
+      const c = norm(code);
+      const hit = list.find((r) => r[0] === c);
+      if (hit) this.setState({ code: c, res: 'used', usedAt: hit[1] });
+      else if (c === 'MAY-2T1') this.setState({ code: c, res: 'ok' });
+      else this.setState({ code: c, res: 'bad', badCode: c });
+    };
+    v.markUsed = () => this.setState({ done: true, res: 'done' });
+    v.resNone = !res; v.resOk = res === 'ok'; v.resDone = res === 'done'; v.resUsed = res === 'used'; v.resBad = res === 'bad';
+    v.usedText = 'Mã đã dùng lúc ' + (s.usedAt || '15:10') + '. Mỗi mã chỉ dùng được một lần.';
+    v.badText = s.badCode ? 'Không có mã ' + s.badCode + ' của quán. Xem lại chữ và số trên thẻ của khách.' : 'Nhập mã trên thẻ của khách rồi bấm Kiểm tra.';
+    v.todayCount = done ? '5' : '4';
+    v.monthCount = done ? '59/96' : '58/96';
+    v.recent = list.map((r) => ({ code: r[0], time: r[1], label: 'Xem lại mã ' + r[0] + ', đã dùng lúc ' + r[1], pick: () => this.setState({ code: r[0], res: 'used', usedAt: r[1] }) }));
+    v.prevOpen = !done; v.prevUsed = done;
+    v.sent = !!s.sent; v.notSent = !s.sent;
+    v.send = () => this.setState({ sent: true });
+    v.unsend = () => this.setState({ sent: false });
+    return v;
+  }
+}
+</script>
+</body>
+</html>

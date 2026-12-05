@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Frego v3.2 đề xuất – 5j2 · Rủ bạn: chọn giờ và bạn bè</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#3D3BD4;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+p,h1,h2,h3,ul{margin:0}
+ul{padding:0;list-style:none}
+.s{position:relative;width:390px;height:844px;overflow:hidden;background:#F4F5FA;color:#14152B;font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column}
+.s.wide{width:860px;height:1300px}
+.s button,.s a[href]{-webkit-tap-highlight-color:transparent;transition:transform 180ms cubic-bezier(.23,1,.32,1),background-color 180ms ease,border-color 180ms ease,color 180ms ease}
+.s button:active,.s a[href]:active{transform:scale(.97);transition-duration:120ms}
+.s :focus-visible{outline:3px solid #8B8AF0;outline-offset:2px}
+.e0{background:#FFFFFF;border:1px solid #E8EAF2}
+.e1{background:#FFFFFF;border:1px solid #EEF0F5;box-shadow:0 1px 2px rgba(20,21,43,.05),0 12px 24px -14px rgba(20,21,43,.22)}
+.hero{background:linear-gradient(140deg,#4B49E0 0%,#3D3BD4 52%,#2E2CB0 100%);color:#FFFFFF;box-shadow:0 18px 32px -18px rgba(20,21,43,.55)}
+.o3{display:block;flex:none;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.t-hero{font-size:36px;line-height:46px;font-weight:800;letter-spacing:-.8px}
+.t-display{font-size:30px;line-height:38px;font-weight:800;letter-spacing:-.6px}
+.t-tab{font-size:26px;line-height:33px;font-weight:800;letter-spacing:-.5px}
+.t-screen{font-size:20px;line-height:26px;font-weight:700;letter-spacing:-.3px}
+.t-sec{font-size:17px;line-height:22px;font-weight:700;letter-spacing:-.2px}
+.t-card{font-size:15px;line-height:20px;font-weight:700;letter-spacing:-.1px}
+.t-body{font-size:15px;line-height:22px}
+.t-sub{font-size:13px;line-height:19px;color:#4A4E66}
+.t-label{font-size:12px;line-height:16px;font-weight:700;letter-spacing:.1px}
+.p-hero{font-size:32px;line-height:40px;font-weight:800;letter-spacing:-.8px}
+.p-card{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.4px}
+.tk-stub .p-card{font-size:18px;line-height:24px;letter-spacing:-.4px;white-space:nowrap}
+.p-row{font-size:17px;line-height:22px;font-weight:800;letter-spacing:-.2px}
+.dd{font-size:.6em;font-weight:700;letter-spacing:0;margin-left:1px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:14px;font-size:12px;line-height:16px;font-weight:700;white-space:nowrap}
+.c-deal{background:#FFF0E5;color:#9A3412}
+.c-good{background:#DCFCE7;color:#166534}
+.c-brand{background:#ECEBFF;color:#3D3BD4}
+.c-neu{background:#F1F2F8;color:#4A4E66}
+.btn{min-height:48px;padding:0 20px;border:0;border-radius:16px;background:#3D3BD4;color:#FFFFFF;font-size:15px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-sm{min-height:44px;padding:0 16px;border-radius:14px;font-size:14px}
+.tk{position:relative;display:flex;border-radius:20px}
+.tk-stub{flex:none;width:108px;border-radius:20px 0 0 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px 6px}
+.stub-deal{background:linear-gradient(165deg,#FFF6EF 0%,#FFE6D3 100%);color:#9A3412;border-right:2px dashed #F2C9AA}
+.stub-brand{background:linear-gradient(165deg,#F4F3FF 0%,#E3E1FF 100%);color:#2E2CB0;border-right:2px dashed #CFCDF7}
+.tk-n{position:absolute;left:108px;width:18px;height:9px;margin-left:-9px;background:#F4F5FA}
+.tk-body{flex:1;min-width:0;padding:14px 14px 14px 16px;display:flex;flex-direction:column;gap:6px}
+.navw a{transition:none}
+.s *{scrollbar-width:none}
+.s *::-webkit-scrollbar{display:none}
+.s main>*{flex-shrink:0}
+@keyframes r31Draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes r31Drop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes r31Swap0{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes r31Swap1{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.draw{stroke-dasharray:1;animation:r31Draw 300ms cubic-bezier(.23,1,.32,1) both}
+.drop{transform-box:fill-box;animation:r31Drop 240ms cubic-bezier(.23,1,.32,1) 260ms both}
+.swap.k0{animation:r31Swap0 240ms cubic-bezier(.23,1,.32,1) both}
+.swap.k1{animation:r31Swap1 240ms cubic-bezier(.23,1,.32,1) both}
+@media (prefers-reduced-motion:reduce){.s *,.s *::before,.s *::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+/* ===== v3.2 đề xuất (05/12/2026) – dán NGUYÊN VĂN vào cuối <style> của helmet, trước CSS riêng màn ===== */
+/* GC-01 Thang chữ v3.2 (Be Vietnam Pro), độ đậm có vai trò, khoảng chữ theo em */
+.s{font-family:'Be Vietnam Pro','Segoe UI','Noto Sans',system-ui,sans-serif}
+.t-hero{letter-spacing:-.02em}
+.t-display{letter-spacing:-.02em}
+.t-tab{line-height:34px;letter-spacing:-.018em}
+.t-screen{line-height:28px;letter-spacing:-.015em}
+.t-sec{font-size:18px;line-height:24px;letter-spacing:-.01em}
+.t-card{line-height:22px;letter-spacing:0}
+.t-sub{line-height:20px}
+.t-label{font-weight:600;letter-spacing:.01em}
+.t-meta{font-size:14px;line-height:20px;font-weight:600}
+.t-code{font-size:28px;line-height:36px;font-weight:800;letter-spacing:.08em;white-space:nowrap;-webkit-user-select:all;user-select:all}
+.t-code-sm{font-size:22px;line-height:28px;letter-spacing:.06em}
+.p-mid{font-size:26px;line-height:32px;font-weight:800;letter-spacing:-.02em}
+.chip{font-weight:600}
+.btn{font-weight:700}
+.sr32{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* GC-02 Số và tiền tệ: tabular-nums, chữ "đ" tối thiểu 12px */
+.p-hero{letter-spacing:-.02em}
+.p-card,.tk-stub .p-card{letter-spacing:-.015em}
+.p-row{letter-spacing:-.01em}
+.p-hero,.p-mid,.p-card,.p-row,.t-code{font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1,"lnum" 1}
+.dd{font-weight:700;letter-spacing:0;margin-left:.04em}
+.p-hero .dd{font-size:20px}
+.p-mid .dd{font-size:16px}
+.p-card .dd{font-size:13px}
+.tk-stub .p-card .dd,.p-row .dd{font-size:12px}
+/* GC-03 Vòng focus hai lớp đạt 3:1 trên mọi nền */
+.s :focus-visible{outline:2px solid #2E2CB0;outline-offset:2px;box-shadow:0 0 0 4px #FFFFFF}
+.s .hero :focus-visible{outline:2px solid #FFFFFF;outline-offset:2px;box-shadow:0 0 0 4px #2E2CB0}
+/* GC-04 Nút: mỗi màn một nút tím đặc; nút phụ và nút viền */
+.btn-2{background:#ECEBFF;color:#3D3BD4}
+.btn-o{background:#FFFFFF;color:#3D3BD4;box-shadow:inset 0 0 0 1.5px #3D3BD4}
+/* GC-05 Trạng thái chọn và chip lọc: hai quy tắc duy nhất */
+.sel-off{border:2px solid #E8EAF2;background:#FFFFFF}
+.sel-on{border:2px solid #3D3BD4;background:#ECEBFF}
+.fchip{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #E8EAF2;background:#FFFFFF;color:#14152B;display:inline-flex;align-items:center;gap:6px;font-size:14px;line-height:20px;font-weight:600;white-space:nowrap}
+.fchip[aria-selected=true],.fchip[aria-checked=true]{background:#14152B;border-color:#14152B;color:#FFFFFF}
+/* GC-06 Nhấn theo 3 mức; nav không co */
+.s .row-press:active,.s a.row-press[href]:active{transform:scale(.985)}
+.s .navw a[href]:active{transform:none}
+/* GC-08 Icon nét: 3 cỡ, nét 2 */
+.ic16{width:16px;height:16px}
+.ic20{width:20px;height:20px}
+.ic24{width:24px;height:24px}
+/* GC-09 Mẫu trạng thái dùng chung: khung chờ, trống, lỗi nội tuyến */
+.st-skel{background:#E2E5EF;border-radius:8px}
+.st-err{background:#FDECEC;color:#B42318;border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:13px;line-height:20px;font-weight:600}
+.st-empty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:28px 16px}
+/* GC-10 Đổi giá có chiều; giảm chuyển động vẫn giữ fade */
+@keyframes r32Dn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes r32Up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes r32Fade{from{opacity:0}to{opacity:1}}
+.swap.dn{animation:r32Dn 200ms cubic-bezier(.23,1,.32,1) both}
+.swap.up{animation:r32Up 200ms cubic-bezier(.23,1,.32,1) both}
+@media (prefers-reduced-motion:reduce){.s .swap.dn,.s .swap.up{animation:r32Fade 150ms ease both!important}}
+/* GC-03 sửa: cộng dồn bóng khi focus */
+.s .btn-o:focus-visible{box-shadow:inset 0 0 0 1.5px #3D3BD4,0 0 0 4px #FFFFFF}
+.s .e1:focus-visible{box-shadow:0 0 0 4px #FFFFFF,0 1px 2px rgba(20,21,43,.05),0 12px 24px -14px rgba(20,21,43,.22)}
+/* ===== hết v3.2 ===== */
+
+/* ===== riêng màn 5j2 Rủ bạn: chọn giờ và bạn bè (.rb-) ===== */
+@keyframes rbFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.rb-fade{animation:rbFade 240ms cubic-bezier(.23,1,.32,1) both}
+.rb-head{flex:none;padding:52px 16px 12px;display:flex;align-items:flex-start;gap:12px}
+.rb-back{flex:none;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;color:#14152B}
+.rb-ell{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rb-sec{display:flex;flex-direction:column;gap:10px}
+.rb-sec-h{padding:0 4px;display:flex;flex-direction:column;gap:2px}
+.rb-place{border-radius:20px;padding:12px 8px 12px 12px;display:flex;align-items:center;gap:12px}
+.rb-tile{flex:none;width:48px;height:48px;border-radius:14px;background:#FFF0E5;display:flex;align-items:center;justify-content:center}
+.rb-link{flex:none;min-height:44px;min-width:44px;padding:0 8px;border-radius:12px;display:flex;align-items:center;color:#3D3BD4}
+.rb-times{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px 4px}
+.rb-times .fchip[aria-pressed=true]{background:#14152B;border-color:#14152B;color:#FFFFFF}
+.rb-field{min-height:48px;border:1.5px solid #C9CDD8;border-radius:16px;background:#FFFFFF;display:flex;align-items:center;gap:8px;padding:0 6px 0 14px;color:#62677E}
+.rb-field input{flex:1;min-width:0;height:44px;padding:0;border:0;background:transparent;font-family:inherit;font-size:16px;font-weight:500;color:#14152B;-webkit-appearance:none;appearance:none}
+.rb-field input::placeholder,.rb-msg::placeholder{color:#62677E}
+.rb-list{border-radius:16px;overflow:hidden}
+.rb-row{width:100%;min-height:64px;padding:10px 14px 10px 12px;border:0;background:#FFFFFF;display:flex;align-items:center;gap:12px;text-align:left;color:#14152B;font:inherit}
+.rb-ava{flex:none;width:40px;height:40px;border-radius:20px;background:#ECEBFF;color:#3D3BD4;display:flex;align-items:center;justify-content:center}
+.rb-box{flex:none;width:24px;height:24px;border-radius:8px;border:2px solid #62677E;background:#FFFFFF;color:#FFFFFF;display:flex;align-items:center;justify-content:center}
+.rb-row[aria-checked=true] .rb-box{background:#3D3BD4;border-color:#3D3BD4}
+.rb-share{display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:8px}
+.rb-share .btn{min-width:0;min-height:64px;padding:8px 4px;flex-direction:column;gap:4px;font-size:14px;line-height:20px;white-space:nowrap}
+.rb-copybox{border-radius:16px;padding:12px 14px;background:#FFFFFF;border:1.5px dashed #3D3BD4;display:flex;flex-direction:column;gap:2px}
+.rb-copytxt{font-size:16px;line-height:24px;font-weight:700;color:#14152B;-webkit-user-select:all;user-select:all}
+/* chữ trông như đã được chọn sẵn, giống hộp dự phòng ở 5j6 (V32-RuBanWeb .rb-hl) */
+.rb-hl{background:#CFCDF7;border-radius:2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.rb-msg{width:100%;min-height:76px;padding:12px 14px;border:1.5px solid #C9CDD8;border-radius:16px;background:#FFFFFF;font-family:inherit;font-size:16px;line-height:24px;color:#14152B;resize:none;display:block}
+.rb-foot{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:12px 16px 24px;background:rgba(255,255,255,.96);border-top:1px solid #EEF0F5;box-shadow:0 -8px 24px -16px rgba(20,21,43,.25)}
+.rb-foot .btn{width:100%;min-height:56px;font-size:16px}
+.rb-off{background:#E8EAF2;color:#4A4E66;cursor:default}
+.s .rb-off:active{transform:none}
+</style>
+</helmet>
+<div class="s">
+<header class="rb-head">
+<a href="V32-RuBanChonNoi.dc.html" aria-label="Quay lại chọn nơi" class="e1 rb-back"><svg class="ic24" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding-top:8px">
+<!-- Canvas chỉ minh hoạ nơi Cà phê Mây: chọn nơi khác ở 5j1 rồi bấm Tiếp, màn này vẫn hiện Cà phê Mây. App thật lấy tiêu đề, thẻ nơi và nhãn nút gửi từ nơi đã chọn ở 5j1. -->
+<h1 class="t-screen" style="text-wrap:balance">Rủ bạn đến Cà phê Mây</h1>
+<p class="t-sub">Bước 2/2 · Chọn giờ và bạn bè</p>
+</div>
+</header>
+
+<main style="flex:1;min-height:0;overflow-y:auto;padding:4px 16px 120px;display:flex;flex-direction:column;gap:20px">
+
+<section aria-label="Nơi hẹn" class="e1 rb-place">
+<span aria-hidden="true" class="rb-tile"><img class="o3" src="/_blob/a4a9b117c8926086b61e219e7fddf6e2" alt="" width="40" height="40" style="width:40px;height:40px"></span>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+<p class="t-card rb-ell">Cà phê Mây</p>
+<p class="t-sub rb-ell">46 Lê Thánh Tôn, Bến Thành</p>
+</div>
+<a href="V32-RuBanChonNoi.dc.html" aria-label="Đổi nơi hẹn" class="t-meta rb-link">Đổi nơi</a>
+</section>
+
+<section aria-labelledby="rb-gio" class="rb-sec">
+<h2 id="rb-gio" class="t-sec" style="padding:0 4px">Giờ hẹn · Thứ Bảy, 05/12/2026</h2>
+<div role="group" aria-labelledby="rb-gio" class="rb-times">
+<sc-for list="{{ times }}" as="t" hint-placeholder-count="5">
+<button type="button" class="fchip" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}">{{ t.label }}</button>
+</sc-for>
+</div>
+<sc-if value="{{ otherTime }}" hint-placeholder-val="{{ false }}">
+<div class="rb-fade" style="display:flex;flex-direction:column;gap:6px">
+<label for="rb-gio-khac" class="t-label" style="padding:0 4px;color:#62677E">Chọn giờ khác</label>
+<div class="rb-field"><input id="rb-gio-khac" type="time" value="15:30" style="font-weight:600"></div>
+</div>
+</sc-if>
+</section>
+
+<section aria-labelledby="rb-ban" class="rb-sec">
+<div class="rb-sec-h">
+<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px">
+<h2 id="rb-ban" class="t-sec">Bạn trên Frego</h2>
+<span class="t-sub" aria-live="polite" style="font-weight:600;color:#14152B">{{ pickedText }}</span>
+</div>
+<p class="t-sub">Từ danh bạ của bạn</p>
+</div>
+<label for="rb-tim" class="sr32">Tìm bạn theo tên</label>
+<div class="rb-field">
+<svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
+<input id="rb-tim" type="search" placeholder="Tìm bạn" autocomplete="off" value="{{ query }}" onChange="{{ onQuery }}">
+</div>
+<sc-if value="{{ hasFriends }}" hint-placeholder-val="{{ true }}">
+<ul class="e0 rb-list" aria-label="Chọn bạn để rủ">
+<sc-for list="{{ friends }}" as="f" hint-placeholder-count="5">
+<li style="border-top:{{ f.rule }}">
+<button type="button" role="checkbox" aria-checked="{{ f.on }}" onClick="{{ f.toggle }}" class="rb-row row-press">
+<span aria-hidden="true" class="t-card rb-ava">{{ f.initial }}</span>
+<span class="t-card rb-ell" style="flex:1;min-width:0">{{ f.name }}</span>
+<span aria-hidden="true" class="rb-box"><svg class="ic16" viewBox="0 0 24 24" width="16" height="16" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span>
+</button>
+</li>
+</sc-for>
+</ul>
+</sc-if>
+<sc-if value="{{ noMatch }}" hint-placeholder-val="{{ false }}">
+<p class="e0 t-sub" role="status" style="border-radius:16px;padding:14px 16px">Không thấy bạn nào tên “{{ query }}”. Mời bạn ấy bằng liên kết ở dưới.</p>
+</sc-if>
+</section>
+
+<section aria-labelledby="rb-moi" class="rb-sec">
+<h2 id="rb-moi" class="t-sec" style="padding:0 4px">Mời người chưa dùng Frego</h2>
+<div class="rb-share">
+<!-- Zalo / Messenger: xem ghi chú trong renderVals. App thật mở bảng chia sẻ của hệ thống (React Native Share) với frego.vn/r/7KQ2M; link https ở đây chỉ để minh hoạ. -->
+<a href="{{ zaloHref }}" target="_blank" rel="noopener" aria-label="Gửi liên kết mời qua Zalo" class="btn btn-2 btn-sm"><svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M20 11.5c0 4.1-3.6 7.5-8 7.5-1.2 0-2.3-.2-3.3-.6L4 19.5l1.2-3.6C4.4 14.6 4 13.1 4 11.5 4 7.4 7.6 4 12 4s8 3.4 8 7.5Z"></path></svg>Zalo</a>
+<a href="{{ msgrHref }}" target="_blank" rel="noopener" aria-label="Gửi liên kết mời qua Messenger" class="btn btn-2 btn-sm"><svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M20 11.5c0 4.1-3.6 7.5-8 7.5-1.2 0-2.3-.2-3.3-.6L4 19.5l1.2-3.6C4.4 14.6 4 13.1 4 11.5 4 7.4 7.6 4 12 4s8 3.4 8 7.5Z"></path><path d="m8 13 2.8-2.8 2.4 2 2.8-2.8"></path></svg>Messenger</a>
+<button type="button" onClick="{{ copyLink }}" aria-label="Chép liên kết mời frego.vn/r/7KQ2M" class="btn btn-2 btn-sm"><svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg>Chép liên kết</button>
+</div>
+<div aria-live="polite">
+<sc-if value="{{ copyFail }}" hint-placeholder-val="{{ false }}">
+<div role="status" class="rb-copybox rb-fade">
+<span class="t-label" style="color:#62677E">Chưa chép tự động được</span>
+<span class="rb-copytxt"><span class="rb-hl">frego.vn/r/7KQ2M</span></span>
+<span class="t-sub">Nhấn giữ để chép</span>
+</div>
+</sc-if>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:6px">
+<label for="rb-nhan" class="t-label" style="padding:0 4px;color:#62677E">Lời nhắn (không bắt buộc)</label>
+<textarea id="rb-nhan" class="rb-msg" rows="2" maxlength="160" placeholder="Cà phê chiều nay nhé? Mình đặt bàn tầng 2."></textarea>
+</section>
+
+<p class="t-sub" style="padding:0 4px">Bạn bè chỉ thấy nơi, giờ hẹn và lời nhắn. Frego không chia sẻ vị trí của bạn.</p>
+</main>
+
+<div class="rb-foot">
+<sc-if value="{{ canSend }}" hint-placeholder-val="{{ true }}">
+<a href="V32-RuBanDaGui.dc.html" class="btn" aria-label="{{ sendAria }}"><svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M20 4 9.5 14.5"></path><path d="M20 4l-6.5 16-3-6.5L4 10.5 20 4Z"></path></svg>{{ sendText }}</a>
+</sc-if>
+<sc-if value="{{ cantSend }}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-disabled="true" class="btn rb-off">Chọn ít nhất 1 bạn</button>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"copyFail": {"editor": "boolean", "default": false}, "khongChon": {"editor": "boolean", "default": false}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const p = this.props || {};
+    const people = [
+      { id: 'lan', name: 'Lan N.' },
+      { id: 'ha', name: 'Hà P.' },
+      { id: 'quoc', name: 'Quốc V.' },
+      { id: 'thao', name: 'Thảo D.' },
+      { id: 'tuan', name: 'Tuấn K.' }
+    ];
+    // Lan N. và Hà P. chọn sẵn; prop khongChon để xem trạng thái chưa chọn ai
+    const sel = s.sel || (p.khongChon === true ? {} : { lan: true, ha: true });
+    const time = s.time || '15:00';
+    const query = typeof s.query === 'string' ? s.query : '';
+    const fold = (x) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
+    const q = fold(query);
+    const shown = people.filter((f) => !q || fold(f.name).indexOf(q) >= 0);
+    const n = people.filter((f) => sel[f.id]).length;
+    const copyFail = s.copyFail === true || (s.copyFail === undefined && p.copyFail === true);
+    // Chia sẻ lời mời (Zalo, Messenger):
+    // - App thật (apps/mobile) KHÔNG dùng hai URL dưới đây: hai nút mở bảng chia sẻ của hệ thống
+    //   (Share.share của React Native) với nội dung lời mời + liên kết https://frego.vn/r/7KQ2M;
+    //   người dùng chọn Zalo hoặc Messenger trong bảng đó. Không cần API đối tác.
+    // - Messenger Send Dialog (facebook.com/dialog/send) bắt buộc app_id và redirect_uri; thiếu app_id thì mở ra trang lỗi.
+    //   FB_APP_ID dưới đây là chỗ giữ, phải thay bằng app id Facebook của Frego nếu giữ URL web này.
+    // - zalo.me/share không phải điểm chia sẻ có tài liệu chính thức. Phải đối chiếu với Zalo Share SDK chính thức
+    //   (nút chia sẻ của Zalo for Developers) trước khi dựng apps/mobile; tạm thời coi là link minh hoạ.
+    const INVITE = 'https://frego.vn/r/7KQ2M';
+    const FB_APP_ID = 'FREGO_FB_APP_ID';
+    const enc = encodeURIComponent(INVITE);
+    return {
+      zaloHref: 'https://zalo.me/share?url=' + enc,
+      msgrHref: 'https://www.facebook.com/dialog/send?app_id=' + FB_APP_ID + '&link=' + enc + '&redirect_uri=' + enc,
+      times: ['Bây giờ', '15:00', '17:00', '19:00', 'Giờ khác'].map((label) => ({
+        label: label,
+        on: time === label ? 'true' : 'false',
+        pick: () => this.setState({ time: label })
+      })),
+      otherTime: time === 'Giờ khác',
+      query: query,
+      onQuery: (e) => this.setState({ query: e.target.value }),
+      friends: shown.map((f, i) => ({
+        name: f.name,
+        initial: f.name.charAt(0),
+        on: sel[f.id] ? 'true' : 'false',
+        rule: i === 0 ? '0' : '1px solid #EEF0F5',
+        toggle: () => this.setState({ sel: Object.assign({}, sel, { [f.id]: !sel[f.id] }) })
+      })),
+      hasFriends: shown.length > 0,
+      noMatch: shown.length === 0,
+      pickedText: n > 0 ? 'Đã chọn ' + n : 'Chưa chọn ai',
+      // Ứng dụng thật: thử navigator.clipboard?.writeText trong try/catch, rồi document.execCommand('copy');
+      // không được (trình duyệt Zalo/Facebook) mới hiện hộp chữ chọn sẵn. Trên canvas bấm là hiện hộp để minh hoạ.
+      copyLink: () => this.setState({ copyFail: true }),
+      copyFail: copyFail,
+      canSend: n > 0,
+      cantSend: n === 0,
+      sendText: 'Gửi lời mời cho ' + n + ' bạn',
+      // Canvas chỉ đi theo Cà phê Mây (không giữ state giữa 5j1 và 5j2): chọn Tiệm trà Sen ở 5j1 thì màn này vẫn là Cà phê Mây.
+      sendAria: 'Gửi lời mời đi Cà phê Mây' + (time === 'Bây giờ' ? ' ngay bây giờ' : time === 'Giờ khác' ? ' vào giờ đã chọn' : ' lúc ' + time) + ' cho ' + n + ' bạn'
+    };
+  }
+}
+</script>
+</body>
+</html>
