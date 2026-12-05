@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import type { ProviderId } from '@frego/core';
 import { cx } from './cx';
@@ -56,11 +57,27 @@ export function KeyValue({ label, children, layout = 'grid', labelWidth = 150, t
 
 /* ---------- Lịch sử / nhật ký ---------- */
 
-export type TimelineItem = { key?: string; time: ReactNode; text: ReactNode };
+export type TimelineLink = {
+  href: string;
+  /** Chữ link ngắn, vd. "Nạp ví", "Xem chiến dịch". */
+  label: ReactNode;
+  /** Tên đầy đủ cho trình đọc màn hình nếu chữ link chưa đủ nghĩa khi đứng riêng. */
+  ariaLabel?: string;
+  /** Link ra trang ngoài: mở tab mới, rel="noopener noreferrer". */
+  external?: boolean;
+};
+
+export type TimelineItem = {
+  key?: string;
+  time: ReactNode;
+  text: ReactNode;
+  /** Link hành động sau nội dung (WebDnChiTietChienDich: "Frego nhắc nạp ví … Nạp ví"). */
+  link?: TimelineLink;
+};
 
 /**
  * Danh sách "Lịch sử" / nhật ký: cột thời điểm xám (64px cho ngày "22/11", 44px cho giờ "10:02") + nội dung 13px,
- * đường kẻ mảnh dưới mỗi dòng.
+ * đường kẻ mảnh dưới mỗi dòng. Dòng có `link` thêm link xanh đậm 500 sau nội dung.
  */
 export function Timeline({ items, timeWidth = 64, label, className }: { items: TimelineItem[]; timeWidth?: 44 | 64; label?: string; className?: string }) {
   return (
@@ -74,7 +91,29 @@ export function Timeline({ items, timeWidth = 64, label, className }: { items: T
           )}
         >
           <span className="text-ink-2 tabular-nums">{it.time}</span>
-          <span className="min-w-0">{it.text}</span>
+          <span className="min-w-0">
+            {it.text}
+            {it.link ? (
+              <>
+                {' '}
+                {it.link.external ? (
+                  <a
+                    href={it.link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={it.link.ariaLabel}
+                    className="font-medium text-blue-deep no-underline hover:underline"
+                  >
+                    {it.link.label}
+                  </a>
+                ) : (
+                  <Link href={it.link.href} aria-label={it.link.ariaLabel} className="font-medium text-blue-deep no-underline hover:underline">
+                    {it.link.label}
+                  </Link>
+                )}
+              </>
+            ) : null}
+          </span>
         </li>
       ))}
     </ul>

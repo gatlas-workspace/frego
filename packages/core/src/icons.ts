@@ -172,6 +172,14 @@ export const icons = {
   bag: [p('M5.5 8h13l-1 12h-11Z'), p('M9 10V7a3 3 0 0 1 6 0v3')],
   /** Nhà ga */
   train: [r(6, 3.5, 12, 13, 3), p('M6 11h12'), p('M9 14h.01M15 14h.01'), p('m8.5 16.5-2 4M15.5 16.5l2 4')],
+
+  /* ── v3.2 (V32-ThanhPhan, V32-ThongTin, V32-KhamPhaNguoiThich), nét 2 ── */
+  /** Lỗi nội tuyến `.st-err` (vòng tròn chấm than) */
+  alert: [c(12, 12, 9), p('M12 7.5v5'), p('M12 16.5h.01')],
+  /** Lịch, ô ngày sinh */
+  calendar: [r(4, 5.5, 16, 14.5, 2), p('M4 10h16M8.5 3.5v4M15.5 3.5v4')],
+  /** Nhóm người (hàng "và N người khác") */
+  users: [c(9, 9, 3), p('M3.5 19c.9-3 3-4.6 5.5-4.6s4.6 1.6 5.5 4.6'), p('M15 6.2a3 3 0 0 1 0 5.6M17 14.6c1.7.5 2.9 2 3.5 4.4')],
 } satisfies Record<string, IconShape[]>;
 
 export type IconName = keyof typeof icons;

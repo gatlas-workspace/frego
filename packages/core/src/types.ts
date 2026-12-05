@@ -302,6 +302,36 @@ export interface CampaignEvent {
 
 export type CodeSource = 'sponsor' | 'frego' | 'public';
 
+/**
+ * Nguồn của mã khi hiện cho người dùng (vé, màn Gắn voucher, Mở app), chi tiết hơn `CodeSource`:
+ * mã Frego tách thành quà chào mừng (`welcome`), đổi điểm (`reward`) và mã Frego khác (`frego`).
+ */
+export type CodeOrigin = 'sponsor' | 'welcome' | 'reward' | 'frego' | 'public';
+
+/** Vật 3D dùng chung (danh sách Thiings ở `docs/plan.md`, khối UI v3.2 › Vật 3D): thưởng, trạng thái, báo giá. */
+export type Obj3DThing =
+  | 'gift'
+  | 'coupon'
+  | 'coins'
+  | 'wallet'
+  | 'envelope'
+  | 'check'
+  | 'hourglass'
+  | 'pin'
+  | 'bell'
+  | 'lock'
+  | 'compass'
+  | 'cheaper'
+  | 'within'
+  | 'pricier';
+
+/**
+ * Khoá chọn vật 3D cho một dòng dữ liệu (thành phần Object3D của app tra khoá → ảnh):
+ * ngành quán (`CategoryKey`), loại xe (`VehicleClass`, thành phần tự gắn logo hãng nếu view có `providerId`)
+ * hoặc vật chung (`Obj3DThing`). Ba nhóm không trùng tên nhau.
+ */
+export type Obj3DKey = CategoryKey | VehicleClass | Obj3DThing;
+
 /** Mã riêng trong ví của người dùng: voucher nhãn hàng tặng riêng hoặc mã Frego (FREGO20, đổi điểm). */
 export interface UserVoucher {
   id: string;

@@ -251,6 +251,57 @@ body {
   --shadow-drawer: -12px 0 32px -12px rgba(15, 15, 15, 0.18);
 }
 
+/* ======================================================================
+ * ĐỢT 0w (nền tảng web v3.2) — bổ sung token cho CopyText, Sheet, Dialog,
+ * chip ngày, danh sách kiểm, RoleGate. Chỉ THÊM, không sửa token ở trên.
+ * ==================================================================== */
+@theme {
+  /* Chữ mục chưa chọn của WebSegmented (WebSegmented.dc.html: #5F5E5A, 5,7:1 trên #F1F1EF) */
+  --color-seg-ink: #5f5e5a;
+  /* Viền ô đánh dấu chưa chọn (WebQtDuyet "Kiểm ưu đãi tại quầy": #8F8E8A, 3,3:1 trên nền trắng) */
+  --color-check-line: #8f8e8a;
+  --shadow-check-off: inset 0 0 0 1.5px var(--color-check-line);
+
+  /* Tấm dưới (Sheet) của trang công khai — V32-TrangMoi "Thể lệ giới thiệu" */
+  --color-app-scrim: rgba(20, 21, 43, 0.32);
+  --color-app-grabber: #c9cdd8;
+  --radius-app-sheet: 28px;
+  --shadow-app-sheet: 0 -10px 32px -12px rgba(20, 21, 43, 0.22);
+
+  /* Chuyển động: tấm dưới trượt lên (300ms, cong iOS), hộp dự phòng hiện dần (240ms).
+   * Luôn dùng kèm motion-safe: để tôn trọng "giảm chuyển động". */
+  --animate-sheet-in: sheet-in 300ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  --animate-fade-up: fade-up 240ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-scrim-in: scrim-in 200ms ease both;
+
+  @keyframes sheet-in {
+    from {
+      transform: translateY(40px);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes scrim-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
 /* Chữ mờ trong ô nhập của web quản lý */
 .web-field::placeholder {
   color: var(--color-muted);

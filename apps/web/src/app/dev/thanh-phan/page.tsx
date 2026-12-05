@@ -10,6 +10,7 @@ import {
   Callout,
   Check,
   Columns,
+  CopyText,
   DetailHeader,
   Divider,
   FieldGrid,
@@ -31,6 +32,7 @@ import {
   ProviderMark,
   QueueItem,
   QueueList,
+  RoleGate,
   SearchField,
   Section,
   Segmented,
@@ -54,7 +56,19 @@ import {
   type TableColumn,
   type TableRow,
 } from '@/components/web';
-import { ChoiceDemo, DrawerDemo, SegmentedDemo, TabsDemo, ToggleDemo } from './demos';
+import {
+  ChecklistDemo,
+  ChoiceDemo,
+  DayChipsDemo,
+  DialogDemo,
+  DrawerDemo,
+  OpenHoursDemo,
+  PinMapDemo,
+  SegmentedDemo,
+  SheetDemo,
+  TabsDemo,
+  ToggleDemo,
+} from './demos';
 
 export const metadata: Metadata = { title: 'Thành phần web', robots: { index: false, follow: false } };
 
@@ -642,6 +656,118 @@ export default function ComponentGallery() {
           </div>
           <div>
             <DrawerDemo />
+          </div>
+        </Block>
+
+        <Block
+          title="Chép chữ · CopyText"
+          description="Chép 3 bậc: navigator.clipboard, rồi document.execCommand, cuối cùng hiện chữ chọn sẵn kèm dòng “Nhấn giữ để chép”. Chạy được trong trình duyệt của Zalo, Facebook."
+          align="stretch"
+        >
+          <div className="grid w-full grid-cols-1 gap-6 md:grid-cols-2">
+            <Labeled label="field · thông tin chuyển khoản (Ví)">
+              <div className="flex flex-col gap-3">
+                <CopyText label="Số tài khoản" value="0071001234567" display="0071 0012 3456 7" mono />
+                <CopyText label="Nội dung chuyển khoản" value="FREGO CPM1024" mono />
+              </div>
+            </Labeled>
+            <Labeled label="code · mã mời (/moi)">
+              <CopyText variant="code" label="Mã mời" value="MINHA7K" buttonAriaLabel="Chép mã MINHA7K" />
+            </Labeled>
+            <Labeled label="inline · web quản lý">
+              <CopyText variant="inline" label="Chép mã quầy" value="MAY-2T1" buttonAriaLabel="Chép mã quầy MAY-2T1" mono />
+            </Labeled>
+            <Labeled label="inline · trang công khai (appearance app, /r)">
+              <CopyText
+                variant="inline"
+                appearance="app"
+                label="Chép địa chỉ"
+                value="46 Lê Thánh Tôn, Bến Thành, Quận 1"
+                buttonAriaLabel="Chép địa chỉ Cà phê Mây"
+              />
+            </Labeled>
+          </div>
+        </Block>
+
+        <Block
+          title="Tấm dưới và hộp thoại · Sheet, Dialog"
+          description="Sheet cho trang công khai mở trong Zalo, Facebook (thể lệ, lời mời). Dialog cho câu hỏi xác nhận ngắn ở cổng doanh nghiệp và quản trị; form dài dùng khung trượt."
+          align="end"
+        >
+          <SheetDemo />
+          <DialogDemo />
+        </Block>
+
+        <Block
+          title="Ngày trong tuần và giờ mở cửa · DayChips, OpenHoursEditor"
+          description="Chip ngày cho “Ngày tặng” ở Tạo chiến dịch. Bộ sửa giờ cho Hồ sơ cửa hàng: mỗi dòng có giờ mở, giờ đóng và công tắc Nghỉ."
+          align="stretch"
+        >
+          <div className="grid w-full grid-cols-1 gap-8 md:grid-cols-2">
+            <DayChipsDemo />
+            <OpenHoursDemo />
+          </div>
+        </Block>
+
+        <Block title="Lịch sử có link · Timeline" description="Dòng lịch sử có thể kèm link hành động ngay sau nội dung, như “Nạp ví” ở Chi tiết chiến dịch." align="stretch">
+          <div className="w-full max-w-[560px]">
+            <Timeline
+              label="Lịch sử chiến dịch"
+              items={[
+                {
+                  time: '22/11',
+                  text: 'Frego nhắc nạp ví · số dư đủ khoảng 3 ngày.',
+                  link: { href: '/doanh-nghiep/vi', label: 'Nạp ví' },
+                },
+                { time: '14/11', text: 'Ngày nhiều mã được dùng nhất: 21 mã' },
+                { time: '06/11', text: 'Tăng ngân sách từ 8.000.000đ lên 10.000.000đ' },
+                { time: '31/10', text: 'Frego duyệt, bắt đầu chạy từ 01/11' },
+                { time: '30/10', text: 'Gửi duyệt' },
+              ]}
+            />
+          </div>
+        </Block>
+
+        <Block title="Danh sách kiểm · Checklist" description="Ba mục phải đánh dấu đủ trước khi duyệt, như “Kiểm ưu đãi tại quầy” ở Duyệt banner." align="stretch">
+          <ChecklistDemo />
+        </Block>
+
+        <Block
+          title="Ghim bản đồ · PinMap"
+          description="Kéo bản đồ để đầu ghim nằm đúng cửa quán. Dùng chung cho Đăng ký, Hồ sơ cửa hàng và Duyệt. Ô bản đồ OpenStreetMap."
+          align="stretch"
+        >
+          <PinMapDemo />
+        </Block>
+
+        <Block
+          title="Kiểm vai quản trị · RoleGate"
+          description="Nhận vai qua prop (ops, accounting, support). Vai rỗng hoặc lạ bị coi là không có quyền: hiện nút khoá kèm dòng “Chỉ …”. Server vẫn phải tự kiểm quyền."
+          align="stretch"
+        >
+          <div className="grid w-full grid-cols-1 gap-5 md:grid-cols-2">
+            <Labeled label="Kế toán · có quyền">
+              <RoleGate role="accounting" allow={['accounting']} id="rg-demo-1">
+                <Button>Chạy trừ ví</Button>
+              </RoleGate>
+            </Labeled>
+            <Labeled label="Vận hành · không có quyền">
+              <RoleGate role="ops" allow={['accounting']} id="rg-demo-2" lockedLabel="Chạy trừ ví">
+                <Button>Chạy trừ ví</Button>
+              </RoleGate>
+            </Labeled>
+            <Labeled label="Vai rỗng · không có quyền (fail-closed)">
+              <RoleGate role={null} allow={['ops']} id="rg-demo-3" lockedLabel="Sửa loại" lockedSize="sm" notePlacement="below">
+                <Button variant="secondary" size="sm">
+                  Sửa loại
+                </Button>
+              </RoleGate>
+            </Labeled>
+            <Labeled label="Vai lạ “admin” · không có quyền">
+              <RoleGate role="admin" allow={['ops', 'accounting']} id="rg-demo-4" lockedLabel="Hoàn tiền">
+                <Button variant="danger">Hoàn tiền</Button>
+              </RoleGate>
+            </Labeled>
           </div>
         </Block>
 

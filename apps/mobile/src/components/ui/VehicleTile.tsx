@@ -1,22 +1,122 @@
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
-import type { ProviderId, VehicleClass } from '@frego/core';
+import { VEHICLE_ART_FIT, type VehicleArtBrand, type VehicleArtKind, type VehicleClass } from '@frego/core';
 import { BrandLogo } from './BrandLogo';
-import { colors, radius } from '@/theme/tokens';
+import { colors, radius, shadow, vtile } from '@/theme/tokens';
 import { svgHidden } from './a11y';
+import { VEHICLE_3D } from '../../../assets/3d';
 
-/** Loại xe trong minh họa: xe máy, ô tô 4 chỗ, ô tô 6–7 chỗ. */
-export type VehicleKind = 'bike' | 'car' | 'suv';
-/** Hãng cho màu thân xe; `other` = tím Frego (tab loại xe). */
-export type VehicleBrand = ProviderId | 'other';
+/** Loại xe: xe máy, ô tô 4 chỗ, ô tô 6–7 chỗ (= `VehicleArtKind` của core). */
+export type VehicleKind = VehicleArtKind;
+/** Hãng cho màu xe; `other` = tím Frego (tab loại xe). (= `VehicleArtBrand` của core) */
+export type VehicleBrand = VehicleArtBrand;
 
-/** car4 → car, car7 → suv (core `VehicleClass` → loại minh họa). */
+/** car4 → car, car7 → suv (core `VehicleClass` → loại xe trong ảnh). */
 export function vehicleKind(vc: VehicleClass | VehicleKind): VehicleKind {
   if (vc === 'car4') return 'car';
   if (vc === 'car7') return 'suv';
   return vc;
 }
 
+/* ───────────────────────── v3.2: xe 3D ───────────────────────── */
+
+export interface Vehicle3DProps {
+  /** Loại xe (nhận cả `car4`/`car7` của core). */
+  kind: VehicleKind | VehicleClass;
+  /** Màu hãng; mặc định `other` (tím Frego, tab loại xe chưa chọn hãng). */
+  brand?: VehicleBrand;
+  /** Cạnh ảnh (pt). Bảng: 44 trong ô xe, 30 trong tab loại xe. Ảnh xe 160px: nét tới ~50pt ở màn 3x. */
+  size?: number;
+}
+
+/**
+ * Ảnh xe 3D đã tô màu hãng, đã cân tỷ lệ theo bảng (xe máy .87, ô tô 1.12 dịch xuống 4,9%, 7 chỗ 1).
+ * Trang trí: ẩn với trình đọc màn hình, không nhận chạm. Tên hãng và loại xe phải có ở chữ bên cạnh.
+ */
+export function Vehicle3D({ kind, brand = 'other', size = vtile.vehicle }: Vehicle3DProps) {
+  const k = vehicleKind(kind);
+  const fit = VEHICLE_ART_FIT[k];
+  return (
+    <View
+      accessible={false}
+      aria-hidden
+      pointerEvents="none"
+      style={{ width: size, height: size, flexShrink: 0 }}
+    >
+      <Image
+        source={VEHICLE_3D[k][brand]}
+        resizeMode="contain"
+        fadeDuration={0}
+        accessible={false}
+        style={{ width: size, height: size, transform: [{ translateY: fit.shiftY * size }, { scale: fit.scale }] }}
+      />
+    </View>
+  );
+}
+
+export interface VehicleTileProps {
+  /** Hãng (design `brand`): `grab` | `be` | `gsm` | `other`. Nhận `RewardView.providerId`. `other` không có logo. */
+  brand: VehicleBrand;
+  /** Loại xe (design `kind`): `bike` | `car` | `suv`; nhận cả `car4`/`car7`. */
+  kind: VehicleKind | VehicleClass;
+  /** Nhân tỷ lệ cả ô (bảng: "to hơn thì nhân tỷ lệ"). Mặc định 1 = khung 64×62, xe 44, logo 24. */
+  scale?: number;
+  style?: StyleProp<ViewStyle>;
+}
+
+/**
+ * Ô xe "vtile" v3.2 (GUIDE, V32-SoGia, V32-ThanhPhan): khung 64×62; ô trắng nổi bo 16 lùi (6,6), viền `line`,
+ * bóng `shadow.vtile`; xe 3D 44 ở giữa; logo hãng 24 bo 8 viền trắng 2 đè góc trên trái.
+ * Không có chữ (quyết định 1: "ô xe không có chữ thừa"). Trang trí: ẩn với trình đọc màn hình,
+ * nên tên hãng và loại xe phải có ở chữ bên cạnh (hoặc chữ ẩn `srOnly` trên web).
+ */
+export function VehicleTile({ brand, kind, scale = 1, style }: VehicleTileProps) {
+  const s = (n: number) => Math.round(n * scale);
+  const inset = s(vtile.inset);
+  return (
+    <View
+      accessible={false}
+      aria-hidden
+      pointerEvents="none"
+      style={[{ position: 'relative', width: s(vtile.width), height: s(vtile.height), flexShrink: 0 }, style]}
+    >
+      <View
+        style={{
+          position: 'absolute',
+          left: inset,
+          top: inset,
+          right: 0,
+          bottom: 0,
+          borderRadius: s(vtile.radius),
+          backgroundColor: colors.surface,
+          borderWidth: 1,
+          borderColor: colors.line,
+          boxShadow: shadow.vtile,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Vehicle3D kind={kind} brand={brand} size={s(vtile.vehicle)} />
+      </View>
+      {brand !== 'other' ? (
+        <BrandLogo
+          kind={brand}
+          size={s(vtile.logo)}
+          radius={s(vtile.logoRadius)}
+          frame="badge"
+          style={{ position: 'absolute', left: 0, top: 0, borderWidth: vtile.logoBorder, boxShadow: shadow.vtileLogo }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/** Cỡ xe 3D trong tab loại xe (V32-ThanhPhan "Trạng thái chọn": ảnh 30 trong ô chọn cao 56). */
+export const VEHICLE_TAB_SIZE = 30;
+
+/* ───────────────────────── v3: minh họa SVG (giữ cho màn cũ) ───────────────────────── */
+
+/** @deprecated v3.2 dùng xe 3D đã tô màu (`Vehicle3D`), không tô lúc chạy. */
 export const VEHICLE_COLOR: Record<VehicleBrand, string> = {
   grab: colors.providerGrab,
   be: colors.providerBe,
@@ -33,7 +133,10 @@ export interface VehicleArtProps {
   height?: number;
 }
 
-/** Minh họa xe (SVG 120×64) dịch từ thiết kế: xe máy / ô tô / ô tô 7 chỗ. */
+/**
+ * Minh họa xe (SVG 120×64) dịch từ thiết kế v3: xe máy / ô tô / ô tô 7 chỗ.
+ * @deprecated v3.2 dùng `Vehicle3D` (ảnh 3D tô màu hãng; tab loại xe: `size={VEHICLE_TAB_SIZE}`).
+ */
 export function VehicleArt({ kind, color = colors.providerOther, width = 60, height }: VehicleArtProps) {
   const h = height ?? Math.round((width * 32) / 60);
   return (
@@ -115,7 +218,10 @@ export interface VehicleBoxProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Ô xám 70×56 có minh họa xe và logo hãng ở góc (dùng trong UiPriceRow). */
+/**
+ * Ô xám 70×56 có minh họa xe SVG và logo hãng ở góc (UiPriceRow v3).
+ * @deprecated v3.2 dùng `VehicleTile` (ô trắng nổi, xe 3D, logo 24).
+ */
 export function VehicleBox({ brand, kind, logoOffset = -6, style }: VehicleBoxProps) {
   return (
     <View
@@ -138,27 +244,6 @@ export function VehicleBox({ brand, kind, logoOffset = -6, style }: VehicleBoxPr
       {brand !== 'other' ? (
         <BrandLogo kind={brand} size={30} radius={9} frame="badge" style={{ position: 'absolute', left: logoOffset, top: logoOffset }} />
       ) : null}
-    </View>
-  );
-}
-
-export interface VehicleTileProps {
-  /** Hãng (design `brand`): `grab` | `be` | `gsm` | `other`. Nhận `RewardView.providerId`. */
-  brand: VehicleBrand;
-  /** Loại xe (design `kind`): `bike` | `car` | `suv`; nhận cả `car4`/`car7`. */
-  kind: VehicleKind | VehicleClass;
-  style?: StyleProp<ViewStyle>;
-}
-
-/** UiVehicleTile: khối 76×62 = ô xe 70×56 lùi 6px + logo hãng 30px ở góc trên trái. Trang trí. */
-export function VehicleTile({ brand, kind, style }: VehicleTileProps) {
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={[{ position: 'relative', width: 76, height: 62 }, style]}
-    >
-      <VehicleBox brand={brand} kind={kind} logoOffset={-6} style={{ position: 'absolute', left: 6, top: 6 }} />
     </View>
   );
 }

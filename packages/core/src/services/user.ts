@@ -7,6 +7,7 @@ import {
   CATEGORY_LABEL,
   POINTS_RULES,
   PROVIDERS,
+  PROVIDER_ORDER,
   SERVICES,
   VEHICLE_ORDER,
   VEHICLE_TABS,
@@ -18,6 +19,7 @@ import {
 import type { Db, ReferralCheckResult } from '../db/types';
 import { sha256Hex, utf8Bytes } from '../sha256';
 import {
+  approxVnd,
   formatDate,
   formatDayGroup,
   formatDayMonth,
@@ -29,13 +31,16 @@ import {
   formatRelative,
   formatTime,
   formatVnd,
+  formatVndApprox,
+  formatVndApproxLabel,
   formatVndRange,
+  formatVndSpoken,
   initials,
   maskPhone,
   vnParts,
 } from '../format';
 import { distanceM, estimateRoute, roundMeters, type LatLng } from '../geo';
-import { isPeak } from '../pricing';
+import { applyDiscount, isPeak } from '../pricing';
 import { routeVehicleOf, type RoadRoute, type Router, type RouteVehicle } from '../routing';
 import { geoPlaceId, parseGeoPlaceId, parseGoongPlaceRef, type Geocoder, type GeoHit } from '../geocoding';
 import { parseReceipt, type ReceiptEmail } from '../receipts';
@@ -45,8 +50,10 @@ import type {
   BusinessPublic,
   CampaignPublic,
   CategoryKey,
+  CodeOrigin,
   Consents,
   NotificationPrefs,
+  Obj3DKey,
   Partner,
   Place,
   PriceVerdict,
@@ -67,6 +74,7 @@ import {
   autoSelect,
   comparePrices,
   evaluateOffers,
+  fareFor,
   selectedOffers,
   sortEligible,
   type CodeOffer,
@@ -149,6 +157,17 @@ export interface DealView {
   destPlaceId: string;
   /** Hạn chiến dịch theo ngày giờ VN: "Còn 3 ngày", "Còn 1 ngày", "Hết hạn hôm nay" */
   endsInText: string;
+  /*
+   * Trường v3.2 (đợt 0g): service luôn điền. Để tùy chọn ở kiểu chỉ để dữ liệu mẫu dựng tay (bảng dev/thanh-phan)
+   * vẫn hợp lệ; màn mới đọc từ service thì coi như luôn có.
+   */
+  /** Vật 3D của thẻ: ngành quán (= `category`) */
+  obj3d?: Obj3DKey;
+  /** Hãng, loại xe của mã (truyền tiếp `vehicleClass` sang So giá) */
+  providerId?: ProviderId;
+  vehicleClass?: VehicleClass;
+  /** Mức giảm (đ), cho `<Price discount>` */
+  amount?: number;
 }
 
 /**
@@ -198,6 +217,20 @@ export interface BannerView {
   ticketService: string;
   /** Đường dẫn khi bấm */
   link: string;
+  /** id mã trong ví (user_vouchers) */
+  voucherId: string;
+  /** Mã: "FREGO20" */
+  code: string;
+  /** Mức giảm (đ) và chữ "−20.000đ" */
+  amount: number;
+  amountText: string;
+  /** "HSD 08/12/2026" (đủ năm) */
+  expiresText: string;
+  providerId: ProviderId;
+  vehicleClass: VehicleClass;
+  /** Nguồn mã: quà chào mừng, đổi điểm, mã Frego khác */
+  origin: CodeOrigin;
+  obj3d: Obj3DKey;
 }
 
 export interface HomeView {
@@ -258,6 +291,74 @@ export interface AttachItemView {
   conditionLine: string;
   metaText: string;
   attached: boolean;
+  /*
+   * Trường v3.2 (đợt 0g): `attachItems` luôn điền. Tùy chọn ở kiểu chỉ để dữ liệu mẫu dựng tay vẫn hợp lệ.
+   */
+  /** Hãng, loại xe của nhóm (tách từ `service`) */
+  providerId?: ProviderId;
+  vehicleClass?: VehicleClass;
+  origin?: CodeOrigin;
+  /** Nhãn nguồn: "Quán tài trợ" | "Frego" | "Đổi điểm" | "Công khai" (`CODE_ORIGIN_LABEL`) */
+  sourceLabel?: string;
+  /** Ngành quán với mã quán tài trợ; null với mã khác */
+  category?: CategoryKey | null;
+  /** Vật 3D trên cuống: ngành quán; mã Frego "gift"; mã công khai "coupon" */
+  obj3d?: Obj3DKey;
+  /** Địa chỉ ngắn của quán ("Đường Lê Thánh Tôn, gần Chợ Bến Thành"); null với mã không gắn quán */
+  address?: string | null;
+  /** "HSD 08/12/2026" (đủ năm); '' khi mã không ghi hạn */
+  expiresText?: string;
+  /** Số tiền giảm cho chuyến (đ), cho `<Price discount>` */
+  amount?: number;
+  /**
+   * Dòng ngắn dưới tên (bảng V32-GanVoucher): "Quà chào mừng · HSD 08/12/2026",
+   * "Điểm đến cách quán 450 m · HSD 13/12/2026", "Từ 50.000đ, trả bằng thẻ VPBank · nguồn grab.com".
+   */
+  shortLine?: string;
+}
+
+/** Một mã trong nhóm của `attachView`: thêm giá sau khi gắn riêng mã này. */
+export interface AttachPricedItemView extends AttachItemView {
+  /** Giá trung bình sau mã (đ), null khi hãng + loại xe chưa có bảng giá */
+  afterApprox: number | null;
+  /** "~7.000đ"; '' khi chưa có giá */
+  afterApproxText: string;
+}
+
+/** Một nhóm hãng + loại xe ở màn Gắn voucher (bảng V32-GanVoucher): giá trước và sau mã đang gắn. */
+export interface AttachGroupView {
+  service: ServiceKey;
+  providerId: ProviderId;
+  vehicleClass: VehicleClass;
+  /** "Grab ô tô 4 chỗ", "Be xe máy" */
+  title: string;
+  /** "Grab" */
+  brand: string;
+  /** Vật 3D: loại xe (kèm logo hãng `providerId`) */
+  obj3d: Obj3DKey;
+  /** Hãng + loại xe có bảng giá */
+  priced: boolean;
+  /** Giá trước mã (đ) và "~27.000đ"; null/'' khi chưa có giá */
+  baseApprox: number | null;
+  baseApproxText: string;
+  /** Giá đang hiện: sau mã đang gắn, hoặc giá trước mã khi chưa gắn mã nào trong nhóm */
+  approx: number | null;
+  approxText: string;
+  /** Nhóm đang gắn một mã */
+  hasCode: boolean;
+  /** Nhãn đọc giá: "Giá cũ khoảng 80.000 đồng, sau giảm khoảng 60.000 đồng" / "Giá khoảng 27.000 đồng, chưa trừ mã" */
+  priceLabel: string;
+  items: AttachPricedItemView[];
+}
+
+export interface AttachView {
+  groups: AttachGroupView[];
+  /** Số nhóm đang gắn mã */
+  attachedCount: number;
+  /** Mức giảm lớn nhất trong các mã đang gắn (đ) */
+  maxDiscount: number;
+  /** "Đã gắn 3 mã cho 3 lựa chọn xe · giảm đến 20.000đ" / "Chưa gắn mã nào · vẫn so giá được" */
+  summaryText: string;
 }
 
 export interface ComparisonView {
@@ -315,6 +416,17 @@ export interface OpenAppView {
   storeUrl: string;
   /** Bước 1 trên màn Mở app: [phần đậm, phần thường] */
   step1: [string, string];
+  /** Giá ước tính sau mã (đ, trung bình làm tròn nghìn) và "~60.000đ"; null/'' khi chưa có giá */
+  estimateApprox: number | null;
+  estimateApproxText: string;
+  /** Nhãn đọc: "khoảng 60.000 đồng"; '' khi chưa có giá */
+  estimateApproxLabel: string;
+  /** Nguồn mã đang gắn; null khi không gắn mã */
+  codeOrigin: CodeOrigin | null;
+  /** "Quà của Cà phê Mây" | "Quà chào mừng" | "Đổi từ điểm thưởng" | "Mã Frego" | "Mã công khai"; null khi không gắn mã */
+  codeSourceText: string | null;
+  /** Mức giảm của mã (đ); null khi không gắn mã */
+  codeAmount: number | null;
 }
 
 export interface WalletGiftView {
@@ -335,6 +447,27 @@ export interface WalletGiftView {
   vehicleClass: VehicleClass;
   /** Còn ≤ 7 ngày: "Còn 3 ngày" / "Hết hạn hôm nay"; xa hơn: "HSD 30/11" */
   endsText: string;
+  /*
+   * Trường v3.2 (đợt 0g): `getWallet` luôn điền. Tùy chọn ở kiểu chỉ để dữ liệu mẫu dựng tay vẫn hợp lệ.
+   */
+  /** Nguồn: quán tài trợ, quà chào mừng, đổi điểm, mã Frego khác */
+  origin?: CodeOrigin;
+  /** "Quán tài trợ" | "Frego" | "Đổi điểm" */
+  sourceLabel?: string;
+  /** Ngành quán (mã quán tài trợ); null với mã Frego */
+  category?: CategoryKey | null;
+  /** Vật 3D trên cuống: ngành quán; mã Frego "gift" */
+  obj3d?: Obj3DKey;
+  /** Địa chỉ ngắn của quán ("Đường Lê Thánh Tôn, gần Chợ Bến Thành"); null với mã Frego */
+  address?: string | null;
+  /** "HSD 27/12/2026" (đủ năm) */
+  expiresText?: string;
+  /** Luôn đếm ngày: "Còn 26 ngày" / "Hết hạn hôm nay" */
+  daysLeftText?: string;
+  /** Mức giảm (đ), cho `<Price discount>` */
+  amount?: number;
+  /** Mã: "FREGO20" */
+  code?: string;
 }
 
 export interface PublicCodeCardView {
@@ -384,6 +517,8 @@ export interface VoucherDetailView {
   amountText: string;
   serviceText: string;
   expiresText: string;
+  /** "Còn 26 ngày" / "Hết hạn hôm nay" / "Đã hết hạn" / "Đã dùng" */
+  endsText: string;
   reasons: string[];
   radiusText: string;
   area: (LatLng & { radiusM: number }) | null;
@@ -437,6 +572,32 @@ export interface TripHistoryItem {
   line: string;
   paidText: string | null;
   pointsText: string | null;
+  /** Hãng, loại xe đã chọn; null với lần chỉ xem giá */
+  providerId: ProviderId | null;
+  vehicleClass: VehicleClass | null;
+  /** Vật 3D: loại xe (kèm logo hãng); null với lần chỉ xem giá */
+  obj3d: Obj3DKey | null;
+  /** Dòng ngắn (bảng V32-LichSu): "Be · mã FREGO20", "Grab · ước tính ~81.000đ"; lần chỉ xem giá: như `line` */
+  lineShort: string;
+  /** Dòng đầy đủ (hãng + loại xe): "Be xe máy · mã FREGO20" */
+  lineFull: string;
+  /** "Ước tính sau mã" | "Ước tính" | "Bạn trả" | '' */
+  priceLabel: string;
+  /** Số tiền ở chân thẻ (đ): giá đã trả, hoặc giá ước tính trung bình; null khi không có */
+  price: number | null;
+  /** `price` là giá ước tính (hiện "~") */
+  approx: boolean;
+  /** "~13.000đ" hoặc "78.000đ"; '' khi không có */
+  priceText: string;
+  /** Giá ước tính trung bình "~13.000đ" (dù đã báo giá); '' khi không có */
+  approxText: string;
+  /** Mức giảm của mã đã gắn cho hãng đã chọn (đ) và "−10.000đ"; null/'' khi không gắn mã */
+  discount: number | null;
+  discountText: string;
+  /** Kết quả báo một chạm: "Rẻ hơn ước tính" | "Đúng khoảng ước tính" | "Đắt hơn ước tính"; null khi không báo một chạm */
+  quickReportText: string | null;
+  /** Nhãn đọc cả thẻ */
+  a11yLabel: string;
 }
 
 export interface MeView {
@@ -451,6 +612,16 @@ export interface MeView {
   linkedSummary: string;
   notifOnCount: number;
   locationOn: boolean;
+  /** Ngân hàng, ví đã liên kết: "VPBank, MoMo đã liên kết" / "Chưa liên kết" (không gồm app đặt xe, Gmail) */
+  linkedAccountsText: string;
+  /** App đặt xe đã ghi là đã cài: "đã cài Be"; '' khi chưa có */
+  installedAppsText: string;
+  /** Id hãng đã ghi là đã cài */
+  installedApps: ProviderId[];
+  /** Dòng Liên kết ở Tài khoản (bảng V32-TaiKhoan): "VPBank, MoMo đã liên kết · đã cài Be" */
+  linkedLine: string;
+  /** Đã đồng ý ghi ô khám phá (`consents.exploreTracking`) */
+  exploreTracking: boolean;
 }
 
 /** Trạng thái "Tự lấy giá từ biên nhận email" (Gmail). */
@@ -576,11 +747,126 @@ export interface NotificationView extends AppNotification {
   unread: boolean;
   metaText: string;
   group: 'today' | 'earlier';
+  /*
+   * Trường v3.2 (đợt 0g): `listNotifications` luôn điền. Tùy chọn ở kiểu chỉ để dữ liệu mẫu dựng tay vẫn hợp lệ.
+   */
+  /** Vật 3D: loại xe (tin chuyến, tin hãng), ngành quán (quà quán), "coupon", "coins", "hourglass", "gift" */
+  obj3d?: Obj3DKey;
+  /** Hãng của tin (logo góc ô xe); null khi không gắn hãng */
+  providerId?: ProviderId | null;
+  /** Loại xe của chuyến / mã trong tin; null khi không rõ */
+  vehicleClass?: VehicleClass | null;
 }
 
 /* ───────────────────────── Dịch vụ ───────────────────────── */
 
 const VEHICLE_KIND: Record<VehicleClass, 'bike' | 'car' | 'suv'> = { bike: 'bike', car4: 'car', car7: 'suv' };
+
+/** Nhãn nguồn mã trên vé và màn Gắn voucher (bảng V32-GanVoucher: "Frego", "Quán tài trợ", "Công khai"). */
+export const CODE_ORIGIN_LABEL: Record<CodeOrigin, string> = {
+  sponsor: 'Quán tài trợ',
+  welcome: 'Frego',
+  reward: 'Đổi điểm',
+  frego: 'Frego',
+  public: 'Công khai',
+};
+
+/**
+ * Mã Frego trong ví là quà chào mừng, đổi điểm hay mã khác. Đọc câu ghi chú do lệnh phát mã ghi
+ * (`ensure_welcome_voucher`, `redeem_reward`: cùng câu ở memory.ts và SQL), vì người dùng không đọc được bảng frego_codes.
+ */
+export function fregoOrigin(note: string): CodeOrigin {
+  if (note.startsWith('Quà chào mừng')) return 'welcome';
+  if (note.startsWith('Đổi từ')) return 'reward';
+  return 'frego';
+}
+
+/** Nguồn chữ trên màn Mở app ("Quà của Cà phê Mây", "Quà chào mừng"…). `label`: tên quán với mã quán tài trợ. */
+export function codeSourceText(origin: CodeOrigin, label: string): string {
+  switch (origin) {
+    case 'sponsor':
+      return `Quà của ${label}`;
+    case 'welcome':
+      return 'Quà chào mừng';
+    case 'reward':
+      return 'Đổi từ điểm thưởng';
+    case 'public':
+      return 'Mã công khai';
+    default:
+      return 'Mã Frego';
+  }
+}
+
+/** Vật 3D của một mã: ngành quán với mã quán tài trợ; mã công khai "coupon"; mã Frego "gift". */
+function codeObj3d(origin: CodeOrigin, category: CategoryKey | null): Obj3DKey {
+  if (origin === 'sponsor') return category ?? 'gift';
+  return origin === 'public' ? 'coupon' : 'gift';
+}
+
+/** "Đường Lê Thánh Tôn, gần Chợ Bến Thành, Quận 1, TP.HCM" → "Đường Lê Thánh Tôn, gần Chợ Bến Thành" (như màn Chi tiết voucher). */
+function shortAddress(address: string): string {
+  return address.split(',').slice(0, 2).join(',').trim();
+}
+
+/** "HSD 08/12/2026"; '' khi không có hạn. */
+function expiresFull(iso: string | null): string {
+  return iso ? `HSD ${formatDate(iso)}` : '';
+}
+
+const VERDICT_TEXT: Record<PriceVerdict, string> = {
+  cheaper: 'Rẻ hơn ước tính',
+  within: 'Đúng khoảng ước tính',
+  pricier: 'Đắt hơn ước tính',
+};
+
+const isCategory = (x: string): x is CategoryKey => x in CATEGORY_LABEL;
+
+/** Một dòng màn Gắn voucher từ mã hợp chuyến (dùng chung cho `attachItems` và `attachView`). */
+function attachItemOf(e: EligibleOffer, selection: Selection): AttachItemView {
+  const attached = selection[e.service] === e.offer.refId;
+  const busy = !attached && !!selection[e.service];
+  const { providerId, vehicleClass } = parseServiceKey(e.service);
+  const o = e.offer;
+  const origin: CodeOrigin = o.origin ?? (o.source === 'frego' ? 'frego' : o.source);
+  const category = origin === 'sponsor' && isCategory(o.logo) ? o.logo : null;
+  const expiresText = expiresFull(o.expiresAt);
+  let head: string;
+  if (origin === 'sponsor') {
+    head = e.distanceM !== null ? `Điểm đến cách quán ${formatMeters(roundMeters(e.distanceM))}` : 'Quán tài trợ';
+  } else if (origin === 'public') {
+    const parts: string[] = [];
+    if (o.minFare) parts.push(`từ ${formatVnd(o.minFare)}`);
+    if (o.requiresPartner) parts.push(`trả bằng thẻ ${o.requiresPartner.name}`);
+    if (o.airportOnly) parts.push('đi hoặc đến sân bay');
+    const cond = parts.length ? parts.join(', ') : 'mọi cách thanh toán';
+    head = cond.charAt(0).toUpperCase() + cond.slice(1);
+  } else {
+    head = origin === 'welcome' ? 'Quà chào mừng' : origin === 'reward' ? 'Đổi điểm thưởng' : 'Mã riêng Frego';
+  }
+  const tail = origin === 'public' ? (o.sourceName ? `nguồn ${o.sourceName}` : '') : expiresText;
+  return {
+    refId: o.refId,
+    service: e.service,
+    logo: o.logo,
+    tag: e.tag,
+    name: o.label,
+    amountText: e.amountText,
+    serviceText: e.serviceText,
+    conditionLine: e.conditionLine,
+    metaText: busy ? 'Đang dùng mã khác' : e.metaText,
+    attached,
+    providerId,
+    vehicleClass,
+    origin,
+    sourceLabel: CODE_ORIGIN_LABEL[origin],
+    category,
+    obj3d: codeObj3d(origin, category),
+    address: o.address ?? null,
+    expiresText,
+    amount: e.discount,
+    shortLine: tail ? `${head} · ${tail}` : head,
+  };
+}
 
 export function createUserService(db: Db, opts: UserServiceOptions = {}) {
   const router = opts.router ?? null;
@@ -726,6 +1012,8 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
           expiresAt: v.expiresAt,
           sourceName: null,
           description: null,
+          origin: 'sponsor',
+          address: shortAddress(c.business.address),
         });
       } else if (v.source === 'frego') {
         const vehicle = SERVICES[`${v.providerId}-${v.vehicleClass}`];
@@ -750,6 +1038,8 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
           expiresAt: v.expiresAt,
           sourceName: null,
           description: `Mã riêng Frego, mọi chuyến ${vehicle.name.toLowerCase()} trên app ${PROVIDERS[v.providerId].name}.`,
+          origin: fregoOrigin(v.note),
+          address: null,
         });
       }
     }
@@ -777,6 +1067,8 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
         expiresAt: c.endsAt,
         sourceName: null,
         description: null,
+        origin: 'sponsor',
+        address: shortAddress(c.business.address),
       });
     }
     for (const p of publicCodes) {
@@ -803,6 +1095,8 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
         expiresAt: p.expiresAt,
         sourceName: p.sourceName,
         description: null,
+        origin: 'public',
+        address: null,
       });
     }
     return offers;
@@ -843,7 +1137,15 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
       ]);
       if (!profile) throw new Error('Không tìm thấy hồ sơ');
       const pName = new Map(partners.map((p) => [p.id, p.name]));
+      const pKind = new Map(partners.map((p) => [p.id, p.kind]));
       const linkedNames = links.map((l) => pName.get(l.partnerId) ?? l.partnerId);
+      // Tách ngân hàng, ví khỏi app đặt xe (hàng "Đã cài app" chỉ ghi nhận) và Gmail (có hàng riêng).
+      const accountNames = links
+        .filter((l) => ['bank', 'wallet'].includes(pKind.get(l.partnerId) ?? ''))
+        .map((l) => pName.get(l.partnerId) ?? l.partnerId);
+      const installedApps = PROVIDER_ORDER.filter((id) => links.some((l) => l.partnerId === id && pKind.get(id) === 'app'));
+      const linkedAccountsText = accountNames.length ? `${accountNames.join(', ')} đã liên kết` : 'Chưa liên kết';
+      const installedAppsText = installedApps.length ? `đã cài ${installedApps.map((id) => PROVIDERS[id].name).join(', ')}` : '';
       const prefKeys: (keyof Omit<NotificationPrefs, 'userId' | 'quiet'>)[] = ['gift', 'card', 'expire', 'report', 'points', 'promo'];
       const pending = trips.filter((t) => t.status === 'code_used').length;
       return {
@@ -858,6 +1160,15 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
         linkedSummary: linkedNames.length ? `${linkedNames.join(', ')} đã liên kết` : 'Chưa liên kết',
         notifOnCount: prefs ? prefKeys.filter((k) => prefs[k]).length : 0,
         locationOn: consents?.location ?? false,
+        linkedAccountsText,
+        installedAppsText,
+        installedApps,
+        linkedLine: installedAppsText
+          ? accountNames.length
+            ? `${linkedAccountsText} · ${installedAppsText}`
+            : installedAppsText.charAt(0).toUpperCase() + installedAppsText.slice(1)
+          : linkedAccountsText,
+        exploreTracking: consents?.exploreTracking ?? false,
       };
     },
 
@@ -964,6 +1275,15 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
             ticketAmount: formatDiscountShort(welcome.amount),
             ticketService: serviceShortLabel(welcome.providerId, welcome.vehicleClass),
             link: '/vi',
+            voucherId: welcome.id,
+            code: welcome.code,
+            amount: welcome.amount,
+            amountText: formatDiscount(welcome.amount),
+            expiresText: expiresFull(welcome.expiresAt),
+            providerId: welcome.providerId,
+            vehicleClass: welcome.vehicleClass,
+            origin: fregoOrigin(welcome.note),
+            obj3d: 'gift',
           }
         : null;
       const places = [...byId.values()];
@@ -998,6 +1318,10 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
             cta: 'Đặt xe ›',
             destPlaceId: nearest ? nearest.p.id : `biz:${c.businessId}`,
             endsInText: endsInText(c.endsAt, nowT),
+            obj3d: c.business.category,
+            providerId: c.providerId,
+            vehicleClass: c.vehicleClass,
+            amount: c.amount,
           };
         });
       const recentPlaces = recent.map((r) => byId.get(r.placeId)).filter((p): p is Place => !!p);
@@ -1236,22 +1560,64 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
 
     /** Danh sách màn Gắn voucher: mã đang gắn trước, rồi theo cách ưu tiên (mặc định giảm nhiều nhất). */
     attachItems(plan: TripPlan, selection: Selection, priority: OfferPriority = 'discount'): AttachItemView[] {
-      return sortEligible(plan.evaluation.eligible, selection, priority).map((e) => {
-        const attached = selection[e.service] === e.offer.refId;
-        const busy = !attached && !!selection[e.service];
-        return {
-          refId: e.offer.refId,
-          service: e.service,
-          logo: e.offer.logo,
-          tag: e.tag,
-          name: e.offer.label,
-          amountText: e.amountText,
-          serviceText: e.serviceText,
-          conditionLine: e.conditionLine,
-          metaText: busy ? 'Đang dùng mã khác' : e.metaText,
-          attached,
+      return sortEligible(plan.evaluation.eligible, selection, priority).map((e) => attachItemOf(e, selection));
+    },
+
+    /**
+     * Màn Gắn voucher v3.2 (bảng V32-GanVoucher): mã gom theo nhóm hãng + loại xe, mỗi nhóm có giá trước mã, giá sau mã
+     * đang gắn và giá sau từng mã; kèm câu tóm tắt "Đã gắn 3 mã cho 3 lựa chọn xe · giảm đến 20.000đ". Chỉ đọc.
+     */
+    async attachView(plan: TripPlan, selection: Selection, priority: OfferPriority = 'discount'): Promise<AttachView> {
+      const ctx = await tripContext(plan);
+      const groups = new Map<ServiceKey, AttachGroupView>();
+      for (const e of sortEligible(plan.evaluation.eligible, selection, priority)) {
+        const fare = fareFor(ctx, e.service);
+        const after = fare ? applyDiscount(fare, e.offer) : null;
+        const item: AttachPricedItemView = {
+          ...attachItemOf(e, selection),
+          afterApprox: after ? approxVnd(after.low, after.high) : null,
+          afterApproxText: after ? formatVndApprox(after.low, after.high) : '',
         };
-      });
+        let g = groups.get(e.service);
+        if (!g) {
+          const { providerId, vehicleClass } = parseServiceKey(e.service);
+          g = {
+            service: e.service,
+            providerId,
+            vehicleClass,
+            title: serviceFullLabel(providerId, vehicleClass),
+            brand: PROVIDERS[providerId].name,
+            obj3d: vehicleClass,
+            priced: !!fare,
+            baseApprox: fare ? approxVnd(fare.low, fare.high) : null,
+            baseApproxText: fare ? formatVndApprox(fare.low, fare.high) : '',
+            approx: fare ? approxVnd(fare.low, fare.high) : null,
+            approxText: fare ? formatVndApprox(fare.low, fare.high) : '',
+            hasCode: false,
+            priceLabel: fare ? `Giá ${formatVndApproxLabel(fare.low, fare.high)}, chưa trừ mã` : 'Chưa có giá cho lựa chọn xe này',
+            items: [],
+          };
+          groups.set(e.service, g);
+        }
+        g.items.push(item);
+        if (item.attached) {
+          g.hasCode = true;
+          if (fare && after) {
+            g.approx = item.afterApprox;
+            g.approxText = item.afterApproxText;
+            g.priceLabel = `Giá cũ ${formatVndApproxLabel(fare.low, fare.high)}, sau giảm ${formatVndApproxLabel(after.low, after.high)}`;
+          }
+        }
+      }
+      const chosen = selectedOffers(selection, plan.evaluation);
+      const maxDiscount = chosen.reduce((m, c) => Math.max(m, c.discount), 0);
+      const n = chosen.length;
+      return {
+        groups: [...groups.values()],
+        attachedCount: n,
+        maxDiscount,
+        summaryText: n > 0 ? `Đã gắn ${n} mã cho ${n} lựa chọn xe · giảm đến ${formatVnd(maxDiscount)}` : 'Chưa gắn mã nào · vẫn so giá được',
+      };
     },
 
     attachCta(selection: Selection) {
@@ -1323,13 +1689,20 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
         estimateHigh: row.final?.high ?? null,
         comparedCount: 3,
       });
-      return service.openAppView(trip, plan.dest);
+      const origin = chosen.find((c) => c.service === row.service)?.offer.origin;
+      return service.openAppView(trip, plan.dest, origin);
     },
 
-    openAppView(trip: Trip, dest: Pick<Place, 'name' | 'address' | 'lat' | 'lng'>): OpenAppView {
+    /**
+     * Dữ liệu màn Mở app. `codeOrigin`: nguồn chi tiết của mã đang gắn (quà chào mừng, đổi điểm…) khi bên gọi biết;
+     * thiếu thì suy từ `source` của mã (mã Frego coi là "Mã Frego").
+     */
+    openAppView(trip: Trip, dest: Pick<Place, 'name' | 'address' | 'lat' | 'lng'>, codeOrigin?: CodeOrigin): OpenAppView {
       const { providerId, vehicleClass } = parseServiceKey(trip.chosenService!);
       const provider = PROVIDERS[providerId];
       const code = trip.attached.find((c) => c.service === trip.chosenService) ?? null;
+      const origin: CodeOrigin | null = code ? (codeOrigin ?? code.source) : null;
+      const hasEst = trip.estimateLow !== null && trip.estimateHigh !== null;
       return {
         trip,
         providerId,
@@ -1347,6 +1720,12 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
         step1: provider.prefillsDestination
           ? [`${provider.name} mở sẵn điểm đến`, ', bạn chỉ cần nhập mã.']
           : [`${provider.name} chưa tự điền điểm đến,`, ' địa chỉ đã được chép sẵn để bạn dán.'],
+        estimateApprox: hasEst ? approxVnd(trip.estimateLow!, trip.estimateHigh!) : null,
+        estimateApproxText: hasEst ? formatVndApprox(trip.estimateLow!, trip.estimateHigh!) : '',
+        estimateApproxLabel: hasEst ? formatVndApproxLabel(trip.estimateLow!, trip.estimateHigh!) : '',
+        codeOrigin: origin,
+        codeSourceText: code && origin ? codeSourceText(origin, code.label) : null,
+        codeAmount: code ? code.amount : null,
       };
     },
 
@@ -1464,6 +1843,10 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
         serviceLine: providerId && vehicleClass ? serviceLongLabel(providerId, vehicleClass) : '',
         providerName: providerId ? PROVIDERS[providerId].name : '',
         estimateText: t.estimateLow !== null && t.estimateHigh !== null ? formatVndRange(t.estimateLow, t.estimateHigh) : '',
+        /** "~13.000đ" (v3.2); '' khi chưa có giá */
+        estimateApproxText: t.estimateLow !== null && t.estimateHigh !== null ? formatVndApprox(t.estimateLow, t.estimateHigh) : '',
+        /** "khoảng 13.000 đồng"; '' khi chưa có giá */
+        estimateApproxLabel: t.estimateLow !== null && t.estimateHigh !== null ? formatVndApproxLabel(t.estimateLow, t.estimateHigh) : '',
         // Frego chỉ biết người dùng đã mở app hãng kèm mã, không biết mã có được dùng hay không.
         codeUsedChip: [
           `Chuyến${providerId ? ` ${PROVIDERS[providerId].name}` : ''} ngày ${formatDayMonth(t.openedAt ?? t.createdAt)}`,
@@ -1498,6 +1881,8 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
           const c = v.campaignId ? campById.get(v.campaignId) : null;
           const b = c ? bizById.get(c.businessId) : null;
           const isSponsor = v.source === 'sponsor' && !!b;
+          const origin: CodeOrigin = isSponsor ? 'sponsor' : v.source === 'frego' ? fregoOrigin(v.note) : 'frego';
+          const category = isSponsor ? b!.category : null;
           return {
             id: v.id,
             source: v.source,
@@ -1516,6 +1901,15 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
               new Date(v.expiresAt).getTime() - nowD.getTime() <= 7 * 86_400_000
                 ? endsInText(v.expiresAt, nowD)
                 : `HSD ${formatDayMonth(v.expiresAt)}`,
+            origin,
+            sourceLabel: CODE_ORIGIN_LABEL[origin],
+            category,
+            obj3d: codeObj3d(origin, category),
+            address: isSponsor ? shortAddress(b!.address) : null,
+            expiresText: expiresFull(v.expiresAt),
+            daysLeftText: endsInText(v.expiresAt, nowD),
+            amount: v.amount,
+            code: v.code,
           };
         });
       const nowT = nowD.getTime();
@@ -1576,6 +1970,12 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
         amountText: formatDiscount(v.amount),
         serviceText: `${PROVIDERS[v.providerId].name} ${SERVICES[`${v.providerId}-${v.vehicleClass}`].name.toLowerCase()}`,
         expiresText: `HSD ${formatDate(v.expiresAt)}`,
+        endsText:
+          v.status === 'used'
+            ? 'Đã dùng'
+            : v.status === 'expired' || new Date(v.expiresAt).getTime() < db.now().getTime()
+              ? 'Đã hết hạn'
+              : endsInText(v.expiresAt, db.now()),
         reasons: v.reasons,
         radiusText: radius,
         area: c && b ? { lat: b.lat, lng: b.lng, radiusM: c.radiusM } : null,
@@ -1685,7 +2085,8 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
         const svcLabel = svc ? serviceShortLabel(svc.providerId, svc.vehicleClass) : '';
         const code = t.attached.find((c) => c.service === t.chosenService);
         const codeText = code ? (code.source === 'sponsor' ? `voucher ${code.label} ${formatDiscount(code.amount)}` : `mã ${code.code}`) : '';
-        const est = t.estimateLow !== null && t.estimateHigh !== null ? formatVndRange(t.estimateLow, t.estimateHigh) : '';
+        const hasEst = t.estimateLow !== null && t.estimateHigh !== null;
+        const est = hasEst ? formatVndRange(t.estimateLow!, t.estimateHigh!) : '';
         let status: TripHistoryItem['status'];
         let chip: string;
         let line: string;
@@ -1706,16 +2107,64 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
           chip = 'Chỉ xem giá';
           line = `Đã so ${t.comparedCount} hãng, chưa mở app hãng nào.`;
         }
+        // v3.2 (bảng V32-LichSu): hãng, loại xe, giá "~", số giảm, kết quả báo một chạm.
+        const providerId = svc?.providerId ?? null;
+        const vehicleClass = svc?.vehicleClass ?? null;
+        const approx = hasEst ? approxVnd(t.estimateLow!, t.estimateHigh!) : null;
+        const approxText = hasEst ? formatVndApprox(t.estimateLow!, t.estimateHigh!) : '';
+        const shortCode = code ? (code.source === 'sponsor' ? `voucher ${code.label}` : `mã ${code.code}`) : '';
+        const suffix = shortCode ? ` · ${shortCode}` : approxText ? ` · ước tính ${approxText}` : '';
+        const lineShort = providerId ? `${PROVIDERS[providerId].name}${suffix}` : line;
+        const lineFull = providerId && vehicleClass ? `${serviceFullLabel(providerId, vehicleClass)}${suffix}` : line;
+        // Nhãn đọc: "~81.000đ" đọc thành "khoảng 81.000 đồng".
+        const lineSpoken =
+          !shortCode && approxText && providerId && vehicleClass
+            ? `${serviceFullLabel(providerId, vehicleClass)} · ước tính ${formatVndApproxLabel(t.estimateLow!, t.estimateHigh!)}`
+            : lineFull;
+        const paid = t.paidAmount ?? null;
+        const priceLabel = paid ? 'Bạn trả' : approx !== null ? (code ? 'Ước tính sau mã' : 'Ước tính') : '';
+        const price = paid ?? approx;
+        const priceText = paid ? formatVnd(paid) : approxText;
+        const discount = code ? code.amount : null;
+        const quickReportText = t.status === 'reported' && t.reportSource === 'tap' && t.verdict ? VERDICT_TEXT[t.verdict] : null;
+        const pointsText = t.pointsAwarded ? `+${t.pointsAwarded} điểm` : null;
+        const time = formatTime(t.createdAt);
+        const title = `${t.originLabel} → ${t.destLabel}`;
+        const a11yLabel = [
+          time,
+          title,
+          chip,
+          lineSpoken,
+          price !== null ? `${priceLabel} ${paid ? formatVndSpoken(paid) : formatVndApproxLabel(t.estimateLow!, t.estimateHigh!)}` : '',
+          discount ? `giảm ${formatVndSpoken(discount)}` : '',
+          pointsText ? [pointsText, quickReportText].filter(Boolean).join(', ') : '',
+        ]
+          .filter(Boolean)
+          .join(', ');
         return {
           id: t.id,
           group: formatDayGroup(t.createdAt, now),
-          time: formatTime(t.createdAt),
+          time,
           status,
           chip,
-          title: `${t.originLabel} → ${t.destLabel}`,
+          title,
           line,
           paidText: t.paidAmount ? `Bạn trả ${formatVnd(t.paidAmount)}` : null,
-          pointsText: t.pointsAwarded ? `+${t.pointsAwarded} điểm` : null,
+          pointsText,
+          providerId,
+          vehicleClass,
+          obj3d: vehicleClass,
+          lineShort,
+          lineFull,
+          priceLabel,
+          price,
+          approx: !paid && approx !== null,
+          priceText,
+          approxText,
+          discount,
+          discountText: discount ? formatDiscount(discount) : '',
+          quickReportText,
+          a11yLabel,
         };
       });
     },
@@ -1989,6 +2438,39 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
       const uid = me();
       const list = await db.list('notifications', { where: { userId: uid }, order: { column: 'createdAt', ascending: false } });
       const now = db.now();
+      // v3.2: hãng, loại xe của chuyến / mã mà tin trỏ tới (chỉ đọc dữ liệu của chính người dùng và mã công khai).
+      const linkId = (n: AppNotification, prefix: string) => (n.link.startsWith(prefix) ? n.link.slice(prefix.length).split(/[/?#]/)[0] : null);
+      const needTrips = list.some((n) => linkId(n, '/bao-gia/'));
+      const needVouchers = list.some((n) => linkId(n, '/voucher/'));
+      const codeIds = [...new Set(list.map((n) => linkId(n, '/ma/')).filter((x): x is string => !!x))];
+      const [trips, vouchers, codes] = await Promise.all([
+        needTrips ? db.list('trips', { where: { userId: uid } }) : Promise.resolve([] as Trip[]),
+        needVouchers ? db.list('user_vouchers', { where: { userId: uid } }) : Promise.resolve([] as UserVoucher[]),
+        Promise.all(codeIds.map((id) => db.get('public_codes', id).catch(() => null))),
+      ]);
+      const tripById = new Map(trips.map((t) => [t.id, t]));
+      const voucherById = new Map(vouchers.map((v) => [v.id, v]));
+      const codeById = new Map(codes.filter((c): c is PublicCode => !!c).map((c) => [c.id, c]));
+      const isProvider = (x: string): x is ProviderId => x in PROVIDERS;
+      const extra = (n: AppNotification): Pick<NotificationView, 'obj3d' | 'providerId' | 'vehicleClass'> => {
+        let providerId: ProviderId | null = isProvider(n.logo) ? n.logo : null;
+        let vehicleClass: VehicleClass | null = null;
+        const trip = tripById.get(linkId(n, '/bao-gia/') ?? '');
+        const voucher = voucherById.get(linkId(n, '/voucher/') ?? '');
+        const code = codeById.get(linkId(n, '/ma/') ?? '');
+        if (trip?.chosenService) ({ providerId, vehicleClass } = parseServiceKey(trip.chosenService));
+        else if (voucher) ({ providerId, vehicleClass } = voucher);
+        else if (code) providerId = code.providerId;
+        let obj3d: Obj3DKey;
+        if (n.kind === 'code_used') obj3d = vehicleClass ?? 'coupon';
+        else if (n.kind === 'gift') obj3d = isCategory(n.logo) ? n.logo : 'gift';
+        else if (n.kind === 'card_match') obj3d = 'coupon';
+        else if (n.kind === 'points') obj3d = 'coins';
+        else if (n.kind === 'expire') obj3d = 'hourglass';
+        // Tin ưu đãi của hãng (VD Green SM tự giảm 25%): ô xe kèm logo hãng (bảng V32-ThongBao).
+        else obj3d = vehicleClass ?? (providerId ? 'car4' : 'gift');
+        return { obj3d, providerId, vehicleClass };
+      };
       return list.map((n) => {
         const today = formatDayGroup(n.createdAt, now) === 'Hôm nay';
         const when = today
@@ -2001,6 +2483,7 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
           unread: !n.readAt,
           metaText: `${when} · ${n.category === 'trip' ? 'Chuyến đi' : 'Voucher'}`,
           group: today ? 'today' : 'earlier',
+          ...extra(n),
         };
       });
     },

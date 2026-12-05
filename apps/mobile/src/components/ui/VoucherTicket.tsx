@@ -1,9 +1,7 @@
-import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
-import { BrandLogo, type BrandLogoKind } from './BrandLogo';
-import { DashLine } from './Dash';
-import { Icon } from './Icon';
-import { T } from './Text';
-import { colors, radius, shadow } from '@/theme/tokens';
+import type { StyleProp, ViewStyle } from 'react-native';
+import { placeObject3D, type CategoryKey, type Obj3DKey, type Object3DKey, type ProviderId, type VehicleClass } from '@frego/core';
+import { type BrandLogoKind } from './BrandLogo';
+import { Ticket } from './Ticket';
 
 export type VoucherTag = 'sponsor' | 'frego' | 'public';
 
@@ -12,11 +10,11 @@ export interface VoucherTicketProps {
   logo: BrandLogoKind | 'gr';
   /** Số tiền giảm (design `amount`; core `amountText`). */
   amountText: string;
-  /** Dịch vụ dưới số tiền (design `service`; core `serviceText`). Rỗng thì ẩn. */
+  /** Dịch vụ (design `service`; core `serviceText`). v3.2: thành dòng "Dùng cho …" trên thân vé. Rỗng thì ẩn. */
   serviceText?: string;
-  /** Loại mã (design `tag`): sponsor "Tài trợ" · frego "Frego" · public "Công khai". */
+  /** Loại mã (design `tag`): sponsor cuống cam "Quán tài trợ" · frego cuống tím "Frego" · public cuống tím "Công khai". */
   tag: VoucherTag;
-  /** Ghi đè chữ nhãn (design `tagText`), VD "Quà chào mừng". */
+  /** Chữ chip đầu thân vé (design `tagText`), VD "Quà chào mừng". */
   tagText?: string;
   /** Tên mã/quán (design `title`; `WalletGiftView.title`). */
   title?: string;
@@ -26,14 +24,17 @@ export interface VoucherTicketProps {
   line?: string;
   /** Bí danh của `line` cho `AttachItemView.conditionLine`. */
   conditionLine?: string;
-  /** Icon trước dòng điều kiện (design `lineIcon`): spark | none. */
+  /**
+   * Icon trước dòng điều kiện (design `lineIcon`).
+   * @deprecated Thân vé v3.2 không có icon trước dòng phụ; bỏ qua.
+   */
   lineIcon?: 'spark' | 'none';
-  /** Dòng nhỏ cuối (design `meta`; core `metaText`), VD "HSD 30/11/2026". */
+  /** Dòng nhỏ cuối (design `meta`; core `metaText`). Hạn dùng ("HSD 30/11/2026", "Còn 3 ngày") thành chip cuối vé; câu khác thành dòng phụ. */
   metaText?: string;
   /**
    * Kiểu (design `mode`):
-   * - link: cả vé bấm được, cuối vé có chữ `action` (Ví voucher)
-   * - attach: nút Gắn / Đã gắn (bước gắn voucher)
+   * - link: cả vé bấm được, cuối vé có hình nút `action` (Ví voucher)
+   * - attach: nút Gắn / Đã gắn (bước gắn voucher); không ghi "Dùng cho …" vì nhóm đã ghi hãng, loại xe
    * - static: chỉ hiển thị
    */
   mode?: 'link' | 'attach' | 'static';
@@ -45,16 +46,61 @@ export interface VoucherTicketProps {
   action?: string;
   /** Bấm cả vé (mode = link). */
   onPress?: () => void;
-  /** Màu hai khuyết tròn trên/dưới = màu nền phía sau vé (mặc định nền trang #F4F5FA; nền trắng thì truyền colors.surface). */
+  /** Màu hai khuyết = màu nền phía sau vé (mặc định nền trang; nền trắng thì truyền colors.surface). */
   notchColor?: string;
   style?: StyleProp<ViewStyle>;
+
+  /*
+   * Trường v3.2 của services (đợt 0g). Có sẵn khi truyền thẳng `{...gift}` (`WalletGiftView`) hay `{...item}` (`AttachItemView`).
+   */
+  /** Số tiền giảm (đ) cho `<Price discount>`. */
+  amount?: number;
+  /** Vật 3D trên cuống (ngành quán, `gift`, `coupon`). Mặc định suy từ `logo`. */
+  obj3d?: Obj3DKey;
+  /** Hãng, loại xe: dòng "Dùng cho …" và ô xe trên cuống cam. */
+  providerId?: ProviderId;
+  vehicleClass?: VehicleClass;
+  /** Nhãn nguồn dưới số tiền. Mặc định theo `tag`. */
+  sourceLabel?: string;
+  /** Địa chỉ ngắn của quán. */
+  address?: string | null;
+  /** Dòng ngắn của màn Gắn voucher (đã gồm HSD): thay `line` và chip hạn. */
+  shortLine?: string;
 }
 
-const TAG_LABEL: Record<VoucherTag, string> = { sponsor: 'Tài trợ', frego: 'Frego', public: 'Công khai' };
+const SOURCE_LABEL: Record<VoucherTag, string> = { sponsor: 'Quán tài trợ', frego: 'Frego', public: 'Công khai' };
+
+/** Vật 3D trên cuống suy từ logo cũ: ngành quán → vật ngành; Frego → hộp quà; logo hãng (mã công khai) → phiếu giảm giá. */
+function objectFromLogo(logo: BrandLogoKind | 'gr'): Object3DKey {
+  switch (logo) {
+    case 'frego':
+    case 'f':
+      return 'gift';
+    case 'grab':
+    case 'gr':
+    case 'be':
+    case 'gsm':
+      return 'coupon';
+    case 'cup':
+      return 'cafe';
+    case 'lotus':
+      return 'tea';
+    default:
+      return placeObject3D(logo as CategoryKey);
+  }
+}
+
+/** Vật 3D của services có thể là loại xe (`bike`/`car4`/`car7`): trên cuống vé chỉ nhận vật, không nhận xe rời. */
+function asObject(k: Obj3DKey | undefined): Object3DKey | undefined {
+  if (!k || k === 'bike' || k === 'car4' || k === 'car7') return undefined;
+  return k as Object3DKey;
+}
 
 /**
- * UiVoucherTicket: vé voucher có cuống cam bên trái, đường răng cưa và hai khuyết tròn.
+ * UiVoucherTicket: vé voucher (giữ API v3), nay vẽ bằng `Ticket` v3.2: cuống cam (quán tặng) hoặc tím (Frego, công khai),
+ * số tiền + nhãn nguồn trên cuống, khuyết bán nguyệt, thân vé có chip, tên, "Dùng cho …", dòng phụ, chip hạn và nút `.btn-2`.
  * Truyền thẳng `WalletGiftView` (`{...gift}`) hoặc `AttachItemView` (`{...item}`).
+ * @deprecated Màn mới dùng `Ticket` (props rõ hơn: `tone`, `amount`, `object`, `status`, `action`, `attach`).
  */
 export function VoucherTicket(props: VoucherTicketProps) {
   const {
@@ -63,174 +109,50 @@ export function VoucherTicket(props: VoucherTicketProps) {
     serviceText,
     tag,
     tagText,
-    lineIcon = 'none',
     metaText,
     mode = 'link',
     attached = false,
     onToggle,
     action = 'Xem mã ›',
     onPress,
-    notchColor = colors.bg,
+    notchColor,
     style,
+    amount,
+    obj3d,
+    providerId,
+    vehicleClass,
+    sourceLabel,
+    address,
+    shortLine,
   } = props;
   const title = props.title ?? props.name ?? '';
-  const line = props.line ?? props.conditionLine ?? '';
-  const logoKind: BrandLogoKind = logo === 'gr' ? 'grab' : logo;
-  const tagLabel = tagText || TAG_LABEL[tag];
-  const hasBottom = !!metaText || mode !== 'static';
+  const line = shortLine || props.line || props.conditionLine || '';
+  const actionLabel = action.replace(/\s*›$/, '');
+  const hasVehicle = !!(providerId && vehicleClass);
+  // Hạn dùng ngắn ("HSD 30/11/2026", "Còn 3 ngày", "Hết hạn hôm nay") thành chip cuối vé; câu dài (nguồn, trạng thái) thành dòng phụ.
+  const metaChip = !!metaText && !shortLine && /^(HSD|Còn|Hết)/.test(metaText);
+  const subs = [line, !metaChip && !shortLine ? metaText : ''].filter((x): x is string => !!x);
 
-  const tagStyle: ViewStyle =
-    tag === 'sponsor'
-      ? { borderWidth: 1, borderColor: colors.dash, paddingVertical: 1, paddingHorizontal: 7 }
-      : { backgroundColor: tag === 'frego' ? colors.primarySoft : colors.surfaceAlt, paddingVertical: 2, paddingHorizontal: 7 };
-
-  const notch = (pos: 'top' | 'bottom') => (
-    <View
-      style={{
-        position: 'absolute',
-        left: -8,
-        [pos]: -10,
-        width: 18,
-        height: 18,
-        borderRadius: 9,
-        backgroundColor: notchColor,
-      }}
+  return (
+    <Ticket
+      tone={tag === 'sponsor' ? 'deal' : 'brand'}
+      amount={amount}
+      amountText={amount === undefined ? amountText : undefined}
+      object={asObject(obj3d) ?? objectFromLogo(logo)}
+      providerId={providerId}
+      vehicleClass={vehicleClass}
+      sourceLabel={sourceLabel ?? SOURCE_LABEL[tag]}
+      chip={tagText ? { text: tagText } : undefined}
+      title={title}
+      serviceText={mode === 'attach' ? null : hasVehicle ? undefined : serviceText ? serviceText : null}
+      sub={subs.length ? subs : undefined}
+      address={address}
+      status={metaChip ? { text: metaText! } : undefined}
+      action={mode === 'link' ? { label: actionLabel } : undefined}
+      attach={mode === 'attach' && onToggle ? { attached, onToggle, name: title } : undefined}
+      onPress={mode === 'link' ? onPress : undefined}
+      notchColor={notchColor}
+      style={style}
     />
   );
-
-  const ticket = (
-    <View style={{ flexDirection: 'row', borderRadius: 22, overflow: 'hidden', backgroundColor: colors.surface }}>
-      {/* Cuống vé */}
-      <View
-        style={{
-          width: 104,
-          paddingVertical: 14,
-          paddingHorizontal: 8,
-          backgroundColor: colors.deal,
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 6,
-        }}
-      >
-        <BrandLogo kind={logoKind} size={52} radius={14} iconSize={28} fontSize={24} />
-        {/* Số tiền không xuống dòng; được tràn vào phần đệm như thiết kế (nowrap): khung rộng đủ 104px. */}
-        <View style={{ alignSelf: 'stretch', marginHorizontal: -8 }}>
-          <T weight={800} size={17} lineHeight={20} color={colors.dealInk} numberOfLines={1} align="center" style={{ fontVariant: ['tabular-nums'] }}>
-            {amountText}
-          </T>
-        </View>
-        {serviceText ? (
-          <T weight={600} size={12} lineHeight={16} color={colors.ink2} align="center">
-            {serviceText}
-          </T>
-        ) : null}
-      </View>
-      {/* Răng cưa + hai khuyết */}
-      <View style={{ width: 2, alignSelf: 'stretch' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <DashLine style={{ flex: 1 }} />
-        {notch('top')}
-        {notch('bottom')}
-      </View>
-      {/* Thân vé */}
-      <View style={{ flex: 1, minWidth: 0, paddingTop: 14, paddingBottom: 14, paddingRight: 14, paddingLeft: 16, gap: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-          <View style={[{ borderRadius: 6 }, tagStyle]}>
-            <T weight={700} size={12} lineHeight={16} color={tag === 'frego' ? colors.primaryDeep : colors.ink2} numberOfLines={1}>
-              {tagLabel}
-            </T>
-          </View>
-          <T weight={800} size={15} lineHeight={20} style={{ flexShrink: 1 }}>
-            {title}
-          </T>
-        </View>
-        {line ? (
-          lineIcon === 'spark' ? (
-            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
-              <View style={{ marginTop: 2 }}>
-                <Icon name="spark" size={15} color={colors.primary} strokeWidth={2} />
-              </View>
-              <T size={13} lineHeight={19} color={colors.ink2} style={{ flex: 1 }}>
-                {line}
-              </T>
-            </View>
-          ) : (
-            <T size={13} lineHeight={19} color={colors.ink2}>
-              {line}
-            </T>
-          )
-        ) : null}
-        {hasBottom ? (
-          <View
-            style={{
-              marginTop: 'auto',
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 8,
-              paddingTop: 2,
-            }}
-          >
-            <T weight={600} size={12} lineHeight={16} color={colors.muted} style={{ flexShrink: 1 }}>
-              {metaText ?? ''}
-            </T>
-            {mode === 'attach' ? (
-              <Pressable
-                onPress={onToggle}
-                accessibilityRole="button"
-                accessibilityLabel={attached ? `Đã gắn ${title}. Bấm để bỏ gắn` : `Gắn ${title}`}
-                accessibilityState={{ selected: attached }}
-                style={({ pressed }) =>
-                  attached
-                    ? {
-                        height: 44,
-                        paddingHorizontal: 14,
-                        borderRadius: radius.small,
-                        backgroundColor: pressed ? colors.primaryDeep : colors.primary,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 6,
-                      }
-                    : {
-                        height: 44,
-                        paddingHorizontal: 18,
-                        borderRadius: radius.small,
-                        borderWidth: 1.5,
-                        borderColor: colors.primary,
-                        backgroundColor: pressed ? colors.primarySoft : colors.surface,
-                        justifyContent: 'center',
-                      }
-                }
-              >
-                {attached ? <Icon name="check" size={16} color={colors.white} strokeWidth={2.4} /> : null}
-                <T weight={700} size={14} lineHeight={18} color={attached ? colors.white : colors.primary}>
-                  {attached ? 'Đã gắn' : 'Gắn'}
-                </T>
-              </Pressable>
-            ) : mode === 'link' ? (
-              <T weight={700} size={13} lineHeight={17} color={colors.primary} numberOfLines={1} style={{ flexShrink: 0 }}>
-                {action}
-              </T>
-            ) : null}
-          </View>
-        ) : null}
-      </View>
-    </View>
-  );
-
-  const outer: ViewStyle = { borderRadius: 22, backgroundColor: colors.surface, boxShadow: shadow.card };
-  if (mode === 'link' && onPress) {
-    return (
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={[tagLabel, title, amountText, serviceText, line, metaText, action.replace(/\s*›$/, '')]
-          .filter(Boolean)
-          .join(', ')}
-        style={({ pressed }) => [outer, { opacity: pressed ? 0.85 : 1 }, style]}
-      >
-        {ticket}
-      </Pressable>
-    );
-  }
-  return <View style={[outer, style]}>{ticket}</View>;
 }

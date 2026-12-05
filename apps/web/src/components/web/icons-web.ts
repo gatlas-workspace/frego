@@ -44,6 +44,8 @@ export const webIcons = {
   dots: [c(5.5, 12, 1.3), c(12, 12, 1.3), c(18.5, 12, 1.3)],
   /** Mở menu trên màn hình hẹp */
   menu: [p('M4.5 7h15M4.5 12h15M4.5 17h15')],
+  /** Khoá (thao tác không đủ quyền, RoleGate) */
+  lock: [r(5, 10.5, 14, 9.5, 2), p('M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5')],
   /** Đăng xuất */
   logout: [p('M10 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H10'), p('M14.5 8l4 4-4 4'), p('M18.5 12H9.5')],
 } satisfies Record<string, IconShape[]>;

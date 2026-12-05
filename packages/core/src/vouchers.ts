@@ -8,11 +8,21 @@
  * - Mã không đủ điều kiện ghi rõ lý do.
  */
 import { PROVIDERS, PROVIDER_ORDER, SERVICES, VEHICLE_ORDER, serviceKey, serviceShortLabel } from './catalog';
-import { formatDate, formatDiscount, formatMeters, formatVnd, formatVndRange } from './format';
+import {
+  approxVnd,
+  formatDate,
+  formatDiscount,
+  formatMeters,
+  formatVnd,
+  formatVndApprox,
+  formatVndApproxLabel,
+  formatVndRange,
+} from './format';
 import { distanceM, roundMeters, type LatLng } from './geo';
 import { applyDiscount, discountFor, estimateFare, midpoint, roundDiff, type FareRange } from './pricing';
 import type {
   CategoryKey,
+  CodeOrigin,
   CodeSource,
   FareTable,
   ISODate,
@@ -49,6 +59,10 @@ export interface CodeOffer {
   sourceName: string | null;
   /** Mô tả cố định cho mã Frego */
   description: string | null;
+  /** Nguồn chi tiết (quà chào mừng, đổi điểm…). Thiếu → suy từ `source` (mã Frego coi là `frego`). */
+  origin?: CodeOrigin;
+  /** Địa chỉ ngắn của quán tài trợ ("Đường Lê Thánh Tôn, gần Chợ Bến Thành"); mã không gắn quán: thiếu hoặc null */
+  address?: string | null;
 }
 
 export interface TripContext {
@@ -307,6 +321,20 @@ export interface PriceRow {
   voucherText: string;
   attached: EligibleOffer | null;
   autoNote: string | null;
+  /*
+   * Trường v3.2 (đợt 0g): `comparePrices` luôn điền. Tùy chọn ở kiểu chỉ để dữ liệu mẫu dựng tay (bảng dev/thanh-phan)
+   * vẫn hợp lệ.
+   */
+  /** Giá trung bình làm tròn nghìn của `final` (v3.2 hiện "~"), null khi chưa có giá */
+  finalApprox?: number | null;
+  /** "~7.000đ" (giá sau mã nếu có gắn mã); '' khi chưa có giá */
+  approxText?: string;
+  /** Nhãn đọc màn hình của `approxText`: "khoảng 7.000 đồng"; '' khi chưa có giá */
+  approxLabel?: string;
+  /** Giá trung bình của `base` (trước mã), null khi không gắn mã hoặc chưa có giá */
+  baseApprox?: number | null;
+  /** "~27.000đ" (giá trước mã); '' khi không gắn mã hoặc chưa có giá */
+  baseApproxText?: string;
 }
 
 export function comparePrices(
@@ -354,6 +382,11 @@ export function comparePrices(
       voucherText,
       attached,
       autoNote,
+      finalApprox: final ? approxVnd(final.low, final.high) : null,
+      approxText: final ? formatVndApprox(final.low, final.high) : '',
+      approxLabel: final ? formatVndApproxLabel(final.low, final.high) : '',
+      baseApprox: base ? approxVnd(base.low, base.high) : null,
+      baseApproxText: base ? formatVndApprox(base.low, base.high) : '',
     };
   });
 

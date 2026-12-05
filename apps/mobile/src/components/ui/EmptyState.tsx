@@ -1,14 +1,13 @@
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
-import { T } from './Text';
-import { Float } from '@/components/motion';
-import { colors } from '@/theme/tokens';
+import { svgHidden } from './a11y';
+import { StateView } from './StateView';
+import { colors, space } from '@/theme/tokens';
 
 /** Hình vé trống (Ví lần đầu v3). */
 function TicketArt() {
   return (
-    <Svg width={160} height={112} viewBox="0 0 160 112" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <Svg width={160} height={112} viewBox="0 0 160 112" {...svgHidden}>
       <Ellipse cx={80} cy={104} rx={56} ry={5} fill={colors.line} />
       <Rect x={22} y={26} width={116} height={66} rx={12} fill={colors.primarySoft} />
       <Path d="M22 46h116v10a9 9 0 0 0 0 18v6a12 12 0 0 1-12 12H34a12 12 0 0 1-12-12v-6a9 9 0 0 0 0-18Z" fill={colors.surface} stroke={colors.onPrimarySoft} strokeWidth={2} />
@@ -21,22 +20,15 @@ function TicketArt() {
   );
 }
 
-/** Trạng thái trống có hình, tiêu đề, lời gợi ý và phần hành động tùy chọn. */
+/**
+ * Trạng thái trống có hình vé, tiêu đề, lời gợi ý và phần hành động tùy chọn (Ví lần đầu v3).
+ * v3.2: vẽ qua `<StateView kind="empty" size="lg">` (`.st-empty`, tiêu đề t-sec), hình đứng yên (bỏ Float).
+ * @deprecated Dùng `<StateView kind="empty" object="…" title text actionLabel onAction />` (vật 3D theo bảng V32).
+ */
 export function EmptyState({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
   return (
-    <View style={{ gap: 16 }}>
-      <View style={{ alignItems: 'center', gap: 10, paddingTop: 8, paddingHorizontal: 12 }}>
-        <Float>
-          <TicketArt />
-        </Float>
-        <T accessibilityRole="header" weight={800} size={19} lineHeight={25} align="center" style={{ letterSpacing: -0.2 }}>
-          {title}
-        </T>
-        <T size={14} lineHeight={21} color={colors.ink2} align="center">
-          {text}
-        </T>
-      </View>
+    <StateView kind="empty" size="lg" art={<TicketArt />} title={title} text={text} style={{ paddingVertical: space[2] }}>
       {children}
-    </View>
+    </StateView>
   );
 }
