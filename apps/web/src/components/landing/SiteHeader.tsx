@@ -4,13 +4,13 @@ import { MobileMenuDetails } from "./MobileMenuDetails";
 import { Wrap } from "./ui";
 import { Anchor32, BrandLockup32, btn32Class, Chip32, E1, Ic32, T32 } from "./v32";
 
-/** Biến thể landing: trang người đặt xe (`/`) hay trang doanh nghiệp (`/cho-doanh-nghiep`). */
+/** Biến thể landing: trang người đặt xe (`/`) hay trang doanh nghiệp (`/doanhnghiep`). */
 export type LandingVariant = "nguoi-dat-xe" | "doanh-nghiep";
 
 /** Trang chủ của từng biến thể. */
 export const LANDING_HOME: Record<LandingVariant, string> = {
   "nguoi-dat-xe": "/",
-  "doanh-nghiep": "/cho-doanh-nghiep",
+  "doanh-nghiep": "/doanhnghiep",
 };
 
 /** Đường dẫn cổng doanh nghiệp (proxy tự chuyển tới đăng nhập khi chưa có phiên). */

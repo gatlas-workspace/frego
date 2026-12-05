@@ -330,7 +330,7 @@ body {
 }
 
 /* ======================================================================
- * LANDING v3.2 (`/` người đặt xe, `/cho-doanh-nghiep`, trang pháp lý) — giá trị từ
+ * LANDING v3.2 (`/` người đặt xe, `/doanhnghiep`, trang pháp lý) — giá trị từ
  * helmet của V32-Landing.dc.html và V32-LandingDoanhNghiep.dc.html. Khối dựng ở
  * src/components/landing/v32.tsx. Chỉ THÊM, không sửa token ở trên.
  * Màu trùng token sẵn có thì dùng lại: #F4F5FA app-bg, #E8EAF2 app-line, #F1F2F8 app-alt,

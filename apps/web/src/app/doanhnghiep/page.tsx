@@ -25,11 +25,11 @@ const DESCRIPTION = `Tặng mã giảm tiền xe cho khách đặt xe tới gầ
 export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,
-  alternates: { canonical: "/cho-doanh-nghiep" },
+  alternates: { canonical: "/doanhnghiep" },
   openGraph: {
     type: "website",
     locale: "vi_VN",
-    url: "/cho-doanh-nghiep",
+    url: "/doanhnghiep",
     siteName: brand.name,
     title: TITLE,
     description: DESCRIPTION,

@@ -461,3 +461,4 @@ Luồng: B (front-end). Nhánh cục bộ `dong-bo-may`, commit 1da0eeb (canvas)
 - Còn mở:
   - Chốt đường dẫn trang doanh nghiệp `/cho-doanh-nghiep`.
   - Các câu cho chủ sản phẩm ở mục 2026-12-05/06 phía trên vẫn còn nguyên.
+- Bổ sung cùng ngày: chủ sản phẩm chốt đường dẫn landing doanh nghiệp là `/doanhnghiep`. Đã đổi thư mục route và thêm chuyển hướng 308 từ `/cho-doanh-nghiep` (đường dẫn này đã chạy trên frego.vn) trong `apps/web/next.config.ts`. Cổng doanh nghiệp vẫn ở `/doanh-nghiep`.
