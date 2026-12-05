@@ -2,10 +2,10 @@ import { brand, formatVnd } from "@frego/core";
 import { Wrap } from "@/components/landing/ui";
 import { FinalCta32 } from "@/components/landing/v32";
 
-/** `#dung-ngay`: khối tím cuối trang (`.final.hero`), không có lề trên như bảng. */
+/** `#dung-ngay`: khối tím cuối trang (`.final.hero`). Bảng đặt lề inline `0 0 112px`, không đổi theo màn hình. */
 export function FinalCta() {
   return (
-    <section id="dung-ngay" aria-labelledby="h-final" className="pb-28 max-[640px]:pb-[72px]">
+    <section id="dung-ngay" aria-labelledby="h-final" className="pb-28">
       <Wrap>
         <FinalCta32
           title={<>Chuyến tới, gắn voucher trước khi&nbsp;đặt.</>}

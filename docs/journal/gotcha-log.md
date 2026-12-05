@@ -37,3 +37,9 @@ Khi promote: đổi dòng cuối thành `promoted: <file vùng>.md, yyyy-mm-dd`,
 - Nguyên nhân: dev server Metro (8081) và Next (3000) đang mở file trong `node_modules`, pnpm trên Windows không đổi tên thư mục tạm được.
 - Fix/bài học: lấy số bản từ dòng `> pnpm add ...` mà `expo install` in ra, dừng mọi dev server (preview_stop), rồi chạy `npx -y pnpm@10.28.0 --filter mobile add <gói>@<bản>`. Lần cài này pnpm cũng dọn 193 gói thừa; chạy lại typecheck và test sau khi cài.
 - promoted: chưa
+
+### Tailwind v4: `max-[420px]:` thắng `max-[374px]:` dù viết sau · 2026-12-06 · landing v3.2
+- Triệu chứng: vé đổi điểm ở landing (`nguoi-dat-xe/Rewards.tsx`) có `max-[420px]:max-w-[72px] … max-[374px]:max-w-none`; ở 320px vẫn ra `max-width: 72px`.
+- Nguyên nhân: hai biến thể `max-[…]` tuỳ ý cùng khớp ở 320px, thứ tự trong CSS do Tailwind xếp, không theo thứ tự viết trong `className`.
+- Fix/bài học: dùng khoảng không chồng nhau, vd. `min-[375px]:max-[420px]:max-w-[72px]`, thay vì viết biến thể nhỏ hơn để ghi đè. Kiểm bằng `getComputedStyle` ở đúng bề rộng.
+- promoted: chưa

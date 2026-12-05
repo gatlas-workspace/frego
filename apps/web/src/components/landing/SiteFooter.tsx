@@ -92,6 +92,7 @@ export function SiteFooter({
           <div className="flex min-w-[160px] max-w-[300px] flex-col gap-3">
             <span className="flex items-center gap-2.5">
               <BrandLockup32 />
+              <span className="sr-only">{brand.name}</span>
             </span>
             <p className={`${T32.sub} text-app-ink-2`}>
               {brand.tagline}. {brand.independenceNote}

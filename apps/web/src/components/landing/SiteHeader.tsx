@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { brand } from "@frego/core";
+import { MobileMenuDetails } from "./MobileMenuDetails";
 import { Wrap } from "./ui";
 import { Anchor32, BrandLockup32, btn32Class, Chip32, E1, Ic32, T32 } from "./v32";
 
@@ -62,11 +63,11 @@ const navLink = `${navLinkBase} font-semibold text-app-ink-2`;
 /** Mục cuối của menu điện thoại (Dùng ngay / Đăng ký): chữ tím đậm. */
 const navLinkAccent = `${navLinkBase} font-bold text-app-primary`;
 /** Link chữ tím đậm cạnh nút (Doanh nghiệp, Đăng nhập). */
-const metaLink = `${T32.meta} flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 font-bold text-app-primary hover:text-app-primary-deep`;
+const metaLink = `${T32.metaBold} flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-app-primary hover:text-app-primary-deep`;
 
 /**
  * Đầu trang v3.2 (dính trên cùng, viền đáy mảnh): logo, menu mục, link phụ, nút `.btn-2`.
- * ≤1100px ẩn menu mục và nút phụ, hiện menu điện thoại bằng `<details>` (không cần JS). Bảng ghi 860px nhưng
+ * ≤1100px ẩn menu mục và nút phụ, hiện menu điện thoại bằng `<details>` (không cần JS; có JS thì tự đóng sau khi chạm link). Bảng ghi 860px nhưng
  * đầu trang tràn ngang ở 861–1073px (DN) và 861–943px (người đặt xe), nên gập sớm hơn ở mốc 1100 của bảng.
  * `onLanding=false` (trang pháp lý): link mục thành "<trang chủ biến thể>#id".
  */
@@ -111,7 +112,7 @@ export function SiteHeader({
               <Anchor32 href={LANDING_HOME["nguoi-dat-xe"]} className={`${navLink} max-[1100px]:hidden`}>
                 Người đặt xe
               </Anchor32>
-              <Anchor32 href={BUSINESS_PORTAL_HREF} className={metaLink}>
+              <Anchor32 href={BUSINESS_PORTAL_HREF} className={`${metaLink} max-[640px]:px-2`}>
                 Đăng nhập
               </Anchor32>
               <Anchor32 href={BUSINESS_REGISTER_HREF} className={`${btn32Class("soft", "sm")} max-[1100px]:hidden`}>
@@ -130,7 +131,7 @@ export function SiteHeader({
             </>
           )}
 
-          <details className="relative hidden max-[1100px]:block">
+          <MobileMenuDetails className="relative hidden max-[1100px]:block">
             <summary
               aria-label="Mở menu"
               className="flex size-11 cursor-pointer list-none items-center justify-center rounded-[14px] text-app-ink [&::-webkit-details-marker]:hidden"
@@ -161,7 +162,7 @@ export function SiteHeader({
                 </a>
               )}
             </nav>
-          </details>
+          </MobileMenuDetails>
         </div>
       </Wrap>
     </header>

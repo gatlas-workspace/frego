@@ -67,14 +67,14 @@ export function Rewards() {
                     stubLabel="Đổi điểm"
                     bodyLayout="row"
                   >
-                    <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="flex min-w-0 flex-1 flex-col max-[374px]:basis-full">
                       <span className={`${T32.sub} text-app-ink-2`}>{s.label}</span>
                       <span className={T32.card}>{formatNumber(s.cost)} điểm</span>
                     </span>
                     {short ? (
-                      // ≤420px cho "Thiếu … điểm" xuống dòng để thân vé còn chỗ cho chữ.
+                      // ≤420px cho "Thiếu … điểm" xuống dòng để thân vé còn chỗ cho chữ; ≤374px nhãn/nút xuống dưới chữ.
                       <span
-                        className={`${T32.sub} flex-none font-semibold text-app-ink-2 max-[420px]:max-w-[72px] max-[420px]:text-right`}
+                        className={`${T32.sub} flex-none font-semibold text-app-ink-2 min-[375px]:max-[420px]:max-w-[72px] min-[375px]:max-[420px]:text-right`}
                       >
                         Thiếu {formatNumber(s.cost - POINTS)} điểm
                       </span>

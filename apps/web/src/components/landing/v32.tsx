@@ -26,6 +26,8 @@ export const T32 = {
   body: "text-[15px] leading-[22px]",
   sub: "text-[13px] leading-5",
   meta: "text-sm leading-5 font-semibold",
+  /** `.t-meta` kèm font-weight:700 của bảng (link phụ). Không ghép `meta` với font-bold: font-semibold sẽ thắng. */
+  metaBold: "text-sm leading-5 font-bold",
   label: "text-xs leading-4 font-semibold tracking-[0.01em]",
 } as const;
 
@@ -577,7 +579,7 @@ export function CtaRow32({ className = "", children }: { className?: string; chi
 
 /** Liên kết chữ tím đậm cao 44 có icon (gọi điện, gửi thư) — `.t-meta` màu tím. */
 export function ContactLinks32({ email }: { email: string }) {
-  const cls = `${T32.meta} flex min-h-11 items-center gap-2.5 font-bold text-app-primary hover:text-app-primary-deep`;
+  const cls = `${T32.metaBold} flex min-h-11 items-center gap-2.5 text-app-primary hover:text-app-primary-deep`;
   return (
     <div className="flex flex-col gap-1">
       <a href={telHref32()} className={cls}>
@@ -597,7 +599,7 @@ export function ContactLinks32({ email }: { email: string }) {
 /**
  * `.tk.e1` + `.tk-stub` (`stub-brand` tím / `stub-deal` cam) + hai khía `.tk-n` + `.tk-body`.
  * Cuống: ảnh 3D, mức giảm (Price32 `stub`, dấu U+2212), nhãn nhỏ. Khía tô màu nền phía sau vé (mặc định app-bg).
- * `bodyLayout="row"`: thân vé xếp ngang (vé đổi điểm có nút "Đổi").
+ * `bodyLayout="row"`: thân vé xếp ngang (vé đổi điểm có nút "Đổi"); ≤374px cho phép xuống dòng.
  */
 export function Ticket32({
   stub,
@@ -639,7 +641,7 @@ export function Ticket32({
       <span aria-hidden="true" className={`${notch} -bottom-px rounded-t-[9px]`} />
       <div
         className={`flex min-w-0 flex-1 py-3.5 pl-4 pr-3.5 ${
-          bodyLayout === "row" ? "flex-row items-center gap-3" : "flex-col justify-center gap-1"
+          bodyLayout === "row" ? "flex-row items-center gap-3 max-[374px]:flex-wrap max-[374px]:gap-2" : "flex-col justify-center gap-1"
         }`}
       >
         {children}
@@ -696,7 +698,7 @@ export function FaqList32({ items, openFirst = true }: { items: Faq32Item[]; ope
       {items.map((it, i) => (
         <details key={i} open={openFirst && i === 0} className={`group rounded-[20px] ${E0}`}>
           <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-[18px] pl-6 pr-5 [&::-webkit-details-marker]:hidden">
-            <span className={`${T32.card} text-base`}>{it.q}</span>
+            <span className="text-base leading-[22px] font-bold">{it.q}</span>
             <Ic32
               name="plus"
               size={20}
@@ -746,7 +748,7 @@ export function FaqSection32({
 /* ---------- Khối tím cuối trang ---------- */
 
 /**
- * `.final.hero`: tiêu đề 44/52, đoạn dẫn, nút trắng (`.btn-w .btn-lg`) + link chữ trắng tuỳ chọn, ghi chú, ảnh 3D 200px.
+ * `.final.hero`: tiêu đề 44/52 (≤640: 32/40 cho khỏi vỡ 5 dòng trên điện thoại; bảng để 44 ở mọi cỡ), đoạn dẫn, nút trắng (`.btn-w .btn-lg`) + link chữ trắng tuỳ chọn, ghi chú, ảnh 3D 200px.
  * ≤1100px xếp dọc; ≤640px lề 40/24, bo 28. Chỉ là khối bên trong: trang tự bọc `<section aria-labelledby={headingId}>` + `Wrap`.
  */
 export function FinalCta32({
@@ -771,7 +773,7 @@ export function FinalCta32({
       className={`flex items-center justify-between gap-12 rounded-[36px] px-[72px] py-16 max-[1100px]:flex-col max-[1100px]:items-start max-[1100px]:px-10 max-[1100px]:py-12 max-[640px]:rounded-[28px] max-[640px]:px-6 max-[640px]:py-10 ${HERO_SURFACE}`}
     >
       <div className="flex min-w-0 max-w-[620px] flex-1 flex-col gap-4 max-[1100px]:w-full">
-        <h2 id={headingId} className="text-[44px] font-bold leading-[52px] tracking-[-0.02em]">
+        <h2 id={headingId} className="text-[44px] font-bold leading-[52px] tracking-[-0.02em] max-[640px]:text-[32px] max-[640px]:leading-10">
           {title}
         </h2>
         <Lead32 onHero>{lead}</Lead32>
@@ -782,7 +784,7 @@ export function FinalCta32({
           {secondary && (
             <Anchor32
               href={secondary.href}
-              className={`${T32.meta} flex min-h-11 items-center px-2 font-bold text-white hover:text-app-on-hero`}
+              className={`${T32.metaBold} flex min-h-11 items-center px-2 text-white hover:text-app-on-hero`}
             >
               {secondary.label}
             </Anchor32>
