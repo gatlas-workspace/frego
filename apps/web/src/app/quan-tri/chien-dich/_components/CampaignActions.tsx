@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { Button, Callout, Input } from '@/components/web';
+import { Button, Callout, Input, RoleGate } from '@/components/web';
 import { campaignAction, type CampaignActionState } from '../actions';
 
 export type CampaignActionsProps = {
@@ -10,10 +10,12 @@ export type CampaignActionsProps = {
   canResume: boolean;
   note: string | null;
   reviewHref: string | null;
+  /** Vai trong phiên được tạm dừng / cho chạy lại (tạm chỉ Vận hành, chờ P15). false = nút khoá + "Chỉ Vận hành". */
+  canAct: boolean;
 };
 
 /** Thao tác trong khung chi tiết chiến dịch: "Tạm dừng ngay" (nhập lý do) hoặc "Cho chạy lại". */
-export function CampaignActions({ campaignId, canPause, canResume, note, reviewHref }: CampaignActionsProps) {
+export function CampaignActions({ campaignId, canPause, canResume, note, reviewHref, canAct }: CampaignActionsProps) {
   const [pausing, setPausing] = useState(false);
   const [reason, setReason] = useState('');
   const [state, action, pending] = useActionState<CampaignActionState, FormData>(async (prev, fd) => {
@@ -37,7 +39,12 @@ export function CampaignActions({ campaignId, canPause, canResume, note, reviewH
           </Button>
         </div>
       ) : null}
-      {canResume ? (
+      {!canAct && (canPause || canResume) ? (
+        <RoleGate role={null} allow={['ops']} id={`qt6-vai-${campaignId}`} lockedLabel={canResume ? 'Cho chạy lại' : 'Tạm dừng ngay'} lockedSize="sm">
+          {null}
+        </RoleGate>
+      ) : null}
+      {canAct && canResume ? (
         <form action={action}>
           <input type="hidden" name="op" value="resume" />
           <input type="hidden" name="campaignId" value={campaignId} />
@@ -46,14 +53,14 @@ export function CampaignActions({ campaignId, canPause, canResume, note, reviewH
           </Button>
         </form>
       ) : null}
-      {canPause && !pausing ? (
+      {canAct && canPause && !pausing ? (
         <div>
           <Button variant="danger" size="sm" onClick={() => setPausing(true)}>
             Tạm dừng ngay
           </Button>
         </div>
       ) : null}
-      {canPause && pausing ? (
+      {canAct && canPause && pausing ? (
         <form action={action} className="flex flex-col gap-3 rounded-ctl bg-sidebar p-3" aria-label="Tạm dừng chiến dịch">
           <input type="hidden" name="op" value="pause" />
           <input type="hidden" name="campaignId" value={campaignId} />

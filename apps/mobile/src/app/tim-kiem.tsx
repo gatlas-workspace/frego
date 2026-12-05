@@ -1,27 +1,16 @@
-// Màn 1b · Chọn điểm đến (thiết kế TimKiem-v2.dc.html)
+// Màn 1b · Chọn điểm đến (bảng V32-TimKiem)
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { stripDiacritics, type PlaceView } from '@frego/core';
-import {
-  Button,
-  Chip,
-  Icon,
-  InfoNote,
-  ListCard,
-  ListRow,
-  Pill,
-  ScreenHeader,
-  SearchField,
-  SectionTitle,
-  T,
-} from '@/components/ui';
-import { PickupRow } from '@/components/screens/flow/PickupRow';
-import { ErrorState, LoadingBlocks } from '@/components/screens/flow/ScreenState';
+import { Button, Chip, FilterChip, ListCard, ListRow, Object3D, SearchField, StateView, T } from '@/components/ui';
+import { PickupLine, pickupLines } from '@/components/screens/home/PickupLine';
+import { TopBar } from '@/components/screens/home/TopBar';
 import { useStartTrip } from '@/components/screens/flow/useStartTrip';
 import { useApi } from '@/lib/api';
-import { colors, layout, radius, shadow } from '@/theme/tokens';
+import { usePickup } from '@/lib/pickup';
+import { colors, elevation, radius } from '@/theme/tokens';
 
 /** Phần tên khớp từ đầu với chữ đã gõ (không dấu), kéo đến hết từ: "Chợ Bến" + "Thành". */
 function splitHighlight(name: string, query: string): { hl?: string; title: string } {
@@ -58,6 +47,7 @@ function openPicker(at?: { lat: number; lng: number }, label?: string) {
 
 export default function SearchScreen() {
   const { svc } = useApi();
+  const { pickup } = usePickup();
   const [query, setQuery] = useState('');
   const q = useDebounced(query.trim(), 300);
   const { go, busyId, error } = useStartTrip();
@@ -75,6 +65,7 @@ export default function SearchScreen() {
 
   const typed = q.length > 0;
   const saved = home.data?.savedPlaces ?? [];
+  const where = pickupLines(pickup, origin.data ?? '');
 
   const placeRow = (p: PlaceView, mode: 'recent' | 'result') => {
     const parts = mode === 'result' ? splitHighlight(p.name, q) : { title: p.name };
@@ -84,6 +75,7 @@ export default function SearchScreen() {
       <ListRow
         key={p.id}
         icon={street ? 'map' : mode === 'result' ? 'pin' : 'clock'}
+        leadTone={street ? 'tint' : 'neu'}
         hl={parts.hl}
         title={parts.title}
         sub={street ? [p.address, 'Chạm để ghim đúng nhà trên bản đồ'].filter(Boolean).join(' · ') : p.address}
@@ -103,25 +95,20 @@ export default function SearchScreen() {
       icon="map"
       block={false}
       onPress={() => openPicker()}
-      style={{ alignSelf: 'flex-start' }}
+      style={{ alignSelf: 'flex-start', paddingHorizontal: 4 }}
     />
   );
+  const chipPlace = results.data?.find((p) => p.voucherCount > 0);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScreenHeader align="start" backLabel="Quay lại trang chủ">
+      <TopBar backLabel="Quay lại trang chủ">
         <View
-          style={{
-            flex: 1,
-            minWidth: 0,
-            backgroundColor: colors.surface,
-            borderRadius: radius.card,
-            boxShadow: shadow.card,
-            padding: 12,
-            gap: 10,
-          }}
+          role="region"
+          aria-label="Tìm chuyến đi"
+          style={[elevation.e1, { flex: 1, minWidth: 0, borderRadius: radius.panel, paddingTop: 6, paddingHorizontal: 8, paddingBottom: 8, gap: 4 }]}
         >
-          <PickupRow value={origin.data ?? 'Vị trí hiện tại'} style={{ paddingVertical: 2, paddingHorizontal: 4 }} />
+          <PickupLine mode="row" label={where.label} value={where.value || 'Đang lấy điểm đón…'} />
           <SearchField
             accessibilityLabel="Điểm đến"
             placeholder="Bạn muốn đi đâu?"
@@ -132,22 +119,20 @@ export default function SearchScreen() {
             autoFocus
             autoCorrect={false}
             returnKeyType="search"
-            style={{ paddingLeft: 14 }}
+            style={{ height: 56, borderRadius: radius.small, backgroundColor: colors.bg }}
           />
         </View>
-      </ScreenHeader>
+      </TopBar>
 
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingTop: 4, paddingHorizontal: layout.gutter, paddingBottom: 24, gap: 18 }}
+        contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 16, paddingBottom: 28, gap: 16 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-          <View style={{ marginTop: 1 }}>
-            <Icon name="ticket" size={18} color={colors.primary} strokeWidth={1.9} />
-          </View>
-          <T size={13} lineHeight={19} color={colors.ink2} style={{ flex: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 }}>
+          <Object3D name="coupon" size="row" tile="deal" />
+          <T variant="sub" style={{ flex: 1 }}>
             Chọn điểm đến để Frego gắn voucher hợp nhất cho từng hãng, rồi mới so giá.
           </T>
         </View>
@@ -155,7 +140,7 @@ export default function SearchScreen() {
         {saved.length > 0 ? (
           <View accessibilityRole="toolbar" accessibilityLabel="Địa điểm đã lưu" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {saved.map((s) => (
-              <Pill
+              <FilterChip
                 key={s.id}
                 label={s.label}
                 icon={s.icon}
@@ -167,49 +152,48 @@ export default function SearchScreen() {
           </View>
         ) : null}
 
-        {error ? <InfoNote tone="neutral" icon="info" text={error} live /> : null}
+        {error ? <StateView kind="error" message={error} /> : null}
 
         {typed ? (
-          <View style={{ gap: 10 }}>
-            <SectionTitle text={`Kết quả cho “${q}”`} />
+          <View style={{ gap: 12 }}>
+            <T variant="sec" accessibilityRole="header" style={{ paddingHorizontal: 4 }}>
+              {`Kết quả cho “${q}”`}
+            </T>
             {results.isError ? (
-              <ErrorState message="Chưa tìm được. Kiểm tra mạng rồi thử lại." onRetry={() => results.refetch()} />
+              <StateView kind="error" message="Chưa tìm được. Kiểm tra mạng rồi thử lại." onRetry={() => results.refetch()} retrying={results.isFetching} />
             ) : !results.data ? (
-              <LoadingBlocks heights={[136]} />
+              <StateView kind="loading" rows={2} label="Đang tìm địa điểm" />
             ) : results.data.length === 0 ? (
-              <View accessibilityLiveRegion="polite">
-                <InfoNote tone="neutral" icon="search" text="Chưa thấy địa điểm nào khớp. Thử gõ tên đường hoặc tên toà nhà." />
-              </View>
+              <StateView kind="empty" size="sm" card live object="compass" title="Chưa thấy địa điểm nào khớp" text="Thử gõ tên đường hoặc tên toà nhà." />
             ) : (
               <ListCard accessibilityLabel="Kết quả tìm kiếm">{results.data.map((p) => placeRow(p, 'result'))}</ListCard>
             )}
             {mapButton}
             {provider && q.length >= 2 ? (
-              <T size={12} lineHeight={16} color={colors.muted}>
+              <T variant="label" color={colors.muted} style={{ paddingHorizontal: 4 }}>
                 {provider === 'goong' ? 'Gợi ý địa chỉ: Goong' : 'Gợi ý địa chỉ: Photon · © OpenStreetMap'}
               </T>
             ) : null}
-            {results.data && results.data.some((p) => p.voucherCount > 0) ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Chip text={results.data.find((p) => p.voucherCount > 0)!.voucherChip} size="sm" />
-                <T size={13} lineHeight={19} color={colors.muted} style={{ flex: 1 }}>
+            {chipPlace ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 }}>
+                <Chip text={chipPlace.voucherChip} size="sm" />
+                <T variant="sub" style={{ flex: 1 }}>
                   Số voucher tài trợ dùng được nếu bạn đi đến đó.
                 </T>
               </View>
             ) : null}
           </View>
         ) : (
-          <View style={{ gap: 10 }}>
+          <View style={{ gap: 12 }}>
             {recent.isError ? (
-              <ErrorState onRetry={() => recent.refetch()} />
+              <StateView kind="error" message="Chưa tải được tìm gần đây. Kiểm tra mạng rồi thử lại." onRetry={() => recent.refetch()} retrying={recent.isFetching} />
             ) : recent.isPending ? (
-              <>
-                <SectionTitle text="Tìm gần đây" />
-                <LoadingBlocks heights={[204]} />
-              </>
+              <StateView kind="loading" rows={2} label="Đang tải tìm gần đây" />
             ) : recent.data.length > 0 ? (
               <>
-                <SectionTitle text="Tìm gần đây" />
+                <T variant="sec" accessibilityRole="header" style={{ paddingHorizontal: 4 }}>
+                  Tìm gần đây
+                </T>
                 <ListCard accessibilityLabel="Tìm gần đây">{recent.data.map((p) => placeRow(p, 'recent'))}</ListCard>
               </>
             ) : null}
@@ -220,4 +204,3 @@ export default function SearchScreen() {
     </View>
   );
 }
-

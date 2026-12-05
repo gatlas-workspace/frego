@@ -90,6 +90,18 @@ export { PinMap, type PinMapProps, type PinMapLatLng } from './PinMap';
 export { PendingAction, PENDING_ACTION_NOTE, type PendingActionProps } from './PendingAction';
 export { StandalonePage, StepList, FregoLogo } from './Frame';
 export { NavSearch, type NavSearchItem } from './NavSearch';
+export {
+  AppButton,
+  appButtonClass,
+  AppCard,
+  NumberedSteps,
+  Object3DImg,
+  hasObject3DImg,
+  type AppButtonProps,
+  type AppButtonVariant,
+  type AppCardProps,
+  type Object3DName,
+} from './AppPublic';
 
 // Biểu tượng
 export { FregoMark, BizMark, ProviderMark, Avatar, type BizMarkSize, type ProviderMarkSize } from './Marks';

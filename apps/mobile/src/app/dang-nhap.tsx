@@ -1,37 +1,56 @@
-// 0b · Đăng nhập bằng số điện thoại (DangNhap-v2): gửi mã xác nhận rồi sang màn nhập mã.
-import { router } from 'expo-router';
+// V32-DangNhap · Nhập số điện thoại: gửi mã xác nhận rồi sang V32-XacNhan.
+// Tham số `returnTo` (đường dẫn trong app, VD So giá mở từ hộp V32-YeuCauDangNhap) được chuyển tiếp sang màn Xác nhận.
+import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ScrollView, View, type TextInputInstance } from 'react-native';
 import { brand } from '@frego/core';
-import { Button, Field, ScreenHeader, T } from '@/components/ui';
+import { BottomBar, Button, Field, Object3D, ScreenHeader, T } from '@/components/ui';
+import { Shake } from '@/components/motion';
+import { POLICY_URL, TERMS_URL, openUrl } from '@/components/screens/account/links';
 import { otpSession } from '@/components/screens/account/otp-session';
-import { PageHeading } from '@/components/screens/account/PageHeading';
-import { InlineError } from '@/components/screens/account/ScreenState';
+import { safeReturnTo } from '@/components/screens/account/styles';
 import { useApi } from '@/lib/api';
-import { colors } from '@/theme/tokens';
+import { colors, layout, space } from '@/theme/tokens';
+
+const BAD_PHONE = 'Số điện thoại chưa đúng. Ví dụ: 909 123 456';
+
+/** Số di động Việt Nam: 9 số sau mã vùng (bỏ số 0 đầu), bắt đầu bằng 3, 5, 7, 8, 9. */
+const isMobile = (phone: string) => /^[35789]\d{8}$/.test(phone.replace(/\D/g, '').replace(/^0/, ''));
 
 export default function DangNhapScreen() {
   const { sendOtp } = useApi();
+  const params = useLocalSearchParams<{ returnTo?: string }>();
+  const returnTo = safeReturnTo(params.returnTo);
   const [phone, setPhone] = useState(otpSession.phone ?? '');
   const [error, setError] = useState<string | null>(null);
+  const [shakes, setShakes] = useState(0);
   const [sending, setSending] = useState(false);
   const fieldRef = useRef<TextInputInstance>(null);
 
+  const fail = (msg: string) => {
+    setError(msg);
+    setShakes((n) => n + 1);
+    fieldRef.current?.focus();
+  };
+
   const submit = async () => {
     if (sending) return;
+    if (!isMobile(phone)) {
+      fail(BAD_PHONE);
+      return;
+    }
     setSending(true);
     setError(null);
     try {
       const res = await sendOtp(phone);
       if (!res.ok) {
-        setError(res.error);
-        fieldRef.current?.focus();
+        fail(res.error);
         return;
       }
       otpSession.phone = phone;
-      router.push('/xac-nhan');
+      router.push(returnTo ? { pathname: '/xac-nhan', params: { returnTo } } : '/xac-nhan');
     } catch {
-      setError('Chưa gửi được mã. Thử lại sau ít phút.');
+      fail('Chưa gửi được mã. Thử lại sau ít phút.');
     } finally {
       setSending(false);
     }
@@ -39,19 +58,24 @@ export default function DangNhapScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
-      <ScreenHeader
-        backLabel="Quay lại màn chào mừng"
-        onBack={() => (router.canGoBack() ? router.back() : router.replace('/chao-mung'))}
-      />
+      <ScreenHeader variant="clear" style={{ paddingHorizontal: 20 }} backLabel="Quay lại" onBack={() => (router.canGoBack() ? router.back() : router.replace('/chao-mung'))} />
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 24, paddingBottom: 24, gap: 24 }}
+        contentContainerStyle={{ paddingTop: space[5], paddingHorizontal: layout.gutter, paddingBottom: space[6], gap: space[6] }}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
       >
-        <PageHeading title="Nhập số điện thoại">Để giữ mã voucher riêng của bạn và cộng điểm mỗi lần báo giá.</PageHeading>
-        <View style={{ gap: 8 }}>
+        <View style={{ gap: space[3] }}>
+          <Object3D name="lock" size="card" tile="brand" />
+          <T variant="display" accessibilityRole="header" style={{ marginTop: 4 }}>
+            Nhập số điện thoại
+          </T>
+          <T variant="body" color={colors.ink2}>
+            Để giữ mã voucher riêng của bạn và cộng điểm mỗi lần báo giá.
+          </T>
+        </View>
+        <Shake trigger={shakes}>
           <Field
             ref={fieldRef}
             label="Số điện thoại"
@@ -68,19 +92,42 @@ export default function DangNhapScreen() {
             textContentType="telephoneNumber"
             returnKeyType="send"
             maxLength={14}
+            tabular
+            error={error ?? undefined}
             onSubmitEditing={submit}
           />
-          {error ? <InlineError text={error} /> : null}
-        </View>
-        <Button
-          label={sending ? 'Đang gửi mã…' : 'Gửi mã xác nhận'}
-          onPress={submit}
-          disabled={sending}
-        />
-        <T size={13} lineHeight={19} color={colors.muted}>
-          Khi tiếp tục, bạn đồng ý với Điều khoản sử dụng và Chính sách dữ liệu của {brand.name}.
-        </T>
+        </Shake>
       </ScrollView>
+      <BottomBar flat gap={12}>
+        <T variant="sub" align="center">
+          Khi tiếp tục, bạn đồng ý với{' '}
+          <T
+            variant="sub"
+            weight={700}
+            color={colors.primary}
+            accessibilityRole="link"
+            accessibilityLabel="Điều khoản sử dụng (mở trang mới)"
+            onPress={() => openUrl(TERMS_URL)}
+            style={{ textDecorationLine: 'underline' }}
+          >
+            Điều khoản sử dụng
+          </T>{' '}
+          và{' '}
+          <T
+            variant="sub"
+            weight={700}
+            color={colors.primary}
+            accessibilityRole="link"
+            accessibilityLabel="Chính sách dữ liệu (mở trang mới)"
+            onPress={() => openUrl(POLICY_URL)}
+            style={{ textDecorationLine: 'underline' }}
+          >
+            Chính sách dữ liệu
+          </T>{' '}
+          của {brand.name}.
+        </T>
+        <Button label="Gửi mã xác nhận" onPress={submit} loading={sending} />
+      </BottomBar>
     </View>
   );
 }

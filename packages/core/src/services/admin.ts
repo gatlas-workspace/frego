@@ -8,7 +8,8 @@
  * Duyệt / từ chối / tạm dừng chiến dịch: cập nhật thẳng bảng campaigns (quản trị được phép) + ghi campaign_events.
  */
 import { brand } from '../brand';
-import { PROVIDERS, serviceShortLabel } from '../catalog';
+import { CATEGORY_LABEL, PROVIDERS, serviceShortLabel } from '../catalog';
+import { WELCOME_LOW_LEFT } from './admin-ops';
 import { BIZ_EV_ADDRESS_REREVIEW } from './business';
 import type { StatRow } from '../db/schema';
 import type { Db } from '../db/types';
@@ -99,7 +100,7 @@ export interface OverviewMix {
 }
 export interface OverviewTodo {
   key: string;
-  icon: 'shield' | 'tag' | 'wallet' | 'receipt';
+  icon: 'shield' | 'tag' | 'wallet' | 'receipt' | 'gift';
   tone: 'warn' | 'bad' | 'good' | 'info';
   title: string;
   sub: string;
@@ -152,6 +153,8 @@ export interface ReviewQueueItem {
   meta: string;
   timeText: string;
   chip: AdminChip;
+  /** Chiến dịch quay lại chờ duyệt vì quán đổi địa chỉ (WebQtDuyet "Đổi địa chỉ"). */
+  moved?: boolean;
 }
 export interface ReviewPreview {
   category: CategoryKey;
@@ -177,6 +180,22 @@ export interface ReviewDetail {
   checks: AdminCheck[];
   /** Câu hỏi lại trước khi bấm Duyệt (hồ sơ thiếu giấy phép / ảnh mặt tiền). null = duyệt luôn. */
   approveConfirm?: string | null;
+  /**
+   * Chỉ chiến dịch quay lại chờ duyệt vì quán đổi địa chỉ (WebQtDuyet "Vị trí cũ / Vị trí mới").
+   * Hệ thống chưa lưu địa chỉ cũ (G15) nên chỉ có vị trí mới.
+   */
+  move?: {
+    /** "Chiến dịch quay lại chờ duyệt ngày 21/11 vì quán đổi địa chỉ" */
+    reasonText: string;
+    campaignName: string;
+    newAddress: string;
+    lat: number;
+    lng: number;
+    /** "Grab xe máy · −10.000đ" */
+    offerText: string;
+    /** "500 m, tính lại từ ghim mới" */
+    radiusText: string;
+  } | null;
   /** Chỉ banner quảng cáo: nội dung người dùng app sẽ thấy ở popup sau màn So giá (ảnh: URL xem được, có hạn nếu là ảnh riêng). */
   banner?: {
     imageUrl: string;
@@ -213,6 +232,17 @@ export interface PublicCodeRow {
   badText: string;
   badHigh: boolean;
   chip: AdminChip;
+  /** Trạng thái gốc, để màn chọn thao tác (Kiểm tra / Mở lại). */
+  status: PublicCodeStatus;
+  /** Khung "Kiểm tra mã" (WebQtKhoMa): hãng, điều kiện đầy đủ, hạn dùng, nguồn. */
+  providerName: string;
+  /** "Chưa nhập" khi chưa có điều kiện. */
+  conditionFull: string;
+  /** dd/mm/yyyy hoặc "Không ghi hạn". */
+  expiresText: string;
+  sourceName: string;
+  /** "" nếu nguồn không phải http(s). */
+  sourceUrl: string;
 }
 export interface PublicCodesView {
   tab: CodeTab;
@@ -321,6 +351,8 @@ export interface BizDetail {
   chip: AdminChip;
   status: Business['status'];
   facts: AdminFact[];
+  /** "Loại trên bản đồ" (WebQtDoanhNghiep), vd. "Cà phê". */
+  categoryText: string;
   campaigns: { id: string; name: string; providerId: ProviderId; chip: AdminChip }[];
   /** Ghi chú khi đang tạm khóa: "Tạm khóa 20/11, lý do …" */
   lockNote: string | null;
@@ -865,7 +897,7 @@ export function createAdminService(db: Db) {
       const n = now();
       const period = periodOf(n);
       const prev = prevPeriod(period);
-      const [st, campaigns, businesses, codes, fares, events, logs] = await Promise.all([
+      const [st, campaigns, businesses, codes, fares, events, logs, fregoCodes] = await Promise.all([
         statsOf('platform'),
         db.list('campaigns'),
         db.list('businesses'),
@@ -873,6 +905,7 @@ export function createAdminService(db: Db) {
         db.list('fare_tables', { where: { region: 'hcm' } }),
         db.list('campaign_events'),
         db.list('audit_logs'),
+        db.list('frego_codes', { where: { kind: 'welcome' } }),
       ]);
       const kpi = st.get('kpi', period);
       const kpiPrev = st.get('kpi', prev);
@@ -966,6 +999,21 @@ export function createAdminService(db: Db) {
             }
           : { key: 'review', icon: 'shield', tone: 'good', title: 'Không có mục chờ duyệt', sub: 'Đã xử lý hết hồ sơ và chiến dịch', href: '/quan-tri/duyet' },
       );
+      /* Mã công khai do quản trị thêm, đang chờ kiểm tra (WebQtTongQuan "1 mã công khai chờ kiểm tra"). */
+      const checking = codes.filter((x) => x.status === 'checking').sort((a, b) => t(b.createdAt) - t(a.createdAt));
+      if (checking.length) {
+        const first = checking[0];
+        todo.push({
+          key: 'codes-checking',
+          icon: 'tag',
+          tone: 'warn',
+          title: `${formatNumber(checking.length)} mã công khai chờ kiểm tra`,
+          sub: [first.sourceName ? `${first.code}, nguồn ${first.sourceName}` : first.code, checking.length > 1 ? `và ${formatNumber(checking.length - 1)} mã khác` : null]
+            .filter(Boolean)
+            .join(' '),
+          href: '/quan-tri/kho-ma?tab=cho-kiem-tra',
+        });
+      }
       for (const c of codes.filter((x) => x.status === 'hidden' && x.badReports24h >= brand.autoHideReportThreshold)) {
         todo.push({
           key: `code-${c.id}`,
@@ -974,6 +1022,19 @@ export function createAdminService(db: Db) {
           title: `Mã ${c.code} đã tự ẩn`,
           sub: `${formatNumber(c.badReports24h)} lượt báo lỗi trong 24 giờ`,
           href: '/quan-tri/kho-ma?tab=tu-an',
+        });
+      }
+      /* Quà chào mừng sắp hết suất (WebQtTongQuan "Quà chào mừng còn 8/50 suất"): cùng ngưỡng "Sắp hết" với QT 8. */
+      for (const w of fregoCodes.filter((x) => x.active && x.quota !== null && x.quota > 0)) {
+        const left = Math.max(0, w.quota! - w.issuedCount);
+        if (left >= WELCOME_LOW_LEFT) continue;
+        todo.push({
+          key: `welcome-${w.id}`,
+          icon: 'gift',
+          tone: left === 0 ? 'bad' : 'warn',
+          title: left === 0 ? 'Quà chào mừng đã hết suất' : `Quà chào mừng còn ${formatNumber(left)}/${formatNumber(w.quota!)} suất`,
+          sub: `${w.code} đã phát ${formatNumber(Math.min(w.issuedCount, w.quota!))}/${formatNumber(w.quota!)} suất`,
+          href: '/quan-tri/diem',
         });
       }
       const month = bizMonthStats(businesses, campaigns);
@@ -1182,6 +1243,7 @@ export function createAdminService(db: Db) {
                 meta: `${offerServiceLabel(c.providerId, c.vehicleClass)} · ${formatDiscount(c.amount)}`,
                 timeText: formatRelative(c.submittedAt ?? c.createdAt, n),
                 chip: queueChip(d),
+                moved: !!addressRereview(c, evs.get(c.id)),
               };
             })
           : bizItems.map(({ b, d }) => ({
@@ -1237,6 +1299,17 @@ export function createAdminService(db: Db) {
           ],
           files: [],
           checks: await campaignChecks(c, b, evs.get(c.id)),
+          move: moved
+            ? {
+                reasonText: `Chiến dịch quay lại chờ duyệt ngày ${formatDayMonth(moved.at)} vì quán đổi địa chỉ`,
+                campaignName: c.name,
+                newAddress: fullAddress(b.address) || 'Chưa khai',
+                lat: b.lat,
+                lng: b.lng,
+                offerText: `${offerServiceLabel(c.providerId, c.vehicleClass)} · ${formatDiscount(c.amount)}`,
+                radiusText: `${formatMeters(c.radiusM)}, tính lại từ ghim mới`,
+              }
+            : null,
         };
       } else if (pick) {
         const { b, d } = bizItems.find((x) => x.b.id === pick.id)!;
@@ -1418,6 +1491,12 @@ export function createAdminService(db: Db) {
             badText: formatNumber(c.badReports24h),
             badHigh: high,
             chip,
+            status: c.status,
+            providerName: PROVIDERS[c.providerId]?.name ?? c.providerId,
+            conditionFull: c.conditions.length ? c.conditions.join(' ') : 'Chưa nhập',
+            expiresText: c.expiresAt ? formatDate(c.expiresAt) : 'Không ghi hạn',
+            sourceName: c.sourceName,
+            sourceUrl: /^https?:\/\//i.test(c.sourceUrl) ? c.sourceUrl : '',
           };
         });
       return {
@@ -1759,6 +1838,7 @@ export function createAdminService(db: Db) {
           sub: [`Tham gia ${monthYear(pick.joinedAt)}`, legal].filter(Boolean).join(' · '),
           chip: businessChip(pick.status),
           status: pick.status,
+          categoryText: CATEGORY_LABEL[pick.category] ?? pick.category,
           facts: [
             { label: 'Địa chỉ', value: fullAddress(pick.address) || 'Chưa khai' },
             { label: 'Liên hệ', value: [pick.contactEmail, pick.contactPhone].filter(Boolean).join(' · ') || 'Chưa khai' },

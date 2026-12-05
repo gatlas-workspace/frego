@@ -1,8 +1,8 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { estimateFare, formatKm, formatNumber, formatVndRange, parseVnd, type FareTable, type FareTestTrip } from '@frego/core';
-import { Button, Callout, FieldGrid, Input, Tile, ToggleRow } from '@/components/web';
+import { estimateFare, formatKm, formatNumber, formatVndRange, parseVnd, type AdminRole, type FareTable, type FareTestTrip } from '@frego/core';
+import { Button, Callout, FieldGrid, Input, RoleGate, Tile, ToggleRow } from '@/components/web';
 import { saveFareTableAction } from '../actions';
 
 export type FareEditorProps = {
@@ -14,6 +14,8 @@ export type FareEditorProps = {
   canEnable: boolean;
   enableHelp: string;
   historyHref: string;
+  /** Vai trong phiên; chỉ Vận hành được lưu bảng giá (RoleGate, fail-closed; ma trận quyền chờ P15). */
+  role: AdminRole | null;
 };
 
 const decimalText = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
@@ -26,7 +28,7 @@ const parseFactor = (s: string) => {
  * Form sửa bảng giá + ước tính thử TRỰC TIẾP: dùng đúng estimateFare của app với số đang gõ,
  * nên quản trị viên thấy đúng khoảng giá app sẽ hiện (trước khi trừ mã) cho chuyến mẫu.
  */
-export function FareEditor({ table, label, test, currentText, canEnable, enableHelp, historyHref }: FareEditorProps) {
+export function FareEditor({ table, label, test, currentText, canEnable, enableHelp, historyHref, role }: FareEditorProps) {
   const [state, action, pending] = useActionState(saveFareTableAction, null);
   const [openFare, setOpenFare] = useState(formatNumber(table.openFare));
   const [perKm, setPerKm] = useState(formatNumber(table.perKm));
@@ -132,9 +134,11 @@ export function FareEditor({ table, label, test, currentText, canEnable, enableH
           <Button variant="secondary" size="sm" href={historyHref}>
             Xem lịch sử
           </Button>
-          <Button type="submit" size="sm" disabled={pending || !valid}>
-            {pending ? 'Đang lưu…' : 'Lưu bảng giá'}
-          </Button>
+          <RoleGate role={role} allow={['ops']} id={`bg-vai-${table.id}`} showNote="locked" notePlacement="below" lockedLabel="Lưu bảng giá" lockedSize="sm">
+            <Button type="submit" size="sm" disabled={pending || !valid}>
+              {pending ? 'Đang lưu…' : 'Lưu bảng giá'}
+            </Button>
+          </RoleGate>
         </div>
       )}
     </form>

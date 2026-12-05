@@ -1,7 +1,7 @@
 import { Pressable, View } from 'react-native';
 import type { IconName } from '@frego/core';
 import { Icon, T } from '@/components/ui';
-import { colors, HIT, shadow } from '@/theme/tokens';
+import { colors, elevation, HIT, radius, shadow } from '@/theme/tokens';
 
 function SquareButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
@@ -16,10 +16,10 @@ function SquareButton({ icon, label, onPress }: { icon: IconName; label: string;
   );
 }
 
-/** Nút +/− (góc trên phải, như thongtincty). */
+/** Nút +/− (góc trên phải): khối `.e1` rộng 44 bo 16 (V32-ChonTrenBanDo, V32-ChonDiemDonBanDo). */
 export function ZoomButtons({ onZoomIn, onZoomOut }: { onZoomIn: () => void; onZoomOut: () => void }) {
   return (
-    <View style={{ backgroundColor: colors.surface, borderRadius: 12, boxShadow: shadow.mapLabel, overflow: 'hidden' }}>
+    <View style={[elevation.e1, { width: HIT, borderRadius: radius.row, overflow: 'hidden' }]}>
       <SquareButton icon="plus" label="Phóng to bản đồ" onPress={onZoomIn} />
       <View style={{ height: 1, backgroundColor: colors.line }} />
       <SquareButton icon="minus" label="Thu nhỏ bản đồ" onPress={onZoomOut} />
@@ -42,7 +42,7 @@ export function SponsorCounter({ count, onRecenter }: { count: number; onRecente
     >
       <View accessible accessibilityLabel={`${count} quán tài trợ có voucher dùng được cho chuyến này`} style={{ paddingVertical: 8, gap: 2 }}>
         <T weight={700} size={11} lineHeight={13} color={colors.muted} style={{ letterSpacing: 0.6 }}>
-          QUÁN TÀI TRỢ
+          Quán tài trợ
         </T>
         <T weight={800} size={20} lineHeight={24}>
           {count}

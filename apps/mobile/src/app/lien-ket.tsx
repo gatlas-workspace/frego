@@ -1,19 +1,36 @@
-// 11 · Liên kết ví, thẻ, ứng dụng (LienKet-v2). Thẻ chỉ chọn ngân hàng + loại thẻ, không nhập số thẻ.
+// V32-LienKet · Liên kết ví, thẻ, ứng dụng. Thẻ chỉ chọn ngân hàng + loại thẻ, không nhập số thẻ.
 // Ngân hàng, ví: Frego chỉ ghi nhận người dùng có dùng để gợi ý mã hợp.
 // Grab / Be / Green SM: "Đã cài app" — chỉ ghi nhận để ưu tiên mã; Frego không kết nối tài khoản hãng.
-// Gmail: tự lấy giá từ biên nhận email (lib/gmail.ts). Chưa bật ở máy chủ → "Sắp có"; DEMO → liên kết giả lập, ghi rõ.
+// Gmail (tự lấy giá từ biên nhận, lib/gmail.ts): bảng V32-LienKet KHÔNG có mục này → `GmailSection` giữ nguyên code nhưng
+// không hiện trên màn (đọc biên nhận Gmail là phần "để sau" theo CLAUDE.md).
 import { useQuery } from '@tanstack/react-query';
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { brand, type GmailSyncResult, type LinkRowView, type ProviderId } from '@frego/core';
-import { Button, Chip, InfoNote, ListCard, ListRow, Pill, ScreenHeader, SectionTitle, T } from '@/components/ui';
-import { ErrorView, InlineError, LoadingView } from '@/components/screens/account/ScreenState';
+import {
+  Button,
+  Chip,
+  FilterChip,
+  Icon,
+  InfoNote,
+  ListCard,
+  ListRow,
+  Object3D,
+  ScreenHeader,
+  SectionTitle,
+  Selectable,
+  Sheet,
+  StateView,
+  T,
+} from '@/components/ui';
+import { InlineError } from '@/components/screens/account/ScreenState';
 import { SheetModal } from '@/components/screens/account/SheetModal';
+import { panel } from '@/components/screens/account/styles';
 import { refreshAll, useApi } from '@/lib/api';
 import { useGmail } from '@/lib/gmail';
-import { colors } from '@/theme/tokens';
+import { colors, iconSize, radius, space } from '@/theme/tokens';
 
 // Bản web: cửa sổ đăng nhập Google quay về trang này → báo kết quả cho cửa sổ app rồi tự đóng (bản cài: không làm gì).
 WebBrowser.maybeCompleteAuthSession();
@@ -59,75 +76,91 @@ export default function LienKetScreen() {
       r.isRideApp ? `Chưa bỏ được ${r.name}. Thử lại sau ít phút.` : `Chưa gỡ được liên kết ${r.name}. Thử lại sau ít phút.`,
     );
 
-  const section = (id: string, title: string, rows: LinkRowView[]) => (
-    <View style={{ gap: 10 }}>
-      <SectionTitle text={title} size="sm" nativeID={id} />
-      <ListCard divider="lead" accessibilityLabel={title}>
-        {rows.map((r) => (
-          <ListRow
-            key={r.partnerId}
-            lead={r.isRideApp ? 'logo' : 'mono'}
-            logo={r.isRideApp ? (r.partnerId as ProviderId) : undefined}
-            mono={r.mono}
-            title={r.name}
-            sub={r.desc}
-            subWrap
-            trail={r.linked ? 'done' : 'action'}
-            actionLabel={r.isRideApp ? 'Có cài' : undefined}
-            doneLabel={r.isRideApp ? 'Đã cài app' : undefined}
-            onAction={() => link(r)}
-            onPress={r.linked ? () => setUnlinkRow(r) : undefined}
-            accessibilityHint={r.linked ? (r.isRideApp ? 'Bấm để bỏ đánh dấu đã cài app' : 'Bấm để gỡ liên kết') : undefined}
-            disabled={busyId === r.partnerId}
-          />
-        ))}
-      </ListCard>
-    </View>
+  const rows = (title: string, list: LinkRowView[]) => (
+    <ListCard divider="lead" accessibilityLabel={title} tone="e0">
+      {list.map((r) => (
+        <ListRow
+          key={r.partnerId}
+          lead={r.isRideApp ? 'logo' : 'mono'}
+          logo={r.isRideApp ? (r.partnerId as ProviderId) : undefined}
+          mono={r.mono}
+          title={r.name}
+          sub={r.desc}
+          subWrap
+          trail={r.linked ? 'done' : 'action'}
+          actionLabel={r.isRideApp ? 'Có cài' : 'Liên kết'}
+          doneLabel={r.isRideApp ? 'Đã cài app' : 'Đã liên kết'}
+          onAction={() => link(r)}
+          onDone={() => setUnlinkRow(r)}
+          accessibilityHint={r.linked ? (r.isRideApp ? 'Bấm để bỏ đánh dấu' : 'Bấm để gỡ liên kết') : undefined}
+          disabled={busyId === r.partnerId}
+        />
+      ))}
+    </ListCard>
   );
+  const heading = (id: string, text: string) => <SectionTitle text={text} size="sm" nativeID={id} />;
 
   const d = links.data;
   const ride = !!unlinkRow?.isRideApp;
+  const closeAsk = () => setUnlinkRow(null);
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScreenHeader title="Liên kết ví, thẻ, ứng dụng" backLabel="Quay lại Tài khoản" />
+      <ScreenHeader
+        variant="clear"
+        title="Liên kết ví, thẻ, ứng dụng"
+        backLabel="Quay lại Tài khoản"
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/tai-khoan'))}
+      />
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 20, paddingBottom: 28, gap: 18 }}
+        contentContainerStyle={{ paddingTop: 4, paddingHorizontal: space[4], paddingBottom: 28, gap: 18 }}
         showsVerticalScrollIndicator={false}
       >
         {d ? (
           <>
-            <InfoNote
-              icon="link"
-              title={d.count > 0 ? `Đang liên kết ${d.count} mục` : 'Chưa liên kết mục nào'}
-              text={`${brand.name} dùng các liên kết này để biết mã nào hợp với bạn và tự gắn mã khi so giá.`}
-              live
-            />
-            {error ? <InlineError text={error} /> : null}
+            <View
+              accessible
+              accessibilityRole="summary"
+              accessibilityLiveRegion="polite"
+              style={[panel, { padding: space[4], flexDirection: 'row', alignItems: 'center', gap: 14 }]}
+            >
+              <Object3D name="wallet" size="card" tile="brand" />
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <T variant="card">{d.count > 0 ? `Đang liên kết ${d.count} mục` : 'Chưa liên kết mục nào'}</T>
+                <T variant="sub">{brand.name} dùng các liên kết này để biết mã nào hợp với bạn và tự gắn mã khi so giá.</T>
+              </View>
+            </View>
+            {error ? <StateView kind="error" message={error} /> : null}
             <View style={{ gap: 10 }}>
-              {section('lk-the', 'Thẻ ngân hàng', d.cards)}
-              <Button label="Thêm thẻ ngân hàng khác" variant="dashed" size="md" icon="plus" onPress={() => setBankSheet(true)} />
-              <T size={13} lineHeight={19} color={colors.muted}>
+              {heading('lk-the', 'Thẻ ngân hàng')}
+              {rows('Thẻ ngân hàng', d.cards)}
+              <Button label="Thêm thẻ ngân hàng khác" variant="surfaceBrand" size="md" icon="plus" onPress={() => setBankSheet(true)} />
+              <T variant="sub" style={{ paddingHorizontal: 4 }}>
                 Chỉ cần chọn ngân hàng và loại thẻ, không nhập số thẻ.
               </T>
             </View>
-            {section('lk-vi', 'Ví điện tử', d.wallets)}
             <View style={{ gap: 10 }}>
-              {section('lk-app', 'App đặt xe bạn đã cài', d.apps)}
-              <T size={13} lineHeight={19} color={colors.muted}>
+              {heading('lk-vi', 'Ví điện tử')}
+              {rows('Ví điện tử', d.wallets)}
+            </View>
+            <View style={{ gap: 10 }}>
+              {heading('lk-app', 'App đặt xe bạn đã cài')}
+              {rows('App đặt xe bạn đã cài', d.apps)}
+              <T variant="sub" style={{ paddingHorizontal: 4 }}>
                 {brand.name} chỉ ghi nhận bạn có cài app để ưu tiên mã của hãng đó. {brand.name} không kết nối tài khoản Grab, Be,
-                Green SM nên không biết khi nào mã được dùng: giá thật lấy từ biên nhận Gmail hoặc do bạn báo.
+                Green SM nên không biết khi nào mã được dùng: giá thật do bạn báo sau chuyến.
               </T>
             </View>
-            <GmailSection />
-            <T size={13} lineHeight={19} color={colors.muted}>
-              {brand.name} chỉ lưu tên ngân hàng, loại thẻ và tên ví, không lưu số thẻ hay mật khẩu. Bạn gỡ liên kết được bất cứ lúc nào.
-            </T>
+            {/* <GmailSection /> — bảng V32-LienKet không có mục Gmail (đọc biên nhận Gmail để sau). Giữ code, không hiện. */}
+            <InfoNote
+              icon="shield"
+              text={`${brand.name} chỉ lưu tên ngân hàng, loại thẻ và tên ví, không lưu số thẻ hay mật khẩu. Bạn gỡ liên kết được bất cứ lúc nào.`}
+            />
           </>
         ) : links.isError ? (
-          <ErrorView onRetry={() => links.refetch()} />
+          <StateView kind="error" message="Chưa tải được liên kết. Kiểm tra kết nối rồi thử lại." onRetry={() => links.refetch()} />
         ) : (
-          <LoadingView />
+          <StateView kind="loading" label="Đang tải liên kết" />
         )}
       </ScrollView>
 
@@ -141,34 +174,40 @@ export default function LienKetScreen() {
         }}
       />
 
-      <SheetModal
+      <Sheet
+        kind="dialog"
         visible={!!unlinkRow}
-        onClose={() => setUnlinkRow(null)}
+        onClose={closeAsk}
+        alert
         title={unlinkRow ? (ride ? `Bỏ đánh dấu ${unlinkRow.name}?` : `Gỡ liên kết ${unlinkRow.name}?`) : ''}
-        subtitle={
-          ride
-            ? `${brand.name} sẽ không ưu tiên mã ${unlinkRow?.name ?? ''} nữa. Bạn đánh dấu lại được bất cứ lúc nào.`
-            : `${brand.name} sẽ không gợi ý mã cần ${unlinkRow?.name ?? ''} nữa. Bạn liên kết lại được bất cứ lúc nào.`
-        }
         footer={
-          <>
+          <View style={{ gap: space[2] }}>
             <Button
               label={ride ? 'Bỏ đánh dấu' : 'Gỡ liên kết'}
               onPress={() => {
                 const r = unlinkRow;
-                setUnlinkRow(null);
+                closeAsk();
                 if (r) unlink(r);
               }}
             />
-            <Button label={ride ? 'Giữ' : 'Giữ liên kết'} variant="text" size="sm" onPress={() => setUnlinkRow(null)} />
-          </>
+            <Button label={ride ? 'Giữ' : 'Giữ liên kết'} variant="secondary" onPress={closeAsk} />
+          </View>
         }
-      />
+      >
+        <T variant="body" color={colors.ink2}>
+          {ride
+            ? `${brand.name} sẽ không ưu tiên mã ${unlinkRow?.name ?? ''} nữa. Bạn đánh dấu lại được bất cứ lúc nào.`
+            : `${brand.name} sẽ không gợi ý mã cần ${unlinkRow?.name ?? ''} nữa. Bạn liên kết lại được bất cứ lúc nào.`}
+        </T>
+      </Sheet>
     </View>
   );
 }
 
-/** Gmail: tự lấy giá từ biên nhận Grab, Be, Green SM. */
+/**
+ * Gmail: tự lấy giá từ biên nhận Grab, Be, Green SM.
+ * KHÔNG còn hiện trên V32-LienKet (bảng không có mục này) — giữ để dùng lại khi mở tính năng đọc biên nhận.
+ */
 function GmailSection() {
   const g = useGmail();
   const [busy, setBusy] = useState<'link' | 'sync' | 'unlink' | null>(null);
@@ -355,52 +394,69 @@ function BankSheet({
   const [bankId, setBankId] = useState<string | null>(null);
   const [type, setType] = useState<CardType>('credit');
   const bank = available.find((b) => b.partnerId === bankId) ?? null;
+  const close = () => {
+    setBankId(null);
+    onClose();
+  };
 
   return (
-    <SheetModal
+    <Sheet
+      kind="dialog"
       visible={visible}
-      onClose={onClose}
+      onClose={close}
       title="Thêm thẻ ngân hàng"
       subtitle="Chỉ cần chọn ngân hàng và loại thẻ, không nhập số thẻ."
+      gap={16}
       footer={
         available.length ? (
           <Button label="Liên kết thẻ" disabled={!bank} onPress={() => bank && onLink(bank, type)} />
         ) : (
-          <Button label="Đóng" variant="ghost" onPress={onClose} />
+          <Button label="Đóng" variant="secondary" onPress={close} />
         )
       }
     >
       {available.length ? (
         <>
-          <View role="radiogroup" aria-label="Ngân hàng" style={{ gap: 10 }}>
-            <SectionTitle text="Ngân hàng" size="sm" />
-            <ListCard tone="alt" divider="lead">
-              {available.map((b) => (
-                <ListRow
+          <View role="radiogroup" aria-labelledby="lk-chon-nh" style={{ gap: space[2] }}>
+            <T variant="label" color={colors.muted} nativeID="lk-chon-nh" accessibilityRole="header">
+              Ngân hàng
+            </T>
+            {available.map((b) => {
+              const on = b.partnerId === bankId;
+              return (
+                <Selectable
                   key={b.partnerId}
-                  mono={b.mono}
-                  title={b.name}
-                  sub={b.desc}
-                  subWrap
-                  trail={b.partnerId === bankId ? 'done' : 'none'}
-                  doneLabel="Đã chọn"
-                  selected={b.partnerId === bankId}
+                  role="radio"
+                  wide
+                  selected={on}
+                  accessibilityLabel={`${b.name}. ${b.desc}`}
                   onPress={() => setBankId(b.partnerId)}
-                />
-              ))}
-            </ListCard>
+                  style={{ minHeight: 64, paddingVertical: 10, paddingHorizontal: 14, gap: 12 }}
+                >
+                  <View
+                    aria-hidden
+                    style={{ width: 40, height: 40, borderRadius: radius.small, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}
+                  >
+                    <T size={13} lineHeight={18} weight={700} color={colors.primaryDeep} numberOfLines={1}>
+                      {b.mono}
+                    </T>
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <T variant="card">{b.name}</T>
+                    <T variant="sub">{b.desc}</T>
+                  </View>
+                  {on ? <Icon name="check" size={iconSize.md} color={colors.primary} /> : null}
+                </Selectable>
+              );
+            })}
           </View>
-          <View role="radiogroup" aria-label="Loại thẻ" style={{ gap: 10 }}>
-            <SectionTitle text="Loại thẻ" size="sm" />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <View role="radiogroup" aria-labelledby="lk-chon-loai" style={{ gap: space[2] }}>
+            <T variant="label" color={colors.muted} nativeID="lk-chon-loai" accessibilityRole="header">
+              Loại thẻ
+            </T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
               {CARD_TYPES.map((t) => (
-                <Pill
-                  key={t.key}
-                  label={t.label}
-                  accessibilityRole="radio"
-                  state={type === t.key ? 'selected' : 'default'}
-                  onPress={() => setType(t.key)}
-                />
+                <FilterChip key={t.key} label={t.label} role="radio" selected={type === t.key} onPress={() => setType(t.key)} />
               ))}
             </View>
           </View>
@@ -412,6 +468,6 @@ function BankSheet({
           text={`Bạn đã liên kết mọi ngân hàng ${brand.name} đang hỗ trợ. Ngân hàng mới sẽ có ở đây khi có mã đặt xe đi kèm.`}
         />
       )}
-    </SheetModal>
+    </Sheet>
   );
 }

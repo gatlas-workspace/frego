@@ -1,10 +1,11 @@
-// Trang mời bạn bè công khai /moi/<mã> (V3-TrangMoi): mở được trong trình duyệt của Zalo, Facebook, không cần đăng nhập.
+// Trang mời bạn bè công khai /moi/<mã> (V32-TrangMoi): mở được trong trình duyệt của Zalo, Facebook, không cần đăng nhập.
 // Chỉ hiện tên đã che của chủ mã (RPC referral_owner_name), không có số điện thoại hay id.
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { brand, normalizeReferralCode, POINTS_RULES } from '@frego/core';
+import { brand, normalizeReferralCode, POINTS_RULES, spellCode } from '@frego/core';
 import { getDb } from '@/lib/server/data';
-import { InviteCode } from './_components/InviteCode';
+import { AppButton, CopyText, NumberedSteps, Object3DImg } from '@/components/web';
+import { RulesSheet } from './_components/RulesSheet';
 
 type Params = Promise<{ ma: string }>;
 
@@ -39,65 +40,80 @@ function storeHref(url: string): string {
 export default async function InvitePage({ params }: { params: Params }) {
   const { code, name } = await ownerOf((await params).ma);
   const R = POINTS_RULES.referral;
-  const btn =
-    'flex min-h-[52px] items-center justify-center rounded-lg text-[16px] font-semibold no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue';
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-[480px] flex-col gap-5 bg-white px-[22px] py-6 text-ink">
-      <p aria-label={brand.name} className="m-0 text-[22px] font-extrabold tracking-[-0.5px] text-frego">
-        <Link href="/" className="text-frego no-underline">
+    <main className="mx-auto flex min-h-screen w-full max-w-[480px] flex-col gap-5 bg-app-surface px-5 pb-7 pt-5 text-app-ink">
+      <p className="m-0">
+        <Link
+          href="/"
+          aria-label={`${brand.name}, về trang chủ`}
+          className="inline-flex min-h-11 items-center text-[22px] font-extrabold leading-7 tracking-[-0.5px] text-app-primary no-underline"
+        >
           {brand.name}
         </Link>
       </p>
 
       {name ? (
         <>
-          <div className="flex flex-col gap-2">
-            <h1 className="m-0 text-[27px] font-bold leading-tight tracking-[-0.5px]">{name} mời bạn đi xe rẻ hơn</h1>
-            <p className="m-0 text-[15px] leading-relaxed text-ink-2">
+          <div className="flex flex-col gap-2.5">
+            <div className="flex items-center gap-2">
+              <h1 className="m-0 min-w-0 flex-1 text-[30px] font-extrabold leading-[38px] tracking-[-0.02em]">
+                {name} mời bạn đi xe rẻ hơn
+              </h1>
+              <Object3DImg name="gift" size={112} className="-my-2 -mr-1.5" />
+            </div>
+            <p className="m-0 text-[15px] leading-[22px] text-app-ink-2">
               {brand.name} gom mã Grab, Be, Green SM và quà của quán, gắn mã rồi mới so giá. Nhập mã mời để nhận{' '}
-              <strong className="text-ink">{R.referee} điểm</strong> sau chuyến đầu tiên.
+              <strong className="text-app-ink">{R.referee} điểm</strong> sau chuyến đầu tiên.
             </p>
           </div>
 
-          <InviteCode code={code} />
+          <CopyText
+            variant="code"
+            appearance="hero"
+            label="Mã mời"
+            value={code}
+            spokenValue={`Mã ${spellCode(code)}`}
+            buttonLabel="Chép mã"
+            buttonAriaLabel={`Chép mã ${code}`}
+          />
 
-          <ol className="m-0 flex flex-col gap-2 pl-5 text-[15px] leading-normal">
-            <li>Tải {brand.name} và đăng nhập bằng số điện thoại.</li>
-            <li>
-              Nhập mã <strong>{code}</strong> ở bước tạo tài khoản, hoặc trong {R.enterDays} ngày đầu.
-            </li>
-            <li>
-              Báo giá thật chuyến đầu tiên trong {R.qualifyDays} ngày để nhận {R.referee} điểm.
-            </li>
-          </ol>
+          <NumberedSteps
+            label="Các bước nhận điểm"
+            items={[
+              <>Tải {brand.name} và đăng nhập bằng số điện thoại.</>,
+              <>
+                Nhập mã <strong>{code}</strong> ở bước tạo tài khoản, hoặc trong {R.enterDays} ngày đầu.
+              </>,
+              <>
+                Báo giá thật chuyến đầu tiên trong {R.qualifyDays} ngày để nhận {R.referee} điểm.
+              </>,
+            ]}
+          />
         </>
       ) : (
-        <div className="flex flex-col gap-2" role="status">
-          <h1 className="m-0 text-[27px] font-bold leading-tight tracking-[-0.5px]">Không tìm thấy mã mời này</h1>
-          <p className="m-0 text-[15px] leading-relaxed text-ink-2">
-            Mã {code ? <strong className="text-ink">{code}</strong> : null} có thể đã gõ sai. Hỏi lại người mời, hoặc cứ tải{' '}
-            {brand.name} để so giá Grab, Be, Green SM sau khi trừ voucher.
+        // Bảng V32-TrangMoi không vẽ trạng thái này; giữ để link gõ sai vẫn có lối ra (xem báo cáo đợt 7).
+        <div className="flex flex-col gap-2.5" role="status">
+          <h1 className="m-0 text-[30px] font-extrabold leading-[38px] tracking-[-0.02em]">Không tìm thấy mã mời này</h1>
+          <p className="m-0 text-[15px] leading-[22px] text-app-ink-2">
+            Mã {code ? <strong className="text-app-ink">{code}</strong> : null} có thể đã gõ sai. Hỏi lại người mời, hoặc cứ
+            tải {brand.name} để so giá Grab, Be, Green SM sau khi trừ voucher.
           </p>
         </div>
       )}
 
       <div className="flex flex-col gap-2.5">
-        <a href={storeHref(brand.web.playStoreUrl)} className={`${btn} bg-blue-deep text-white hover:bg-blue-action`}>
-          Tải trên Google Play
-        </a>
-        <a href={storeHref(brand.web.appStoreUrl)} className={`${btn} border border-line-strong bg-white text-ink hover:bg-hover`}>
+        <AppButton href={storeHref(brand.web.playStoreUrl)}>Tải trên Google Play</AppButton>
+        <AppButton variant="secondary" href={storeHref(brand.web.appStoreUrl)}>
           Tải trên App Store
-        </a>
+        </AppButton>
       </div>
 
-      <p className="m-0 text-[12px] leading-relaxed text-ink-2">
+      <p className="m-0 text-[13px] leading-5 text-app-ink-2">
         Đã có {brand.name}? Mở app, vào Tài khoản → Giới thiệu bạn bè để nhập mã. Chương trình thưởng một tầng, điểm không
-        đổi ra tiền mặt.{' '}
-        <Link href="/dieu-khoan" className="text-ink-2 underline">
-          Thể lệ
-        </Link>
+        đổi ra tiền mặt.
       </p>
+      <RulesSheet />
     </main>
   );
 }

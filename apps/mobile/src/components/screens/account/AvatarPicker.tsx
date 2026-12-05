@@ -1,22 +1,47 @@
-import { Image, Pressable, View } from 'react-native';
-import { Button, Icon, T } from '@/components/ui';
-import { colors } from '@/theme/tokens';
+import { Pressable, View } from 'react-native';
+import { Avatar, Button, Icon, ListCard, ListRow, Sheet, T } from '@/components/ui';
+import { colors, space } from '@/theme/tokens';
+import { panel } from './styles';
 
 export interface AvatarPickerProps {
   /** Ảnh đã chọn (uri trên máy). */
   uri: string | null;
-  /** Mở lựa chọn chụp/chọn ảnh. */
+  /** Tên để vẽ chữ viết tắt khi chưa có ảnh thật (VD "Minh Anh" → "MA"). */
+  name?: string;
+  /** Mở tấm chọn chụp/chọn ảnh. */
   onPick: () => void;
   busy?: boolean;
+  /**
+   * `onboarding` (V32-ThongTin): chưa có ảnh thì ô tròn viền đứt có dấu cộng; có ảnh thì ảnh 76 + "Đã thêm ảnh đại diện" + "Đổi ảnh".
+   * `edit` (V32-SuaThongTin): thẻ `.e1` có ảnh hoặc chữ viết tắt 76 + "Ảnh đại diện" + "Đổi ảnh".
+   */
+  variant?: 'onboarding' | 'edit';
 }
 
 const SIZE = 76;
 
-/** Ô ảnh đại diện màn Thông tin (0d): tròn viền đứt có dấu cộng khi chưa có ảnh; ảnh + nút "Đổi ảnh" khi đã có. */
-export function AvatarPicker({ uri, onPick, busy }: AvatarPickerProps) {
+/** Ô ảnh đại diện của màn Thông tin và Sửa thông tin. */
+export function AvatarPicker({ uri, name, onPick, busy, variant = 'onboarding' }: AvatarPickerProps) {
+  const changeButton = (
+    <Button label="Đổi ảnh" variant="secondary" size="sm" block={false} onPress={onPick} disabled={busy} accessibilityLabel="Đổi ảnh đại diện" />
+  );
+  const avatar = <Avatar name={name} source={uri ? { uri } : undefined} size={SIZE} />;
+
+  if (variant === 'edit') {
+    return (
+      <View style={[panel, { padding: space[4], flexDirection: 'row', alignItems: 'center', gap: space[4] }]}>
+        {avatar}
+        <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-start', gap: 6 }}>
+          <T variant="card">Ảnh đại diện</T>
+          {changeButton}
+        </View>
+      </View>
+    );
+  }
+
   if (!uri) {
     return (
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
         <Pressable
           onPress={onPick}
           disabled={busy}
@@ -29,14 +54,14 @@ export function AvatarPicker({ uri, onPick, busy }: AvatarPickerProps) {
             borderRadius: SIZE / 2,
             borderWidth: 1.5,
             borderStyle: 'dashed',
-            borderColor: colors.dash,
-            backgroundColor: pressed ? colors.track : colors.surfaceAlt,
+            borderColor: colors.muted,
+            backgroundColor: pressed ? colors.track : colors.bg,
             alignItems: 'center',
             justifyContent: 'center',
             opacity: busy ? 0.6 : 1,
           })}
         >
-          <Icon name="camera" size={28} color={colors.ink2} strokeWidth={1.8} />
+          <Icon name="camera" size={24} color={colors.ink2} />
           <View
             style={{
               position: 'absolute',
@@ -56,30 +81,47 @@ export function AvatarPicker({ uri, onPick, busy }: AvatarPickerProps) {
           </View>
         </Pressable>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <T weight={700} size={15} lineHeight={20}>
-            Ảnh đại diện
-          </T>
-          <T size={13} lineHeight={19} color={colors.muted}>
-            Chụp mới hoặc chọn từ thư viện ảnh.
-          </T>
+          <T variant="card">Ảnh đại diện</T>
+          <T variant="sub">Chụp mới hoặc chọn từ thư viện ảnh.</T>
         </View>
       </View>
     );
   }
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-      <Image
-        source={{ uri }}
-        accessibilityIgnoresInvertColors
-        accessible={false}
-        style={{ width: SIZE, height: SIZE, borderRadius: SIZE / 2, backgroundColor: colors.onPrimarySoft }}
-      />
-      <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-start', gap: 4 }}>
-        <T weight={700} size={15} lineHeight={20} accessibilityLiveRegion="polite" role="status">
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
+      {avatar}
+      <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-start', gap: 6 }}>
+        <T variant="card" accessibilityLiveRegion="polite" role="status">
           Đã thêm ảnh đại diện
         </T>
-        <Button label="Đổi ảnh" variant="ghost" size="sm" block={false} onPress={onPick} disabled={busy} accessibilityLabel="Đổi ảnh đại diện" />
+        {changeButton}
       </View>
     </View>
+  );
+}
+
+/** Tấm "Ảnh đại diện": Chụp ảnh mới, Chọn từ thư viện ảnh, nút Đóng (V32-ThongTin, V32-SuaThongTin). */
+export function AvatarSheet({
+  visible,
+  onClose,
+  onPick,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onPick: (source: 'camera' | 'library') => void;
+}) {
+  return (
+    <Sheet
+      kind="dialog"
+      visible={visible}
+      onClose={onClose}
+      title="Ảnh đại diện"
+      footer={<Button label="Đóng" variant="secondary" onPress={onClose} />}
+    >
+      <ListCard divider="full" tone="e0">
+        <ListRow icon="camera" title="Chụp ảnh mới" trail="chev" onPress={() => onPick('camera')} />
+        <ListRow icon="user" title="Chọn từ thư viện ảnh" trail="chev" onPress={() => onPick('library')} />
+      </ListCard>
+    </Sheet>
   );
 }

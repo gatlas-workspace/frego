@@ -52,6 +52,12 @@ const OBJECTS = {
   cheaper: 'down',
   within: 'eq',
   pricier: 'up',
+  // Rủ bạn, lịch hẹn (FLOW5J.md, blob canvas): 2 người đập tay, phong bì mời, pháo giấy, nhóm 3 người, bàn tay vẫy.
+  buddy: 'buddy',
+  invite: 'invite',
+  popper: 'popper',
+  group: 'group',
+  wave: 'wave',
 };
 /** Loại địa điểm (thiings/dl2), theo `thiings/places.json`. */
 const PLACES = Object.keys(JSON.parse(readFileSync(join(HERE, 'thiings', 'places.json'), 'utf8')));

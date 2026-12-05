@@ -50,6 +50,10 @@ export interface ListRowProps {
   chip?: string;
   /** Tông chip: deal | brand. `tint` là tên v3 của `brand`. */
   chipTone?: 'deal' | 'brand' | 'tint';
+  /** Icon 16 trong chip bên phải (VD `ticket`). */
+  chipIcon?: IconName;
+  /** Cỡ ô phần đầu: 40 (mặc định, bo 12) · 48 (bo 14, V32-ThemDiaDiem, V32-TrangChuKhach). */
+  leadSize?: 40 | 48;
   /** Phần cuối (xem `ListRowTrail`). */
   trail?: ListRowTrail;
   /** Trạng thái công tắc khi trail = toggle. */
@@ -100,6 +104,8 @@ export function ListRow(props: ListRowProps) {
     meta,
     chip,
     chipTone = 'deal',
+    chipIcon,
+    leadSize = LEAD,
     trail = 'none',
     checked = false,
     actionLabel = 'Liên kết',
@@ -119,6 +125,7 @@ export function ListRow(props: ListRowProps) {
   const lead: ListRowLead =
     props.lead ?? (icon ? 'icon' : mono ? 'mono' : logo ? 'logo' : avatarName ? 'avatar' : 'none');
   const leadNeu = leadTone === 'neu' || leadTone === 'neutral';
+  const leadRadius = leadSize >= 48 ? radius.chip : radius.small;
 
   const leadEl = leading ? (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -129,9 +136,9 @@ export function ListRow(props: ListRowProps) {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={{
-        width: LEAD,
-        height: LEAD,
-        borderRadius: radius.small,
+        width: leadSize,
+        height: leadSize,
+        borderRadius: leadRadius,
         backgroundColor: leadNeu ? colors.surfaceAlt : colors.primarySoft,
         alignItems: 'center',
         justifyContent: 'center',
@@ -144,9 +151,9 @@ export function ListRow(props: ListRowProps) {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={{
-        width: LEAD,
-        height: LEAD,
-        borderRadius: radius.small,
+        width: leadSize,
+        height: leadSize,
+        borderRadius: leadRadius,
         backgroundColor: colors.surfaceAlt,
         alignItems: 'center',
         justifyContent: 'center',
@@ -157,16 +164,20 @@ export function ListRow(props: ListRowProps) {
       </T>
     </View>
   ) : lead === 'logo' && logo ? (
-    <BrandLogo kind={logo} size={LEAD} radius={radius.small} />
+    <BrandLogo kind={logo} size={leadSize} radius={leadRadius} />
   ) : lead === 'avatar' && avatarName ? (
-    <Avatar name={avatarName} size={LEAD} />
+    <Avatar name={avatarName} size={leadSize} />
   ) : null;
 
   const body = (
     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
       {hl ? (
-        <T variant="body">
-          <T variant="card">{hl}</T> {title}
+        // V32-TimKiem: phần khớp đậm 700 `ink`, phần còn lại 500 `ink2`.
+        <T variant="card">
+          {hl}{' '}
+          <T variant="card" weight={500} color={colors.ink2}>
+            {title}
+          </T>
         </T>
       ) : (
         <T variant="card">{title}</T>
@@ -192,7 +203,7 @@ export function ListRow(props: ListRowProps) {
             {meta}
           </T>
         ) : null}
-        {chip ? <Chip text={chip} tone={chipTone === 'deal' ? 'deal' : 'brand'} size="sm" /> : null}
+        {chip ? <Chip text={chip} tone={chipTone === 'deal' ? 'deal' : 'brand'} size="sm" icon={chipIcon} /> : null}
       </View>
     ) : null;
 

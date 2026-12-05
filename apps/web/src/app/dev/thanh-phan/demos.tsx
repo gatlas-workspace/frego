@@ -255,6 +255,8 @@ export function PinMapDemo() {
         saveLabel="Lưu ghim"
         onSave={(p) => setSaved(`${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`)}
       />
+      <span className="text-[12px] text-ink-2">Chỉ xem (readOnly): Hồ sơ lúc chưa sửa ghim, Duyệt “Vị trí mới”</span>
+      <PinMap readOnly initial={{ lat: 10.7735, lng: 106.7006 }} ariaLabel="Bản đồ vị trí ghim mẫu" />
       {saved ? (
         <span role="status" className="text-[13px] text-ink-2">
           Đã lưu ghim (mẫu): {saved}

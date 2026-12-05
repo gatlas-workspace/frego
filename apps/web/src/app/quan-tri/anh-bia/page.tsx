@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { formatDateTime, formatNumber, type HomeCoverRowView } from '@frego/core';
 import { Button, PageBody, PageHeader, Table, Topbar, type TableColumn, type TableRow } from '@/components/web';
 import { adminOpsService } from '@/lib/server/data';
+import { currentAdminRole } from '../_lib/role';
 import { CoverEditor } from './_components/CoverEditor';
 
 export const metadata: Metadata = { title: 'Ảnh bìa app' };
@@ -24,7 +25,7 @@ const vnInput = (iso: string) => formatDateTime(iso);
 export default async function HomeCoverPage({ searchParams }: { searchParams: Promise<Search> }) {
   const params = await searchParams;
   const { svc } = await adminOpsService();
-  const rows = await svc.listHomeCovers();
+  const [rows, role] = await Promise.all([svc.listHomeCovers(), currentAdminRole()]);
   const pickedId = first(params.anh);
   const isNew = first(params.moi) === '1';
   const cover: HomeCoverRowView | null = isNew ? null : (rows.find((r) => r.id === pickedId) ?? rows[0] ?? null);
@@ -82,6 +83,7 @@ export default async function HomeCoverPage({ searchParams }: { searchParams: Pr
           endsText={cover ? vnInput(cover.endsAt) : ''}
           greeting="Chào Minh Anh"
           walletChip="3 mã · 1.250 điểm"
+          role={role}
         />
       </PageBody>
     </>

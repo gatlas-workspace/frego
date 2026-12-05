@@ -1,11 +1,14 @@
 import { router } from 'expo-router';
 import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
 import { Icon } from './Icon';
-import { colors, shadow } from '@/theme/tokens';
+import { colors, elevation, shadow } from '@/theme/tokens';
 
 export interface BackButtonProps {
-  /** Kiểu (design `variant`): plain (trong suốt, đầu màn) · float (trắng nổi trên bản đồ) · soft (xám, đóng hộp thoại). */
-  variant?: 'plain' | 'float' | 'soft';
+  /**
+   * Kiểu (design `variant`): plain (trong suốt) · float (trắng nổi trên bản đồ) · soft (xám, đóng hộp thoại) ·
+   * e1 (v3.2: trắng viền `lineSoft` bóng `.e1`, đầu màn con V32-DiemDon, V32-LienKet, V32-ChiTietMa).
+   */
+  variant?: 'plain' | 'float' | 'soft' | 'e1';
   /** Icon (design `icon`): back (mũi tên) | close (dấu X). */
   icon?: 'back' | 'close';
   /** Mặc định: `router.back()` nếu quay lại được. */
@@ -34,7 +37,8 @@ export function BackButton({ variant = 'plain', icon = 'back', onPress, accessib
         },
         variant === 'float' && { backgroundColor: colors.surface, boxShadow: shadow.floatButton },
         variant === 'soft' && { backgroundColor: colors.surfaceAlt },
-        pressed && { backgroundColor: variant === 'soft' ? colors.track : variant === 'float' ? colors.surfaceAlt : colors.track },
+        variant === 'e1' && elevation.e1,
+        pressed && { backgroundColor: variant === 'soft' ? colors.track : variant === 'float' || variant === 'e1' ? colors.surfaceAlt : colors.track },
         style,
       ]}
     >

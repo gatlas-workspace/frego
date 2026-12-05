@@ -8,12 +8,12 @@ import { SponsorCounter, ZoomButtons } from '@/components/map/MapControls';
 import { MapSurface } from '@/components/map/MapSurface';
 import { SponsorCard } from '@/components/map/SponsorCard';
 import type { MapSurfaceHandle } from '@/components/map/types';
-import { BackButton, Icon, MapRoute, T } from '@/components/ui';
+import { BackButton, FilterChip, Icon, MapRoute, T } from '@/components/ui';
 import { pressScale } from '@/components/motion';
 import { usePickup } from '@/lib/pickup';
 import { useApi } from '@/lib/api';
 import { useTripFlow } from '@/lib/trip-flow';
-import { colors, HIT, shadow } from '@/theme/tokens';
+import { colors, HIT, iconSize, radius, shadow } from '@/theme/tokens';
 
 /** Chiều cao bản đồ phía trên tấm trượt (KetQua, ChonHang): 250 như khung 844; máy thấp thì thu lại để còn chỗ cho nội dung. */
 export const MAP_HEIGHT = 250;
@@ -42,6 +42,15 @@ export interface MapHeaderProps {
    * Gắn voucher: các mã đã gắn; So giá: mã của hãng đang chọn. Bỏ trống (undefined) = hiện mọi quán dùng được.
    */
   focusRefIds?: readonly string[];
+  /** Chiều cao tối đa của bản đồ khi chưa giãn (V32-GanVoucher 214, V32-SoGia 260). Mặc định `MAP_HEIGHT`. */
+  height?: number;
+  /** Thẻ tuyến (điểm đón → điểm đến) cạnh nút quay lại (V32-SoGia). Mặc định có. */
+  routeCard?: boolean;
+  /**
+   * Chip nổi "Quán tài trợ · N dùng được" mở bản đồ chuyến (V32-BanDoChuyen). `top`: góc trên phải (V32-GanVoucher),
+   * `bottom`: góc dưới phải, trên mép tấm (V32-SoGia). Có chip thì chạm ghim cũng mở bản đồ chuyến. Ẩn khi không có quán.
+   */
+  sponsorPill?: { placement: 'top' | 'bottom'; onPress: () => void };
 }
 
 /** Bản đồ thật của chuyến + ghim quán tài trợ quanh điểm đến + nút quay lại trắng nổi ở góc trên trái. */
@@ -55,6 +64,9 @@ export function MapHeader({
   onTripChanged,
   vehicleClass = 'bike',
   focusRefIds,
+  height = MAP_HEIGHT,
+  routeCard = true,
+  sponsorPill,
 }: MapHeaderProps) {
   const insets = useSafeAreaInsets();
   const { height: screenH } = useWindowDimensions();
@@ -65,7 +77,7 @@ export function MapHeader({
   const mapRef = useRef<MapSurfaceHandle>(null);
   /** Chiều cao ô đếm / thẻ quán đang nổi ở đáy (đo thật) — để đặt nút ⓘ ghi nguồn ngay phía trên. */
   const [overlayH, setOverlayH] = useState(0);
-  const h =Math.round(Math.min(MAP_HEIGHT, Math.max(MAP_MIN, screenH * 0.3)));
+  const h = Math.round(Math.min(height, Math.max(MAP_MIN, screenH * 0.3)));
 
   // Chỉ quán có voucher dùng được cho chuyến này (khớp danh sách ở màn Gắn voucher).
   const sponsors = useQuery({
@@ -113,6 +125,10 @@ export function MapHeader({
 
   // Chạm ghim quán hoặc chạm vào bản đồ khi đang nhỏ → giãn bản đồ (tấm thông tin hạ xuống), khỏi phải bấm thanh kéo.
   const select = (id: string | null) => {
+    if (sponsorPill && !expanded) {
+      if (id) sponsorPill.onPress();
+      return;
+    }
     setSelectedId(id);
     if (!expanded) onExpandedChange?.(true);
   };
@@ -161,23 +177,40 @@ export function MapHeader({
         accessibilityLabel={backLabel}
         style={{ position: 'absolute', top: Math.max(insets.top + 8, 52), left: 16 }}
       />
-      {/* Thẻ tuyến (UI v3): bấm dòng điểm đón để đổi điểm đón, dòng điểm đến để chọn nơi khác */}
+      {/* Thẻ tuyến (V32-SoGia): bấm dòng điểm đón để đổi điểm đón, dòng điểm đến để chọn nơi khác */}
+      {routeCard ? (
       <View
         style={{
           position: 'absolute',
           top: Math.max(insets.top + 8, 52),
           left: 16 + HIT + 10,
           right: 16,
-          borderRadius: 14,
+          paddingVertical: 4,
+          borderRadius: radius.panel,
           backgroundColor: colors.surface,
           boxShadow: shadow.floatButton,
           overflow: 'hidden',
         }}
       >
         <RouteLine kind="from" label={from ?? plan?.origin.label ?? 'Điểm đón'} onPress={() => router.push('/diem-don')} />
-        <View style={{ height: 1, marginLeft: 34, backgroundColor: colors.line }} />
+        <View style={{ height: 1, marginHorizontal: 14, backgroundColor: colors.line }} />
         <RouteLine kind="to" label={to ?? plan?.dest.name ?? 'Điểm đến'} onPress={() => router.push('/tim-kiem')} />
       </View>
+      ) : null}
+      {sponsorPill && !expanded && allPins.length > 0 ? (
+        <FilterChip
+          floating
+          icon="pin"
+          label={`Quán tài trợ · ${allPins.length} dùng được`}
+          accessibilityLabel={`Xem ${allPins.length} quán tài trợ dùng được trên bản đồ`}
+          onPress={sponsorPill.onPress}
+          style={
+            sponsorPill.placement === 'top'
+              ? { position: 'absolute', top: Math.max(insets.top + 8, 52), right: 16 }
+              : { position: 'absolute', bottom: SHEET_OVERLAP + 12, right: 16 }
+          }
+        />
+      ) : null}
       {/* Nút phóng to/thu nhỏ chỉ khi bản đồ mở rộng (bản đồ nhỏ đã có thẻ tuyến chiếm chỗ). */}
       {plan && expanded ? (
         <View style={{ position: 'absolute', top: Math.max(insets.top + 8, 52) + 2 * HIT + 14, right: 16 }}>
@@ -219,21 +252,21 @@ function RouteLine({ kind, label, onPress }: { kind: 'from' | 'to'; label: strin
       accessibilityRole="button"
       accessibilityLabel={from ? `Điểm đón: ${label}. Đổi điểm đón` : `Điểm đến: ${label}. Chọn điểm đến khác`}
       style={({ pressed }) => [
-        { minHeight: HIT, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: pressed ? colors.surfaceAlt : colors.surface },
+        { minHeight: HIT, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: pressed ? colors.surfaceAlt : colors.surface },
         pressScale(pressed),
       ]}
     >
       <View
         style={
           from
-            ? { width: 12, height: 12, borderRadius: 6, borderWidth: 3, borderColor: colors.primary, backgroundColor: colors.surface }
-            : { width: 10, height: 10, borderRadius: 2, marginHorizontal: 1, backgroundColor: colors.primary }
+            ? { width: 10, height: 10, borderRadius: 5, borderWidth: 3, borderColor: colors.primary, backgroundColor: colors.surface }
+            : { width: 10, height: 10, borderRadius: 2, backgroundColor: colors.primary }
         }
       />
-      <T weight={from ? 600 : 800} size={13} lineHeight={18} numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
+      <T variant="meta" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
         {label}
       </T>
-      <Icon name="chev" size={14} color={colors.muted} strokeWidth={2.2} />
+      <Icon name="chev" size={iconSize.sm} color={colors.muted} strokeWidth={iconSize.stroke} />
     </Pressable>
   );
 }

@@ -6,8 +6,11 @@ import { cx } from './cx';
 import { WebIcon } from './WebIcon';
 
 export type CopyTextVariant = 'field' | 'code' | 'inline';
-/** web: cổng doanh nghiệp, quản trị (Notion). app: trang công khai /moi, /r (màu app, bo mềm). */
-export type CopyTextAppearance = 'web' | 'app';
+/**
+ * web: cổng doanh nghiệp, quản trị (Notion). app: trang công khai /moi, /r (màu app, bo mềm).
+ * hero: khối mã trên nền tím (V32-TrangMoi), chỉ cho `variant="code"`; biến thể khác coi như `app`.
+ */
+export type CopyTextAppearance = 'web' | 'app' | 'hero';
 
 export type CopyTextProps = {
   /** Chữ được chép (vd. số tài khoản không dấu cách, mã mời, địa chỉ). */
@@ -38,6 +41,13 @@ export type CopyTextProps = {
   mono?: boolean;
   /** id của ô chữ (field). Mặc định tự sinh. */
   id?: string;
+  /**
+   * Nhãn đọc của mã cho trình đọc màn hình (vd. `Mã ${spellCode(code)}` → "Mã M I N H A 7 K"). Có thì chữ mã hiện ra
+   * bị ẩn với trình đọc màn hình và nhãn này được đọc thay. Hiện chỉ dùng cho `variant="code"`.
+   */
+  spokenValue?: string;
+  /** Chữ trong hộp lỗi khi không chép tự động được (`appearance="hero"`). Mặc định theo bảng V32-TrangMoi. */
+  failText?: string;
   /** Gọi sau mỗi lần bấm chép, kèm bậc đã dùng ('clipboard' | 'execCommand' | 'manual'). */
   onCopy?: (result: CopyResult) => void;
   className?: string;
@@ -46,6 +56,7 @@ export type CopyTextProps = {
 type State = 'idle' | 'ok' | 'manual';
 
 const FAIL_TITLE = 'Chưa chép tự động được';
+const HERO_FAIL = 'Trình duyệt này không cho chép tự động. Giữ ngón tay lên mã ở trên để chọn và chép.';
 const COPIED_MS = 2500;
 
 /**
@@ -65,6 +76,8 @@ export function CopyText({
   hint = 'Nhấn giữ để chép',
   mono = false,
   id,
+  spokenValue,
+  failText = HERO_FAIL,
   onCopy,
   className,
 }: CopyTextProps) {
@@ -73,7 +86,8 @@ export function CopyText({
   const textRef = useRef<HTMLElement | null>(null);
   const [state, setState] = useState<State>('idle');
   const shown = display ?? value;
-  const app = appearance === 'app';
+  const hero = appearance === 'hero' && variant === 'code';
+  const app = appearance === 'app' || appearance === 'hero';
 
   useEffect(() => {
     if (state !== 'ok') return;
@@ -97,8 +111,20 @@ export function CopyText({
   const ok = state === 'ok';
   const live = ok ? copiedLabel : state === 'manual' ? `${FAIL_TITLE}. ${hint}.` : '';
 
-  const button =
-    app ? (
+  const button = hero ? (
+    <button
+      type="button"
+      onClick={copy}
+      aria-label={ok ? undefined : aria}
+      className={cx(
+        'inline-flex min-h-12 min-w-28 flex-none cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] border-0 px-4 text-[14px] font-bold transition-colors',
+        ok ? 'bg-app-live text-app-live-ink' : 'bg-app-surface text-app-primary hover:bg-app-primary-soft',
+      )}
+    >
+      <WebIcon name={ok ? 'check' : 'copy'} size={16} strokeWidth={2} />
+      {ok ? copiedLabel : btnText}
+    </button>
+  ) : app ? (
       <button
         type="button"
         onClick={copy}
@@ -175,6 +201,47 @@ export function CopyText({
     );
   }
 
+  if (variant === 'code' && hero) {
+    const headingId = `${fieldId}-nhan`;
+    return (
+      <div className={cx('flex flex-col gap-2.5', className)}>
+        <section
+          aria-labelledby={label ? headingId : undefined}
+          aria-label={label ? undefined : 'Mã'}
+          className="flex flex-col gap-2 rounded-app-card bg-linear-140 from-app-glow via-app-primary via-52% to-app-primary-deep px-5 pb-[18px] pt-4 text-white shadow-app-card"
+        >
+          {label ? (
+            <span id={headingId} className="text-[12px] font-semibold leading-4 text-app-on-primary-soft">
+              {label}
+            </span>
+          ) : null}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {spokenValue ? <span className="sr-only">{spokenValue}</span> : null}
+            <span
+              ref={(el) => {
+                textRef.current = el;
+              }}
+              aria-hidden={spokenValue ? true : undefined}
+              className={cx(
+                'min-w-0 select-all break-all text-[28px] font-extrabold leading-9 tracking-[0.08em] text-white [-webkit-user-select:all]',
+                mono && 'font-mono',
+              )}
+            >
+              {shown}
+            </span>
+            {button}
+          </div>
+          {statusRegion}
+        </section>
+        {state === 'manual' ? (
+          <p role="alert" className="m-0 rounded-app-block bg-tag-red px-3.5 py-3 text-[13px] leading-5 text-tag-red-ink motion-safe:animate-fade-up">
+            {failText}
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
   if (variant === 'code') {
     const headingId = `${fieldId}-nhan`;
     return (
@@ -193,10 +260,12 @@ export function CopyText({
           </span>
         ) : null}
         <div className="flex flex-wrap items-center justify-between gap-3">
+          {spokenValue ? <span className="sr-only">{spokenValue}</span> : null}
           <span
             ref={(el) => {
               textRef.current = el;
             }}
+            aria-hidden={spokenValue ? true : undefined}
             className={cx(
               'min-w-0 select-all break-all [-webkit-user-select:all]',
               app ? 'text-[28px] font-extrabold leading-9 tracking-[0.08em] text-app-ink' : 'text-[30px] font-bold tracking-[3px] text-ink',

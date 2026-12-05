@@ -10,7 +10,7 @@
  * - business_members: chủ cửa hàng mời thành viên.
  */
 import { brand } from '../brand';
-import { PROVIDERS, PROVIDER_ORDER, VEHICLE_ORDER, serviceShortLabel } from '../catalog';
+import { CATEGORY_LABEL, PROVIDERS, PROVIDER_ORDER, VEHICLE_ORDER, serviceShortLabel } from '../catalog';
 import type { Db } from '../db/types';
 import type { StatRow } from '../db/schema';
 import {
@@ -154,6 +154,88 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 /** Sự kiện chiến dịch khi quán đổi địa chỉ (cùng chữ với trigger SQL businesses_address_guard). */
 export const BIZ_EV_ADDRESS_REREVIEW = 'Quay lại chờ duyệt vì quán đổi địa chỉ';
 
+/**
+ * 6 ngành gọn ở Hồ sơ cửa hàng (WebDnHoSo). Bảng ngành → category chưa chốt (P11) và đổi ngành thì đổi category
+ * là lệnh tin cậy (G14), nên ô chọn chỉ để xem: giá trị đọc từ category hiện tại theo bảng tạm dưới đây.
+ */
+export const BIZ_INDUSTRY_CHOICES = ['Cà phê', 'Ăn uống', 'Trà sữa', 'Làm đẹp', 'Mua sắm', 'Khác'] as const;
+export type BizIndustryChoice = (typeof BIZ_INDUSTRY_CHOICES)[number];
+const INDUSTRY_OF_CATEGORY: Record<CategoryKey, BizIndustryChoice> = {
+  cafe: 'Cà phê',
+  bowl: 'Ăn uống',
+  cake: 'Ăn uống',
+  tea: 'Trà sữa',
+  book: 'Mua sắm',
+  gym: 'Khác',
+};
+
+/** Chữ lưu cho ngày nghỉ trong `Business.openHours` (app hiện "CN Nghỉ"). */
+export const BIZ_CLOSED_TEXT = 'Nghỉ';
+
+/** Một dòng bộ sửa giờ mở cửa (cùng dạng OpenHoursRow của web). */
+export interface BizOpenHoursRow {
+  key: 'weekdays' | 'saturday' | 'sunday';
+  label: string;
+  srLabel: string;
+  open: string;
+  close: string;
+  closed: boolean;
+}
+
+const OPEN_HOURS_KEYS: { key: BizOpenHoursRow['key']; label: string; srLabel: string }[] = [
+  { key: 'weekdays', label: 'T2–T6', srLabel: 'Thứ Hai đến Thứ Sáu' },
+  { key: 'saturday', label: 'T7', srLabel: 'Thứ Bảy' },
+  { key: 'sunday', label: 'CN', srLabel: 'Chủ nhật' },
+];
+
+/** "7:05" / "0705" / "7h05" → "07:05"; không đọc được → null. */
+function normTime(text: string | undefined): string | null {
+  const m = /^(\d{1,2})[:.h]?(\d{2})$/.exec((text ?? '').trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  const mi = Number(m[2]);
+  if (h > 23 || mi > 59) return null;
+  return `${pad2(h)}:${pad2(mi)}`;
+}
+
+/** `Business.openHours` → 3 dòng cho bộ sửa giờ. Chữ không đọc được thì để trống ô giờ. */
+export function bizOpenHoursRows(h: Business['openHours']): BizOpenHoursRow[] {
+  return OPEN_HOURS_KEYS.map(({ key, label, srLabel }) => {
+    const text = h[key] ?? '';
+    const closed = text.trim() === BIZ_CLOSED_TEXT;
+    const range = closed ? null : parseHours(text);
+    return { key, label, srLabel, open: range?.[0] ?? '', close: range?.[1] ?? '', closed };
+  });
+}
+
+/**
+ * Đọc bộ sửa giờ từ form (`${name}.${key}.open|close|closed`) → `Business.openHours` ("07:00 – 22:00" hoặc "Nghỉ").
+ * Lỗi theo dòng (key → câu lỗi). Không có ô nào của bộ sửa giờ trong form → openHours null, không lỗi.
+ */
+export function parseBizOpenHours(
+  raw: Record<string, string | undefined>,
+  name = 'gio',
+): { openHours: Business['openHours'] | null; errors: Partial<Record<BizOpenHoursRow['key'], string>> } {
+  const errors: Partial<Record<BizOpenHoursRow['key'], string>> = {};
+  if (!OPEN_HOURS_KEYS.some(({ key }) => raw[`${name}.${key}.open`] !== undefined || raw[`${name}.${key}.closed`] !== undefined)) {
+    return { openHours: null, errors };
+  }
+  const out = {} as Business['openHours'];
+  for (const { key } of OPEN_HOURS_KEYS) {
+    const closed = raw[`${name}.${key}.closed`] === 'on' || raw[`${name}.${key}.closed`] === 'true';
+    if (closed) {
+      out[key] = BIZ_CLOSED_TEXT;
+      continue;
+    }
+    const open = normTime(raw[`${name}.${key}.open`]);
+    const close = normTime(raw[`${name}.${key}.close`]);
+    if (!open || !close) errors[key] = 'Giờ dạng 07:00.';
+    else if (close <= open) errors[key] = 'Giờ đóng phải sau giờ mở.';
+    else out[key] = `${open} – ${close}`;
+  }
+  return { openHours: Object.keys(errors).length ? null : out, errors };
+}
+
 /* ───────────────────────── Kiểu dữ liệu màn hình ───────────────────────── */
 
 /** Ô số liệu (WebStatCard). */
@@ -214,6 +296,11 @@ export interface BizOverviewView {
   stats: BizStatView[];
   daily: BizChartView;
   wallet: BizWalletSummaryView;
+  /**
+   * Thanh cảnh báo đầu trang khi ví chỉ đủ dưới 1 tuần (WebDnTongQuan): "Ví còn 1.180.000đ, đủ khoảng 3 ngày."
+   * Chưa ghi lần Frego nhắc nạp (G19) nên không có vế "Frego đã nhắc nạp lúc …".
+   */
+  lowBalance: { text: string } | null;
   /** "15:00–17:00, từ thứ Sáu đến Chủ nhật" */
   peakText: string | null;
   campaigns: BizCampaignRowView[];
@@ -266,6 +353,20 @@ export interface BizAdView {
   /** Thông tin quán cho khung xem trước popup */
   preview: { name: string; category: CategoryKey; industry: string; address: string; giftText: string };
   rules: string[];
+  /**
+   * Khung "Ưu đãi tại quầy" và "Khách thấy trên app" (WebDnQuangCao). Mã quầy chưa có (M6): chỉ là dữ liệu xem trước.
+   * hoursFrom/To: khung giờ của chiến dịch đang chạy (chưa lưu được giờ ưu đãi riêng).
+   */
+  offer: {
+    /** "Cà phê Mây · Lê Thánh Tôn, gần Chợ Bến Thành" */
+    placeLine: string;
+    hoursFrom: string;
+    hoursTo: string;
+    /** "MAY" */
+    codePrefix: string;
+    /** "MAY-2T1" (mẫu cho khung xem trước) */
+    sampleCode: string;
+  };
 }
 
 export interface BizCampaignDetailView {
@@ -287,7 +388,8 @@ export interface BizCampaignDetailView {
   adViews: BizStatView;
   chart: BizChartView & { title: string };
   history: { key: string; time: string; text: string }[];
-  settings: { label: string; value: string }[];
+  /** note: chữ xám sau giá trị, vd. "giờ riêng", "T2–CN" */
+  settings: { label: string; value: string; note?: string }[];
   budget: number;
   budgetText: string;
   spent: number;
@@ -309,6 +411,11 @@ export interface BizCampaignFormValues {
   startDate: string;
   endDate: string;
   onlyOpenHours: boolean;
+  /** "Giờ tặng mã": open = theo giờ mở cửa ở Hồ sơ; custom = khung giờ riêng hoursFrom–hoursTo. */
+  hoursMode: 'open' | 'custom';
+  /** "13:00" */
+  hoursFrom: string;
+  hoursTo: string;
 }
 
 export interface BizCampaignFormView {
@@ -323,6 +430,8 @@ export interface BizCampaignFormView {
     shortAddress: string;
     /** "07:00 – 22:00, mỗi ngày" */
     openHoursText: string;
+    /** Khối "Giờ mở cửa theo Hồ sơ": [{ label: "T2–T6", value: "07:00–22:00" }, …] */
+    openHoursRows: { label: string; value: string }[];
   };
   fee: number;
   feeText: string;
@@ -403,6 +512,8 @@ export interface BizReportView {
   weekdays: BizChartView;
   /** Tổng lượt hiện popup quảng cáo của quán (mọi chiến dịch, từ trước tới nay) */
   adViews: BizStatView;
+  /** Khối "Tương tác trong app": check-in có ảnh, người thích quán, lượt xem banner (chỉ số tổng). */
+  interactions: BizStatView[];
   hasData: boolean;
 }
 
@@ -423,9 +534,17 @@ export interface BizProfileView {
   address: string;
   landmark: string;
   category: CategoryKey;
+  /** "Cà phê": loại trên bản đồ (theo ngành) */
+  categoryLabel: string;
+  /** Ngành gọn cho ô chọn 6 ngành (BIZ_INDUSTRY_CHOICES), đọc từ category hiện tại. */
+  industryChoice: BizIndustryChoice;
+  lat: number;
+  lng: number;
   /** imageUrl: ảnh logo đã lưu (null → ô biểu tượng theo ngành) */
   logo: { title: string; sub: string; imageUrl: string | null };
   openHours: { label: string; value: string }[];
+  /** Dòng cho bộ sửa giờ (khớp OpenHoursRow của web): key weekdays/saturday/sunday. */
+  openHoursEdit: BizOpenHoursRow[];
   storefront: { title: string; statusText: string; tone: BizTone };
   invoiceName: string;
   taxCodeMasked: string;
@@ -450,6 +569,9 @@ export interface BizCampaignInput {
   /** ISO, 23:59 giờ VN ngày kết thúc */
   endsAt: string;
   onlyOpenHours: boolean;
+  /** Khung giờ riêng (onlyOpenHours = false). Bỏ trống: cả ngày 00:00–23:59 như trước. */
+  hoursFrom?: string;
+  hoursTo?: string;
 }
 
 export type BizCampaignField = keyof BizCampaignFormValues;
@@ -497,6 +619,33 @@ function dateRange(from: string, to: string): string {
   return vnParts(from).year === vnParts(to).year
     ? `${formatDayMonth(from)} – ${formatDate(to)}`
     : `${formatDate(from)} – ${formatDate(to)}`;
+}
+
+/**
+ * Chiến dịch tặng theo giờ mở cửa: cờ onlyOpenHours và khung giờ đúng bằng giờ mở cửa T2–T6 của quán.
+ * (Dữ liệu cũ có cờ bật nhưng khung giờ riêng 13:00–19:00: coi là giờ riêng, đúng như chữ hiển thị.)
+ */
+function usesOpenHours(c: Pick<Campaign, 'onlyOpenHours' | 'hoursFrom' | 'hoursTo'>, b: Pick<Business, 'openHours'>): boolean {
+  if (!c.onlyOpenHours) return false;
+  const open = parseHours(b.openHours.weekdays);
+  return !open || (open[0] === c.hoursFrom && open[1] === c.hoursTo);
+}
+
+/** Tiền tố mã quầy gợi ý từ tên quán: chữ cuối, bỏ dấu, 3 ký tự hoa ("Cà phê Mây" → "MAY"). */
+export function bizCodePrefix(name: string): string {
+  const words = name
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toUpperCase()
+    .replace(/[^A-Z0-9 ]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  const last = words[words.length - 1] ?? '';
+  const code = (last.length >= 3 ? last : words.join('')).slice(0, 3);
+  return code.padEnd(3, 'X');
 }
 
 /** "07:00 – 22:00" → ["07:00", "22:00"] */
@@ -698,6 +847,22 @@ export function parseBizCampaignForm(
   if (!end) errors.endDate = 'Ngày dạng dd/mm/yyyy.';
   else if (start && end.getTime() < start.getTime()) errors.endDate = 'Phải sau ngày bắt đầu.';
 
+  // "Giờ tặng mã" (WebDnTaoChienDich): hoursMode open = giờ mở cửa; custom = khung giờ riêng. Form cũ chỉ có onlyOpenHours.
+  const onlyOpenHours = raw.hoursMode
+    ? raw.hoursMode === 'open'
+    : raw.onlyOpenHours === 'on' || raw.onlyOpenHours === 'true';
+  let hoursFrom: string | undefined;
+  let hoursTo: string | undefined;
+  if (raw.hoursMode === 'custom') {
+    const from = normTime(raw.hoursFrom);
+    const to = normTime(raw.hoursTo);
+    if (!from) errors.hoursFrom = 'Giờ dạng 13:00.';
+    if (!to) errors.hoursTo = 'Giờ dạng 19:00.';
+    else if (from && to <= from) errors.hoursTo = 'Phải sau giờ bắt đầu.';
+    hoursFrom = from ?? undefined;
+    hoursTo = to ?? undefined;
+  }
+
   if (Object.keys(errors).length > 0 || !start || !end || budget === null) return { input: null, errors };
   return {
     input: {
@@ -710,7 +875,8 @@ export function parseBizCampaignForm(
       dailyCap: cap,
       startsAt: start.toISOString(),
       endsAt: new Date(end.getTime() + DAY_MS - 60_000).toISOString(),
-      onlyOpenHours: raw.onlyOpenHours === 'on' || raw.onlyOpenHours === 'true',
+      onlyOpenHours,
+      ...(hoursFrom && hoursTo ? { hoursFrom, hoursTo } : {}),
     },
     errors,
   };
@@ -725,6 +891,7 @@ export type BizRegistrationField =
   | 'name'
   | 'industry'
   | 'address'
+  | 'landmark'
   | 'contactEmail'
   | 'contactPhone'
   | 'password';
@@ -736,6 +903,8 @@ export interface BizRegistrationInput {
   name: string;
   industry: string;
   address: string;
+  /** "Địa danh gần quán" (không bắt buộc). RPC register_business chưa nhận ô này: lưu bằng updateProfile sau khi gửi. */
+  landmark: string;
   contactEmail: string;
   contactPhone: string;
   draft: boolean;
@@ -755,12 +924,14 @@ export function parseBizRegistration(
     name: v('name'),
     industry: v('industry'),
     address: v('address'),
+    landmark: v('landmark').replace(/\s+/g, ' '),
     contactEmail: v('contactEmail').toLowerCase(),
     contactPhone: v('contactPhone'),
     draft: opts.draft,
   };
   if (!input.name) errors.name = 'Nhập tên hiển thị trên app.';
   if (!EMAIL_RE.test(input.contactEmail)) errors.contactEmail = 'Email chưa đúng, VD lienhe@cuahang.vn.';
+  if (input.landmark.length > 60) errors.landmark = 'Địa danh tối đa 60 ký tự.';
   if (!opts.draft) {
     if (!input.legalName) errors.legalName = 'Nhập tên trên giấy phép.';
     if (!/^\d{10}(-?\d{3})?$/.test(input.taxCode)) errors.taxCode = 'Mã số thuế gồm 10 hoặc 13 chữ số.';
@@ -903,6 +1074,22 @@ export function createBusinessService(db: Db, businessId: string) {
     throw new BizServiceError('Chưa ghi nhận được. Thử lại sau ít phút.');
   }
 
+  /** Check-in có ảnh (ảnh tại quán đã duyệt) và người thích quán: chỉ số tổng, qua RPC (không đọc ai đã thích/chụp). */
+  async function interactionCounts(): Promise<{ checkins: number; likes: number }> {
+    const [checkin, likes] = await Promise.all([
+      db.rpc('business_checkin_count', { businessId }),
+      db.rpc('place_like_counts', { placeRefs: [`biz:${businessId}`] }),
+    ]);
+    return { checkins: checkin?.count ?? 0, likes: likes.find((r) => r.placeRef === `biz:${businessId}`)?.count ?? 0 };
+  }
+
+  function interactionStats(n: { checkins: number; likes: number }): BizStatView[] {
+    return [
+      { label: 'Check-in có ảnh', value: formatNumber(n.checkins), sub: 'khách chụp ảnh tại quán' },
+      { label: 'Người thích quán', value: formatNumber(n.likes), sub: 'trên bản đồ Khám phá của app' },
+    ];
+  }
+
   async function addEvent(campaignId: string, text: string) {
     await db.insert('campaign_events', { campaignId, at: db.now().toISOString(), text });
   }
@@ -1007,13 +1194,14 @@ export function createBusinessService(db: Db, businessId: string) {
     async getOverview(): Promise<BizOverviewView> {
       const now = db.now();
       const period = bizPeriodOf(now);
-      const [b, list, daily, hours, weekdays, manage] = await Promise.all([
+      const [b, list, daily, hours, weekdays, manage, counts] = await Promise.all([
         business(),
         campaigns(),
         stat(scope, 'arrivals_daily', period),
         stat(scope, 'arrivals_by_hour', period),
         stat(scope, 'arrivals_by_weekday', period),
         canManage(),
+        interactionCounts(),
       ]);
       const totals = await monthTotals(period, list);
       const events = await eventsOf(list.map((c) => c.id));
@@ -1033,14 +1221,17 @@ export function createBusinessService(db: Db, businessId: string) {
           {
             label: 'Mã đã dùng',
             value: formatNumber(totals.used),
-            sub: totals.issued ? `${formatPercent(totals.used / totals.issued)} số mã đã tặng` : 'chưa có mã nào',
+            sub: totals.issued
+              ? `= mở app hãng kèm mã, ${formatPercent(totals.used / totals.issued)} số mã đã tặng`
+              : '= mở app hãng kèm mã, chưa có mã nào',
           },
           { label: 'Đã chi', value: formatVnd(totals.spent), sub: 'giá trị giảm cộng phí dịch vụ' },
           {
-            label: 'Chi phí mỗi chuyến đến',
+            label: 'Chi phí mỗi chuyến',
             value: totals.used ? formatVnd(Math.round(totals.spent / totals.used)) : '—',
             sub: 'mỗi khách đặt xe tới vùng quán',
           },
+          ...interactionStats(counts),
         ],
         daily: dailyChart(daily, 'chuyến', 'số chuyến đến vùng quán mỗi ngày'),
         wallet: {
@@ -1048,8 +1239,16 @@ export function createBusinessService(db: Db, businessId: string) {
           noteText: cover
             ? `Đủ khoảng ${formatNumber(cover.codes)} mã ${cover.service}. Ví hết thì chiến dịch tự dừng.`
             : `Chưa có chiến dịch đang chạy. Mỗi mã được dùng trừ giá trị giảm cộng ${formatVnd(FEE)} phí dịch vụ.`,
-          tone: cover && daysLeft < 7 ? 'amber' : 'grey',
+          tone: 'grey',
         },
+        lowBalance:
+          cover && daysLeft < 7
+            ? {
+                text: `Ví còn ${formatVnd(b.walletBalance)}, ${
+                  daysLeft < 1 ? 'không đủ cho 1 ngày' : `đủ khoảng ${formatNumber(Math.floor(daysLeft))} ngày`
+                }.`,
+              }
+            : null,
         peakText: peakText || null,
         campaigns: list
           .filter((c) => c.status === 'active' || c.status === 'paused' || c.status === 'pending' || c.status === 'draft')
@@ -1107,7 +1306,12 @@ export function createBusinessService(db: Db, businessId: string) {
       if (!c || c.businessId !== businessId) return null;
       const lastDay = Math.min(db.now().getTime(), new Date(c.endsAt).getTime());
       const period = bizPeriodOf(Math.max(lastDay, new Date(c.startsAt).getTime()));
-      const [events, daily, manage] = await Promise.all([eventsOf([c.id]), stat(`cp:${c.id}`, 'codes_used_daily', period), canManage()]);
+      const [events, daily, manage, biz] = await Promise.all([
+        eventsOf([c.id]),
+        stat(`cp:${c.id}`, 'codes_used_daily', period),
+        canManage(),
+        business(),
+      ]);
       const state = stateNow(c);
       const st = STATUS[state];
       const service = bizServiceLabel(c.providerId, c.vehicleClass);
@@ -1121,7 +1325,8 @@ export function createBusinessService(db: Db, businessId: string) {
         status: state,
         statusLabel: statusLabelOf(state, c),
         statusTone: st.tone,
-        subtitle: [dateRange(c.startsAt, c.endsAt), `${c.hoursFrom}–${c.hoursTo}`, service, `${formatMeters(c.radiusM)} quanh quán`].join(' · '),
+        // Chưa có ngày trong tuần riêng (G06): mọi chiến dịch tặng mọi ngày.
+        subtitle: [dateRange(c.startsAt, c.endsAt), `${c.hoursFrom}–${c.hoursTo}, mọi ngày`, service, `${formatMeters(c.radiusM)} quanh quán`].join(' · '),
         canPause: manage && c.status === 'active',
         canResume: manage && c.status === 'paused' && !!c.approvedAt && c.pausedBy !== 'frego',
         canEditBudget: manage && c.status !== 'ended' && c.status !== 'rejected',
@@ -1151,7 +1356,8 @@ export function createBusinessService(db: Db, businessId: string) {
           { label: 'Hãng và loại xe', value: service },
           { label: 'Mức giảm', value: `${formatVnd(c.amount)} mỗi chuyến` },
           { label: 'Vùng áp dụng', value: `${formatMeters(c.radiusM)} quanh quán` },
-          { label: 'Khung giờ', value: `${c.hoursFrom} – ${c.hoursTo} mỗi ngày` },
+          { label: 'Khung giờ', value: `${c.hoursFrom}–${c.hoursTo}`, note: usesOpenHours(c, biz) ? 'giờ mở cửa' : 'giờ riêng' },
+          { label: 'Ngày tặng', value: 'Mọi ngày', note: 'T2–CN' },
           { label: 'Tối đa mỗi ngày', value: `${formatNumber(c.dailyCap)} mã` },
         ],
         budget: c.budget,
@@ -1240,6 +1446,10 @@ export function createBusinessService(db: Db, businessId: string) {
           category: b.category,
           shortAddress: shortAddress(b),
           openHoursText: openHoursText(b.openHours),
+          openHoursRows: bizOpenHoursRows(b.openHours).map((r) => ({
+            label: r.label,
+            value: r.closed ? BIZ_CLOSED_TEXT : r.open && r.close ? `${r.open}–${r.close}` : b.openHours[r.key],
+          })),
         },
         fee: FEE,
         feeText: formatVnd(FEE),
@@ -1266,7 +1476,11 @@ export function createBusinessService(db: Db, businessId: string) {
           dailyCap: String(from?.dailyCap ?? 30),
           startDate: formatDate(startDate ?? nextMonthStart),
           endDate: formatDate(startDate && from ? from.endsAt : nextMonthEnd),
-          onlyOpenHours: from?.onlyOpenHours ?? true,
+          onlyOpenHours: from ? usesOpenHours(from, b) : false,
+          // Mới: khung giờ riêng 13:00–19:00 như bảng thiết kế; sửa / sao chép: theo chiến dịch gốc.
+          hoursMode: from && usesOpenHours(from, b) ? 'open' : 'custom',
+          hoursFrom: from && !usesOpenHours(from, b) ? from.hoursFrom : '13:00',
+          hoursTo: from && !usesOpenHours(from, b) ? from.hoursTo : '19:00',
         },
         canManage: manage,
       };
@@ -1283,7 +1497,11 @@ export function createBusinessService(db: Db, businessId: string) {
       await requireOwner();
       const b = await business();
       const now = db.now().toISOString();
-      const hours = input.onlyOpenHours ? parseHours(b.openHours.weekdays) ?? ['07:00', '22:00'] : (['00:00', '23:59'] as [string, string]);
+      const hours: [string, string] = input.onlyOpenHours
+        ? parseHours(b.openHours.weekdays) ?? ['07:00', '22:00']
+        : input.hoursFrom && input.hoursTo
+          ? [input.hoursFrom, input.hoursTo]
+          : ['00:00', '23:59'];
       const fields = {
         name: input.name,
         providerId: input.providerId,
@@ -1341,7 +1559,7 @@ export function createBusinessService(db: Db, businessId: string) {
       const now = db.now();
       const period = bizPeriodOf(now);
       const prev = prevPeriod(period);
-      const [list, daily, hours, weekdays, services, districts, distance] = await Promise.all([
+      const [list, daily, hours, weekdays, services, districts, distance, counts] = await Promise.all([
         campaigns(),
         stat(scope, 'arrivals_daily', period),
         stat(scope, 'arrivals_by_hour', period),
@@ -1349,7 +1567,9 @@ export function createBusinessService(db: Db, businessId: string) {
         stat(scope, 'arrivals_by_service', period),
         stat(scope, 'origin_district', period),
         stat(scope, 'avg_distance_m', period),
+        interactionCounts(),
       ]);
+      const bannerViews = list.reduce((s, c) => s + (c.adViewCount ?? 0), 0);
       const [totals, prevTotals, events] = await Promise.all([
         monthTotals(period, list),
         monthTotals(prev, list),
@@ -1460,10 +1680,11 @@ export function createBusinessService(db: Db, businessId: string) {
               ? `${WEEKDAY_NAME[weekdayRows[wkMax].key].replace(/^t/, 'T')} nhiều chuyến nhất với ${formatNumber(weekdayRows[wkMax].value)} chuyến`
               : 'Chưa có số liệu theo ngày trong tuần',
         },
-        adViews: adViewsStat(
-          list.reduce((s, c) => s + (c.adViewCount ?? 0), 0),
-          await adSince(),
-        ),
+        adViews: adViewsStat(bannerViews, await adSince()),
+        interactions: [
+          ...interactionStats(counts),
+          { label: 'Lượt xem banner', value: formatNumber(bannerViews), sub: 'banner ưu đãi của quán trong app' },
+        ],
         hasData: daily.length > 0 || totals.used > 0,
       };
     },
@@ -1513,6 +1734,15 @@ export function createBusinessService(db: Db, businessId: string) {
             : `Voucher chuyến này là quà của ${b.name}.`,
         },
         rules: AD_RULES,
+        offer: {
+          placeLine: [b.name, [shortAddress(b).split(',')[0], b.landmark ? `gần ${b.landmark}` : ''].filter(Boolean).join(', ')]
+            .filter(Boolean)
+            .join(' · '),
+          hoursFrom: sample?.hoursFrom ?? '13:00',
+          hoursTo: sample?.hoursTo ?? '19:00',
+          codePrefix: bizCodePrefix(b.name),
+          sampleCode: `${bizCodePrefix(b.name)}-2T1`,
+        },
       };
     },
 
@@ -1562,7 +1792,7 @@ export function createBusinessService(db: Db, businessId: string) {
         ['arrivals_by_service', 'Theo hãng và loại xe'],
         ['origin_district', 'Khách đi từ đâu (quận nơi đón)'],
       ];
-      const totals = await monthTotals(period, list);
+      const [totals, counts] = await Promise.all([monthTotals(period, list), interactionCounts()]);
       const cell = (s: string | number) => {
         const t = String(s);
         return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
@@ -1572,6 +1802,10 @@ export function createBusinessService(db: Db, businessId: string) {
         ['Mã đã tặng', `Tháng ${periodText(period)}`, totals.issued],
         ['Mã đã dùng (chuyến đến vùng quán)', `Tháng ${periodText(period)}`, totals.used],
         ['Đã chi (đ)', `Tháng ${periodText(period)}`, totals.spent],
+        // Chỉ số tổng tới hôm nay (không theo tháng): check-in có ảnh, người thích quán, lượt xem banner.
+        ['Check-in có ảnh', `Đến ${formatDate(now)}`, counts.checkins],
+        ['Người thích quán', `Đến ${formatDate(now)}`, counts.likes],
+        ['Lượt xem banner', `Đến ${formatDate(now)}`, list.reduce((s, c) => s + (c.adViewCount ?? 0), 0)],
       ];
       for (const [metric, label] of metrics) {
         for (const r of await stat(scope, metric, period)) {
@@ -1768,6 +2002,10 @@ export function createBusinessService(db: Db, businessId: string) {
         address: b.address,
         landmark: b.landmark,
         category: b.category,
+        categoryLabel: CATEGORY_LABEL[b.category] ?? b.category,
+        industryChoice: INDUSTRY_OF_CATEGORY[b.category] ?? 'Khác',
+        lat: b.lat,
+        lng: b.lng,
         logo: b.logoUrl
           ? { title: `Logo · ${logoName || 'ảnh đã tải'}`, sub: 'Ảnh vuông 1080 × 1080, dùng mặc định cho chiến dịch', imageUrl: b.logoUrl }
           : { title: 'Logo · biểu tượng theo ngành', sub: 'Tải ảnh vuông 1080 × 1080 để dùng mặc định cho chiến dịch', imageUrl: null },
@@ -1776,6 +2014,7 @@ export function createBusinessService(db: Db, businessId: string) {
           { label: 'Thứ Bảy', value: b.openHours.saturday },
           { label: 'Chủ nhật', value: b.openHours.sunday },
         ],
+        openHoursEdit: bizOpenHoursRows(b.openHours),
         storefront: b.storefrontVerified
           ? { title: 'Ảnh mặt tiền cửa hàng', statusText: 'Frego đã xác nhận', tone: 'green' }
           : { title: 'Ảnh mặt tiền cửa hàng', statusText: 'Chờ Frego xác nhận', tone: 'amber' },

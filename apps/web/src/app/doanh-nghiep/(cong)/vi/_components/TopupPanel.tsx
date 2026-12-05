@@ -1,11 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Button, Callout, Panel, Segmented } from '@/components/web';
+import { Button, Callout, CopyText, Panel, Segmented } from '@/components/web';
 import type { FormState } from '@/app/doanh-nghiep/_lib/form-state';
 import { useFormSubmit } from '@/app/doanh-nghiep/_lib/use-form-submit';
 import { reportTransferAction, startPayosTopupAction } from '../actions';
-import { CopyField } from './CopyField';
 
 type Bank = { bankName: string; accountNumber: string; accountName: string; branch: string };
 
@@ -85,9 +84,9 @@ export function TopupPanel({
                 Chủ tài khoản: <b className="font-semibold text-ink">{bank.accountName}</b>
               </span>
             </div>
-            <CopyField label="Số tài khoản" value={bank.accountNumber} mono />
-            <CopyField label="Số tiền" value={label} copyValue={amount} />
-            <CopyField label="Nội dung chuyển khoản" value={nextReference} mono />
+            <CopyText variant="field" label="Số tài khoản" value={bank.accountNumber} mono />
+            <CopyText variant="field" label="Số tiền" value={amount} display={label} />
+            <CopyText variant="field" label="Nội dung chuyển khoản" value={nextReference} mono />
             <span className="text-[13px] leading-normal text-ink-2">
               Ghi đúng nội dung <b className="font-semibold text-ink">{nextReference}</b>: mỗi lần nạp có nội dung riêng để Frego khớp đúng
               lần nạp này.

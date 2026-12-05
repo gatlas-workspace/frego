@@ -180,6 +180,14 @@ export const icons = {
   calendar: [r(4, 5.5, 16, 14.5, 2), p('M4 10h16M8.5 3.5v4M15.5 3.5v4')],
   /** Nhóm người (hàng "và N người khác") */
   users: [c(9, 9, 3), p('M3.5 19c.9-3 3-4.6 5.5-4.6s4.6 1.6 5.5 4.6'), p('M15 6.2a3 3 0 0 1 0 5.6M17 14.6c1.7.5 2.9 2 3.5 4.4')],
+  /** Gọi điện (hàng hotline, V32-TaiKhoan) */
+  phone: [p('M6.5 4h3l1.5 4-2 1.3a10 10 0 0 0 5.7 5.7l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2A16 16 0 0 1 4.5 6.2 2 2 0 0 1 6.5 4Z')],
+  /** Ổ khoá (ghi chú riêng tư, ô chỉ đọc; V32-LichHen, V32-RuBan*, V32-SuaThongTin) */
+  lock: [r(5, 10.5, 14, 10, 2.5), p('M8 10.5V8a4 4 0 0 1 8 0v2.5')],
+  /** Chia sẻ (V32-RuBanDaGui, V32-KhamPhaQuan) */
+  share: [p('M12 3.5v11M8 7.5l4-4 4 4M8.5 10.5H7A2.5 2.5 0 0 0 4.5 13v5A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5v-5a2.5 2.5 0 0 0-2.5-2.5h-1.5')],
+  /** Mũi tên sang phải (V32-ChiTietMa) */
+  arrow: [p('M5 12h14M13 6l6 6-6 6')],
 } satisfies Record<string, IconShape[]>;
 
 export type IconName = keyof typeof icons;

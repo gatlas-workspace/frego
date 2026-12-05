@@ -33,21 +33,40 @@ function unproject(x: number, y: number, z: number): LatLng {
 export type PinMapProps = {
   /** Tâm ban đầu (vị trí ghim hiện tại). */
   initial: LatLng;
-  /** Đang lưu: khoá nút lưu, đổi chữ thành "Đang lưu…". */
-  saving: boolean;
-  /** Bấm nút lưu: nhận toạ độ tâm khung (đầu ghim). */
-  onSave: (p: LatLng) => void;
-  /** Chữ nút lưu. Mặc định "Lưu vị trí ghim" (Hồ sơ dùng "Lưu ghim"). */
-  saveLabel?: string;
-  /** Có → hiện nút phụ "Hủy" cạnh nút lưu (Hồ sơ: thoát chế độ sửa ghim). */
-  onCancel?: () => void;
-  /** Tên vùng bản đồ cho trình đọc màn hình. Mặc định câu hướng dẫn kéo và phím tắt. */
+  /** Tên vùng bản đồ cho trình đọc màn hình. Mặc định câu hướng dẫn kéo và phím tắt (chỉ xem: "Bản đồ vị trí ghim"). */
   ariaLabel?: string;
-};
+} & (
+  | {
+      readOnly?: false;
+      /** Đang lưu: khoá nút lưu, đổi chữ thành "Đang lưu…". */
+      saving: boolean;
+      /** Bấm nút lưu: nhận toạ độ tâm khung (đầu ghim). */
+      onSave: (p: LatLng) => void;
+      /** Chữ nút lưu. Mặc định "Lưu vị trí ghim" (Hồ sơ dùng "Lưu ghim"). */
+      saveLabel?: string;
+      /** Có → hiện nút phụ "Hủy" cạnh nút lưu (Hồ sơ: thoát chế độ sửa ghim). */
+      onCancel?: () => void;
+      height?: never;
+    }
+  | {
+      /**
+       * Chỉ xem: bản đồ tĩnh có ghim giữa khung (Hồ sơ lúc chưa sửa ghim; Duyệt "Vị trí cũ / Vị trí mới").
+       * Không kéo, không phím, không nút; là một ảnh (`role="img"`) với nhãn `ariaLabel`.
+       */
+      readOnly: true;
+      /** Cao khung (px). Mặc định 180. */
+      height?: number;
+      saving?: never;
+      onSave?: never;
+      saveLabel?: never;
+      onCancel?: never;
+    }
+);
 
 export type { LatLng as PinMapLatLng };
 
-export function PinMap({ initial, saving, onSave, saveLabel = 'Lưu vị trí ghim', onCancel, ariaLabel }: PinMapProps) {
+export function PinMap(props: PinMapProps) {
+  const { initial, ariaLabel } = props;
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; cx: number; cy: number } | null>(null);
   const [size, setSize] = useState({ w: 640, h: 320 });
@@ -111,6 +130,51 @@ export function PinMap({ initial, saving, onSave, saveLabel = 'Lưu vị trí gh
     }
   };
 
+  const pin = (
+    // Ghim cố định giữa khung: đầu ghim chạm đúng tâm.
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 34"
+      width="30"
+      height="42"
+      className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full drop-shadow"
+    >
+      <path d="M12 0C5.4 0 0 5.3 0 11.9 0 20.8 12 34 12 34s12-13.2 12-22.1C24 5.3 18.6 0 12 0Z" className="fill-danger" />
+      <circle cx="12" cy="12" r="4.5" className="fill-white" />
+    </svg>
+  );
+  const tileImgs = tiles.map((t) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      key={t.key}
+      src={t.src}
+      alt=""
+      width={TILE}
+      height={TILE}
+      draggable={false}
+      className="pointer-events-none absolute max-w-none"
+      style={{ left: t.x, top: t.y }}
+    />
+  ));
+  const credit = <span className="absolute bottom-1 right-1 rounded-ctl bg-white/90 px-1 text-[11px] text-ink-2">© OpenStreetMap</span>;
+
+  if (props.readOnly) {
+    return (
+      <div
+        ref={box}
+        role="img"
+        aria-label={ariaLabel ?? `Bản đồ vị trí ghim ${center.lat.toFixed(5)}, ${center.lng.toFixed(5)}`}
+        className="relative w-full select-none overflow-hidden rounded-frame border border-line bg-hover"
+        style={{ height: props.height ?? 180 }}
+      >
+        {tileImgs}
+        {pin}
+        {credit}
+      </div>
+    );
+  }
+
+  const { saving, onSave, saveLabel = 'Lưu vị trí ghim', onCancel } = props;
   return (
     <div className="flex flex-col gap-2">
       <div
@@ -128,30 +192,8 @@ export function PinMap({ initial, saving, onSave, saveLabel = 'Lưu vị trí gh
         onKeyDown={onKey}
         className="relative h-[320px] w-full cursor-grab touch-none select-none overflow-hidden rounded-frame border border-line bg-hover outline-offset-2 focus-visible:outline-2 focus-visible:outline-blue active:cursor-grabbing max-[480px]:h-[260px]"
       >
-        {tiles.map((t) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={t.key}
-            src={t.src}
-            alt=""
-            width={TILE}
-            height={TILE}
-            draggable={false}
-            className="pointer-events-none absolute max-w-none"
-            style={{ left: t.x, top: t.y }}
-          />
-        ))}
-        {/* Ghim cố định giữa khung: đầu ghim chạm đúng tâm. */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 34"
-          width="30"
-          height="42"
-          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full drop-shadow"
-        >
-          <path d="M12 0C5.4 0 0 5.3 0 11.9 0 20.8 12 34 12 34s12-13.2 12-22.1C24 5.3 18.6 0 12 0Z" className="fill-danger" />
-          <circle cx="12" cy="12" r="4.5" className="fill-white" />
-        </svg>
+        {tileImgs}
+        {pin}
         <div className="absolute right-2 top-2 flex flex-col gap-1">
           <Button type="button" variant="secondary" size="sm" aria-label="Phóng to" onClick={() => setZoom((z) => Math.min(MAX_Z, z + 1))}>
             +
@@ -160,7 +202,7 @@ export function PinMap({ initial, saving, onSave, saveLabel = 'Lưu vị trí gh
             −
           </Button>
         </div>
-        <span className="absolute bottom-1 right-1 rounded-ctl bg-white/90 px-1 text-[11px] text-ink-2">© OpenStreetMap</span>
+        {credit}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[12px] text-ink-2 tabular-nums">

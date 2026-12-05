@@ -3,8 +3,8 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Icon, T } from '@/components/ui';
-import { Float, pressScale, useReducedMotion } from '@/components/motion';
-import { colors, radius } from '@/theme/tokens';
+import { pressScale, useReducedMotion } from '@/components/motion';
+import { colors, HIT, iconSize, radius, shadow } from '@/theme/tokens';
 
 const VB_W = 390;
 const VB_H = 220;
@@ -154,9 +154,9 @@ export function HomeCoverArt({ cover }: { cover?: HomeCover | null }) {
           <CityArt />
           {size.w > 0 ? (
             <>
-              <Float index={1} style={{ position: 'absolute', left: ox + 298 * s, top: oy + 118 * s, transform: [{ rotate: '-10deg' }] }}>
+              <View style={{ position: 'absolute', left: ox + 298 * s, top: oy + 118 * s, transform: [{ rotate: '-10deg' }] }}>
                 <Ticket s={s} />
-              </Float>
+              </View>
               <Driving width={size.w} top={oy + 149 * s} duration={9000} offset={0.15} restX={ox + 70 * s}>
                 <Bike s={s} />
               </Driving>
@@ -184,39 +184,66 @@ function Ticket({ s }: { s: number }) {
 }
 
 export interface HomeHeroProps {
-  /** "Chào Minh Anh" — rỗng thì chỉ hiện "Xin chào" */
+  /** Tên ở lời chào ("Chào Minh Anh"); rỗng thì "Chào bạn" (V32-TrangChuKhach). */
   name: string;
-  /** "3 mã · 1.250 điểm" */
+  /** Viên ví "3 mã · 1.250 điểm" (người dùng đã đăng nhập). */
   chip: string;
   onChip: () => void;
+  /** Khách: viên trắng "Đăng nhập" thay viên ví (V32-TrangChuKhach). */
+  guest?: boolean;
+  onSignIn?: () => void;
   cover?: HomeCover | null;
 }
 
-/** Dải đầu Trang chủ: lời chào + nút mã/điểm cùng hàng, tiêu đề lớn bên dưới; chừa 44px đáy cho thẻ tìm kiếm đè lên. */
-export function HomeHero({ name, chip, onChip, cover, topInset }: HomeHeroProps & { topInset: number }) {
+/** Viên 44 bo 22 trên dải tím: tím đậm chữ trắng (ví) hoặc trắng chữ tím (đăng nhập). */
+function HeroPill({ label, icon, tone, a11yLabel, onPress }: { label: string; icon: 'ticket' | 'user'; tone: 'deep' | 'white'; a11yLabel: string; onPress: () => void }) {
+  const fg = tone === 'deep' ? colors.white : colors.primary;
   return (
-    <View style={{ paddingTop: topInset, paddingHorizontal: 20, paddingBottom: 68, gap: 6, overflow: 'hidden' }}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={a11yLabel}
+      style={({ pressed }) => [
+        {
+          minHeight: HIT,
+          paddingHorizontal: tone === 'deep' ? 14 : 16,
+          borderRadius: radius.fchip,
+          backgroundColor: tone === 'deep' ? colors.primaryDeep : colors.white,
+          boxShadow: tone === 'white' ? shadow.floatButton : undefined,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+        },
+        pressScale(pressed),
+      ]}
+    >
+      <Icon name={icon} size={iconSize.md} color={fg} strokeWidth={iconSize.stroke} />
+      <T variant="meta" weight={700} color={fg} numberOfLines={1}>
+        {label}
+      </T>
+    </Pressable>
+  );
+}
+
+/**
+ * Dải đầu Trang chủ (V32-TrangChu, V32-TrangChuKhach): ảnh bìa, lời chào + viên ví / Đăng nhập cùng hàng,
+ * tiêu đề t-display; chừa 72 đáy cho thẻ tìm chuyến đè lên 48.
+ */
+export function HomeHero({ name, chip, onChip, guest, onSignIn, cover, topInset }: HomeHeroProps & { topInset: number }) {
+  return (
+    <View style={{ paddingTop: topInset, paddingHorizontal: 20, paddingBottom: 72, gap: 6, overflow: 'hidden' }}>
       <HomeCoverArt cover={cover} />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <T size={14} weight={500} lineHeight={20} color={colors.primarySoft2} numberOfLines={1} style={{ flexShrink: 1 }}>
-          {name ? `Chào ${name}` : 'Xin chào'}
+        <T variant="meta" weight={500} color={colors.onHero} numberOfLines={1} style={{ flexShrink: 1 }}>
+          {name ? `Chào ${name}` : 'Chào bạn'}
         </T>
-        <Pressable
-          onPress={onChip}
-          accessibilityRole="button"
-          accessibilityLabel={`${chip}. Mở Ví voucher`}
-          style={({ pressed }) => [
-            { minHeight: 44, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.primaryDeep, flexDirection: 'row', alignItems: 'center', gap: 8 },
-            pressScale(pressed),
-          ]}
-        >
-          <Icon name="ticket" size={18} color={colors.white} strokeWidth={2} />
-          <T weight={700} size={14} lineHeight={18} color={colors.white} numberOfLines={1}>
-            {chip}
-          </T>
-        </Pressable>
+        {guest ? (
+          <HeroPill label="Đăng nhập" icon="user" tone="white" a11yLabel="Đăng nhập" onPress={onSignIn ?? onChip} />
+        ) : (
+          <HeroPill label={chip} icon="ticket" tone="deep" a11yLabel={`${chip}. Mở Ví voucher`} onPress={onChip} />
+        )}
       </View>
-      <T accessibilityRole="header" weight={800} size={26} lineHeight={32} color={colors.white} style={{ letterSpacing: -0.4 }}>
+      <T variant="display" accessibilityRole="header" color={colors.white} style={{ paddingTop: 2 }}>
         Hôm nay đi đâu?
       </T>
     </View>

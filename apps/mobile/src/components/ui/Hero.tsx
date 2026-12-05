@@ -50,19 +50,33 @@ const HERO_TINT = { chip: 0.16, dash: 0.35 } as const;
 export interface HeroChipProps {
   /** Chữ, VD "Tài trợ", "HSD 31/12/2026". */
   text: string;
+  /** `tint` (mặc định): nền trắng 16%, chữ trắng · `white`: nền trắng đặc, chữ `primary` (V32-MoApp "Quà của Cà phê Mây"). */
+  tone?: 'tint' | 'white';
   style?: StyleProp<ViewStyle>;
 }
 
-/** Chip trắng mờ trên thẻ tím (`.chip` cao 24, nền trắng 16%, chữ trắng t-label). */
-export function HeroChip({ text, style }: HeroChipProps) {
+/** Chip trên thẻ tím (`.chip` cao 24, t-label): trắng mờ 16% chữ trắng, hoặc trắng đặc chữ tím. */
+export function HeroChip({ text, tone = 'tint', style }: HeroChipProps) {
+  const solid = tone === 'white';
   return (
     <View style={[{ flexDirection: 'row' }, style]}>
-      <View style={{ minHeight: 24, paddingHorizontal: space[2], borderRadius: radius.chip, justifyContent: 'center', overflow: 'hidden' }}>
-        <View
-          pointerEvents="none"
-          style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: colors.white, opacity: HERO_TINT.chip }}
-        />
-        <T variant="label" color={colors.white} numberOfLines={1} tabular>
+      <View
+        style={{
+          minHeight: 24,
+          paddingHorizontal: space[2],
+          borderRadius: radius.chip,
+          justifyContent: 'center',
+          overflow: 'hidden',
+          backgroundColor: solid ? colors.white : undefined,
+        }}
+      >
+        {solid ? null : (
+          <View
+            pointerEvents="none"
+            style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: colors.white, opacity: HERO_TINT.chip }}
+          />
+        )}
+        <T variant="label" color={solid ? colors.primary : colors.white} numberOfLines={1} tabular>
           {text}
         </T>
       </View>

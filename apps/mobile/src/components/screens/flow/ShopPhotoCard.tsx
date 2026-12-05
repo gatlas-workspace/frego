@@ -1,13 +1,13 @@
-// Khối "Ghé quán? Chụp ảnh nhận điểm" ở màn Báo giá (UI v3: V3-BaoGia.dc.html).
+// Khối "Ghé quán? Chụp ảnh nhận điểm" ở màn Báo giá (bảng V32-BaoGia).
 // Chỉ chụp bằng máy ảnh (không chọn ảnh cũ), kèm vị trí lúc chụp; máy chủ kiểm vị trí ≤ 150 m, giờ chụp, ảnh trùng; Frego duyệt rồi mới cộng điểm.
 import { useMutation, useQuery } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { Image, View } from 'react-native';
-import { Button, Icon, T } from '@/components/ui';
-import { Pop, Rise } from '@/components/motion';
+import { formatTime } from '@frego/core';
+import { Button, Chip, Icon, Object3D, StateView, T } from '@/components/ui';
 import { refreshAll, useApi } from '@/lib/api';
-import { colors, radius } from '@/theme/tokens';
+import { colors, elevation, iconSize, radius, space } from '@/theme/tokens';
 
 type Shot = { file: Blob | { uri: string }; uri: string; takenAt: string; lat: number; lng: number };
 
@@ -25,7 +25,7 @@ async function currentPosition(): Promise<{ lat: number; lng: number }> {
 
 export function ShopPhotoCard({ tripId }: { tripId: string }) {
   const { svc } = useApi();
-  const state = useQuery({ queryKey: ['shop-photo', tripId], queryFn: () => svc.getShopPhotoState(tripId) });
+  const state = useQuery({ queryKey: ['shop-photo', tripId], queryFn: () => svc.getShopPhotoCard(tripId) });
   const [shot, setShot] = useState<Shot | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +61,18 @@ export function ShopPhotoCard({ tripId }: { tripId: string }) {
     }
   };
 
-  const box = { padding: 14, gap: 12, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface } as const;
+  const head = (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[3] }}>
+      <Object3D name={s.category} size="row" tile="deal" />
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <T variant="card" accessibilityRole="header">
+          Ghé {s.shopName}? Chụp ảnh nhận điểm
+        </T>
+        <T variant="sub">Chụp mặt tiền hoặc món bạn gọi ngay tại quán. Frego kiểm tra vị trí và giờ chụp khớp quán rồi cộng điểm.</T>
+      </View>
+      <Chip text={`+${s.points}`} tone="brand" size="sm" />
+    </View>
+  );
 
   if (s.status !== 'none') {
     const msg =
@@ -72,60 +83,45 @@ export function ShopPhotoCard({ tripId }: { tripId: string }) {
           : `Ảnh chưa được duyệt${s.rejectReason ? `: ${s.rejectReason}` : ''}.`;
     const ok = s.status !== 'rejected';
     return (
-      <Rise>
-        <View role="status" style={{ padding: 12, borderRadius: radius.card, backgroundColor: ok ? colors.goodSoft : colors.badSoft, flexDirection: 'row', gap: 10 }}>
-          <Pop delay={150}>
-            <Icon name={ok ? 'check' : 'info'} size={20} color={ok ? colors.good : colors.bad} strokeWidth={2.6} />
-          </Pop>
-          <T weight={700} size={14} lineHeight={20} color={ok ? colors.good : colors.bad} style={{ flex: 1 }}>
-            {msg}
-          </T>
-        </View>
-      </Rise>
+      <View style={[elevation.e1, { padding: space[4], gap: space[3], borderRadius: radius.panel }]}>
+        {head}
+        {ok ? (
+          <View role="status" style={{ paddingVertical: space[3], paddingHorizontal: 14, borderRadius: radius.row, backgroundColor: colors.goodBg, flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+            <Icon name="check" size={iconSize.md} color={colors.goodInk} strokeWidth={iconSize.stroke} />
+            <T variant="sub" weight={600} color={colors.goodInk} style={{ flex: 1, minWidth: 0 }}>
+              {msg}
+            </T>
+          </View>
+        ) : (
+          <StateView kind="error" message={msg} />
+        )}
+      </View>
     );
   }
 
   return (
-    <View style={box}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <T accessibilityRole="header" weight={800} size={15} lineHeight={20}>
-            Ghé {s.shopName}? Chụp ảnh nhận điểm
-          </T>
-          <T size={13} lineHeight={18} color={colors.ink2}>
-            Chụp ngay tại quán trong 24 giờ sau chuyến. Frego kiểm tra vị trí rồi cộng điểm.
-          </T>
-        </View>
-        <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: colors.primarySoft }}>
-          <T weight={800} size={12} lineHeight={16} color={colors.primaryDeep}>
-            +{s.points}
-          </T>
-        </View>
-      </View>
+    <View style={[elevation.e1, { padding: space[4], gap: space[3], borderRadius: radius.panel }]}>
+      {head}
       {shot ? (
-        <View style={{ gap: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Image source={{ uri: shot.uri }} accessibilityLabel={`Ảnh vừa chụp tại ${s.shopName}`} style={{ width: 88, height: 88, borderRadius: 12, backgroundColor: colors.surfaceAlt }} />
-            <View style={{ flex: 1, gap: 6 }}>
-              <T weight={700} size={14} lineHeight={19}>
-                Ảnh vừa chụp
-              </T>
-              <Button label="Chụp lại" variant="outline" size="sm" block={false} onPress={take} disabled={busy || send.isPending} />
+        <View style={{ gap: space[3] }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+            <Image
+              source={{ uri: shot.uri }}
+              accessibilityLabel={`Ảnh vừa chụp tại ${s.shopName}`}
+              style={{ width: 112, height: 72, borderRadius: radius.small, backgroundColor: colors.deal }}
+            />
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <T variant="card">Ảnh đã chụp</T>
+              <T variant="sub">{`Chụp lúc ${formatTime(shot.takenAt)} · kèm vị trí`}</T>
             </View>
+            <Button label="Chụp lại" variant="text" size="xs" block={false} onPress={take} disabled={busy || send.isPending} />
           </View>
-          <Button label={send.isPending ? 'Đang gửi…' : 'Gửi ảnh'} badge={`+${s.points} điểm`} onPress={() => send.mutate(shot)} disabled={send.isPending} />
+          <Button label="Gửi ảnh" badge={`+${s.points} điểm`} size="md" loading={send.isPending} onPress={() => send.mutate(shot)} />
         </View>
       ) : (
-        <Button label={busy ? 'Đang mở máy ảnh…' : 'Chụp ảnh tại quán'} icon="camera" variant="secondary" onPress={take} disabled={busy} />
+        <Button label={busy ? 'Đang mở máy ảnh…' : 'Chụp ảnh tại quán'} icon="camera" variant="dashed" loading={busy} onPress={take} />
       )}
-      {error ? (
-        <T size={13} lineHeight={19} color={colors.bad} accessibilityLiveRegion="polite">
-          {error}
-        </T>
-      ) : null}
-      <T size={12} lineHeight={17} color={colors.muted}>
-        Ảnh chỉ Frego xem để duyệt, quán không thấy ảnh hay thông tin của bạn.
-      </T>
+      {error ? <StateView kind="error" message={error} /> : null}
     </View>
   );
 }

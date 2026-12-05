@@ -183,7 +183,9 @@ export type Object3DUiKey =
   | 'cafe' | 'book' | 'cake' | 'bowl' | 'tea' | 'shop'
   | 'gift' | 'coupon' | 'coins' | 'wallet' | 'envelope'
   | 'check' | 'hourglass' | 'pin' | 'bell' | 'lock' | 'compass'
-  | 'cheaper' | 'within' | 'pricier';
+  | 'cheaper' | 'within' | 'pricier'
+  /** Rủ bạn, lịch hẹn (FLOW5J.md) */
+  | 'buddy' | 'invite' | 'popper' | 'group' | 'wave';
 
 /** Khoá vật 3D cho loại địa điểm (thiings/dl2). */
 export type Object3DPlaceKey =

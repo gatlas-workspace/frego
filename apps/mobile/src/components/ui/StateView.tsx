@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 import { Button } from './Button';
+import { Halo } from './Halo';
 import { Icon } from './Icon';
 import { Object3D, type Object3DProps } from './Object3D';
 import { T } from './Text';
 import { FadeIn } from '@/components/motion';
-import { elevation, iconSize, motion, radius, space, st } from '@/theme/tokens';
+import { colors, elevation, iconSize, motion, radius, space, st } from '@/theme/tokens';
 
 /* ───────────────────────── Khung chờ (`.st-skel`) ───────────────────────── */
 
@@ -89,10 +90,16 @@ export interface StateLoadingProps extends StateBase {
 
 export interface StateEmptyProps extends StateBase {
   kind: 'empty';
-  /** Tiêu đề: `sm` dùng t-card, `lg` dùng t-sec. */
-  title: string;
+  /** Tiêu đề: `sm` dùng t-card, `lg` dùng t-sec (đổi bằng `titleVariant`). Bỏ trống khi khối chỉ có một câu (V32-KhamPhaNguoiThich). */
+  title?: string;
+  /** Kiểu chữ tiêu đề, ghi đè mặc định theo `size`: `screen` (t-screen 20/28, V32-ViTrong). */
+  titleVariant?: 'card' | 'sec' | 'screen';
   /** Lời gợi ý t-sub (rộng tối đa 320). */
   text?: string;
+  /** Kiểu chữ lời gợi ý: `sub` (mặc định) · `body` (t-body màu `ink2`, V32-ViTrong, V32-KhamPhaNguoiThich). */
+  textVariant?: 'sub' | 'body';
+  /** Quầng sáng sau vật 3D lớn (`Halo` 136×124, V32-ViTrong). Chỉ có tác dụng với `object` cỡ `lg`. */
+  halo?: boolean;
   /** Vật 3D theo khoá (`sm`: 56, `lg`: 112). Bỏ qua khi có `art`. */
   object?: Object3DProps['name'];
   /** Hình tuỳ ý thay cho `object` (VD hình vẽ cũ). */
@@ -114,6 +121,8 @@ export interface StateErrorProps extends StateBase {
   kind: 'error';
   /** Câu lỗi 13/20/600 màu `errInk` trên nền `badSoft` (5,9:1). Nói cách sửa, VD "Kiểm tra kết nối rồi thử lại." */
   message: string;
+  /** Vật 3D 40 trong ô trắng 48 bo 14 thay icon chấm than (V32-DiemDon lỗi quyền vị trí: `lock`). */
+  object?: Object3DProps['name'];
   /** Có thì hiện nút "Thử lại" kiểu `.btn-2` ở cuối hàng. */
   onRetry?: () => void;
   /** Chữ nút (mặc định "Thử lại"). */
@@ -192,7 +201,10 @@ function StateLoading({ label = 'Đang tải', rows = 2, card = true, delay = mo
 
 function StateEmpty({
   title,
+  titleVariant,
   text,
+  textVariant = 'sub',
+  halo,
   object,
   art,
   size = 'lg',
@@ -205,7 +217,8 @@ function StateEmpty({
   testID,
 }: StateEmptyProps) {
   const sm = size === 'sm';
-  const pic = art ?? (object ? <Object3D name={object} size={sm ? 'card' : 'hero'} /> : null);
+  const obj = object ? <Object3D name={object} size={sm ? 'card' : 'hero'} /> : null;
+  const pic = art ?? (obj && halo && !sm ? <Halo>{obj}</Halo> : obj);
   return (
     <View
       testID={testID}
@@ -220,11 +233,13 @@ function StateEmpty({
       ]}
     >
       {pic}
-      <T variant={sm ? 'card' : 'sec'} align="center" accessibilityRole="header">
-        {title}
-      </T>
+      {title ? (
+        <T variant={titleVariant ?? (sm ? 'card' : 'sec')} align="center" accessibilityRole="header">
+          {title}
+        </T>
+      ) : null}
       {text ? (
-        <T variant="sub" align="center" style={{ maxWidth: 320 }}>
+        <T variant={textVariant} color={textVariant === 'body' ? colors.ink2 : undefined} align="center" style={{ maxWidth: 320 }}>
           {text}
         </T>
       ) : null}
@@ -243,7 +258,7 @@ function StateEmpty({
   );
 }
 
-function StateError({ message, onRetry, retryLabel = 'Thử lại', retrying, style, testID }: StateErrorProps) {
+function StateError({ message, object, onRetry, retryLabel = 'Thử lại', retrying, style, testID }: StateErrorProps) {
   // iOS không có vùng đọc trực tiếp: đọc câu lỗi một lần khi hiện. Android dùng accessibilityLiveRegion, web role="alert".
   useEffect(() => {
     if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(message);
@@ -258,7 +273,7 @@ function StateError({ message, onRetry, retryLabel = 'Thử lại', retrying, st
           {
             flexDirection: 'row',
             alignItems: 'center',
-            gap: st.err.gap,
+            gap: object ? space[3] : st.err.gap,
             paddingVertical: st.err.paddingVertical,
             paddingHorizontal: st.err.paddingHorizontal,
             borderRadius: st.err.radius,
@@ -267,7 +282,17 @@ function StateError({ message, onRetry, retryLabel = 'Thử lại', retrying, st
           style,
         ]}
       >
-        <Icon name="alert" size={iconSize.md} color={st.err.color} />
+        {object ? (
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{ width: 48, height: 48, borderRadius: radius.chip, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Object3D name={object} size="row" />
+          </View>
+        ) : (
+          <Icon name="alert" size={iconSize.md} color={st.err.color} />
+        )}
         <T variant="sub" weight={600} color={st.err.color} style={{ flex: 1, minWidth: 0 }}>
           {message}
         </T>

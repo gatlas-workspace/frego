@@ -168,6 +168,15 @@ export interface MoneyView {
     /** "21/11": ngày mã được dùng */
     usedDayText: string;
     rows: DeductionRowView[];
+    /** Dòng tóm tắt lần chạy (WebQtThanhToan "Lần chạy 22/11 00:05 · 5 doanh nghiệp · 957.000đ · 1 lỗi"); null khi chưa chạy. */
+    summary: {
+      runText: string;
+      businessCountText: string;
+      totalText: string;
+      errorCount: number;
+      /** "Tiệm nail Xinh · ví không đủ" cho mỗi dòng lỗi. */
+      errorNotes: string[];
+    } | null;
   };
   recon: { rows: ReconRowView[]; note: string };
   invoices: InvoiceRowView[];
@@ -192,6 +201,8 @@ export interface RewardRowView {
   redeemedText: string;
   spendText: string;
   label: OpsLabel;
+  /** Quà đang cho đổi (công tắc WebQtDiemThuong). */
+  active: boolean;
 }
 
 export interface FregoCodeRowView {
@@ -220,7 +231,28 @@ export interface PointsAdminView {
   fraudNote: string;
   rewards: RewardRowView[];
   codes: FregoCodeRowView[];
+  /** Khối "Quà chào mừng" (WebQtDiemThuong): suất đã phát của mã chào mừng đang chạy; null nếu không có hay không giới hạn suất. */
+  welcome: {
+    id: string;
+    code: string;
+    providerId: ProviderId;
+    /** "Be xe máy · −20.000đ" */
+    offerText: string;
+    validDays: number;
+    issued: number;
+    quota: number;
+    issuedText: string;
+    quotaText: string;
+    leftText: string;
+    /** 0–100, làm tròn. */
+    percent: number;
+    /** Còn dưới WELCOME_LOW_LEFT suất. */
+    low: boolean;
+  } | null;
 }
+
+/** Quà chào mừng còn dưới số suất này thì báo "Sắp hết" (WebQtDiemThuong). */
+export const WELCOME_LOW_LEFT = 10;
 
 /* QT 8 · Giới thiệu bạn bè */
 
@@ -340,6 +372,18 @@ export interface NotificationsAdminView {
   draft: { id: string; title: string; body: string; sendAtText: string } | null;
   /** Tin đã hẹn, chưa gửi. */
   scheduled: { id: string; title: string; whenText: string; recipientsText: string }[];
+  /** Bảng "Tin đã soạn" (WebQtThongBao): tin ưu đãi chung đã hẹn hoặc đã gửi, theo giờ gửi. */
+  composed: {
+    id: string;
+    title: string;
+    label: OpsLabel;
+    /** "22/11 09:00" */
+    whenText: string;
+    /** Đã gửi: "4.087"; hẹn gửi: "ước tính 4.100". */
+    recipientsText: string;
+    /** Hẹn gửi, chưa tới giờ → còn hủy hẹn được. */
+    scheduled: boolean;
+  }[];
 }
 
 export interface BroadcastInput {
@@ -427,12 +471,29 @@ export interface PaymentPartnerRowView {
   name: string;
   kindText: string;
   purpose: string;
+  /** Dòng phụ dưới "Dùng để", VD Gmail chưa bật: "Chưa bật, cần cấu hình Gmail". */
+  purposeSub: string | null;
   linkedText: string;
+  /** true khi chưa bật nên số người liên kết hiện "—" mờ. */
+  linkedMuted: boolean;
   inApp: OpsLabel;
+}
+
+/** Ưu đãi chung của hãng (WebQtDoiTac): ai cũng được, không cần mã. Hiện đọc từ `PROVIDERS[p].autoPromo` (ghi cứng trong catalog, G12/M7). */
+export interface ProviderPromoRowView {
+  providerId: ProviderId;
+  name: string;
+  offerText: string;
+  sub: string;
+  untilText: string;
+  sourceText: string;
+  sourceUrl: string | null;
+  status: OpsLabel;
 }
 
 export interface PartnersAdminView {
   providers: ProviderPartnerRowView[];
+  promos: ProviderPromoRowView[];
   payments: PaymentPartnerRowView[];
 }
 
@@ -887,6 +948,21 @@ export function createAdminOpsService(db: Db) {
         };
       });
 
+      const failedRows = runRows.filter((t) => t.status === 'failed');
+      const runAt = (runRows.find((t) => t.status === 'done') ?? runRows[0])?.createdAt;
+      const deductionSummary: MoneyView['deductions']['summary'] = runRows.length
+        ? {
+            runText: `Lần chạy ${formatDayMonth(vnDayStart(runDay))}${runAt ? ` ${formatTime(runAt)}` : ''}`,
+            businessCountText: `${formatNumber(new Set(runRows.map((t) => t.businessId)).size)} doanh nghiệp`,
+            totalText: formatVnd(runRows.reduce((acc, t) => acc + Math.abs(t.amount), 0)),
+            errorCount: failedRows.length,
+            errorNotes: failedRows.map((t) => {
+              const balance = bizById.get(t.businessId)?.walletBalance ?? 0;
+              return `${nameOf(t.businessId)} · ${balance < Math.abs(t.amount) ? 'ví không đủ' : 'chưa trừ được'}`;
+            }),
+          }
+        : null;
+
       // Đối soát hãng xe (số tổng hợp theo tháng).
       const confirmed = st.byKey('recon_confirmed', cur);
       const payable = st.byKey('recon_payable', cur);
@@ -962,6 +1038,7 @@ export function createAdminOpsService(db: Db) {
           runDayText: formatDayMonth(vnDayStart(runDay)),
           usedDayText: formatDayMonth(vnDayStart(runDay - 1)),
           rows: deductionRows,
+          summary: deductionSummary,
         },
         recon: { rows: reconRows, note: reconNote },
         invoices: invoiceRows,
@@ -1018,7 +1095,10 @@ export function createAdminOpsService(db: Db) {
 
       const usesText = (k: string, unit = '') => (uses.has(k) ? `${formatNumber(uses.get(k)!)}${unit}` : '—');
       const on: OpsLabel = { text: 'Đang bật', tone: 'green' };
-      const gmail = partners.find((p) => p.kind === 'email')?.name ?? 'Gmail';
+      const emailPartner = partners.find((p) => p.kind === 'email');
+      const gmail = emailPartner?.name ?? 'Gmail';
+      // G21: biên nhận email chỉ chạy khi đã nối Gmail thật (đối tác email ở trạng thái 'live').
+      const receiptOn = emailPartner?.integration === 'live';
       const rules: PointsRuleView[] = [
         { key: 'tap', title: 'Báo giá một chạm', pointsText: `+${POINTS_RULES.tap}`, condition: 'Một lần mỗi chuyến đã dùng mã', usesText: usesText('tap'), label: on },
         {
@@ -1033,9 +1113,9 @@ export function createAdminOpsService(db: Db) {
           key: 'receipt',
           title: 'Biên nhận email',
           pointsText: `+${POINTS_RULES.receipt}`,
-          condition: `Tự đọc từ email của hãng, cần liên kết ${gmail}`,
+          condition: receiptOn ? `Tự đọc từ email của hãng, cần liên kết ${gmail}` : `Cần cấu hình ${gmail}`,
           usesText: usesText('receipt'),
-          label: on,
+          label: receiptOn ? on : { text: 'Chưa bật', tone: 'grey' },
         },
         {
           key: 'daily_cap',
@@ -1066,6 +1146,7 @@ export function createAdminOpsService(db: Db) {
           redeemedText: formatNumber(n),
           spendText: formatVnd(n * r.amount),
           label: r.active ? on : { text: 'Đã tắt', tone: 'grey' },
+          active: r.active,
         };
       });
 
@@ -1107,6 +1188,23 @@ export function createAdminOpsService(db: Db) {
         fraudNote,
         rewards: rewardRows,
         codes: codeRows,
+        welcome:
+          welcome && welcome.quota !== null && welcome.quota > 0
+            ? {
+                id: welcome.id,
+                code: welcome.code,
+                providerId: welcome.providerId,
+                offerText: `${serviceShortLabel(welcome.providerId, welcome.vehicleClass)} · ${formatDiscount(welcome.amount)}`,
+                validDays: welcome.validDays,
+                issued: Math.min(welcome.issuedCount, welcome.quota),
+                quota: welcome.quota,
+                issuedText: formatNumber(Math.min(welcome.issuedCount, welcome.quota)),
+                quotaText: formatNumber(welcome.quota),
+                leftText: formatNumber(Math.max(0, welcome.quota - welcome.issuedCount)),
+                percent: Math.round((Math.min(welcome.issuedCount, welcome.quota) / welcome.quota) * 100),
+                low: welcome.quota - welcome.issuedCount < WELCOME_LOW_LEFT,
+              }
+            : null,
       };
     },
 
@@ -1445,6 +1543,17 @@ export function createAdminOpsService(db: Db) {
             whenText: `${formatTime(b.scheduledAt)} ngày ${formatDayMonth(b.scheduledAt)}`,
             recipientsText: `${formatNumber(b.recipients)} người`,
           })),
+        composed: broadcasts
+          .filter((b) => b.audience === 'promo' && (b.status === 'scheduled' || b.status === 'sent'))
+          .sort((a, b) => (a.scheduledAt < b.scheduledAt ? -1 : a.scheduledAt > b.scheduledAt ? 1 : 0))
+          .map((b): NotificationsAdminView['composed'][number] => ({
+            id: b.id,
+            title: b.title,
+            label: b.status === 'sent' ? { text: 'Đã gửi', tone: 'green' } : { text: 'Hẹn gửi', tone: 'amber' },
+            whenText: `${formatDayMonth(b.scheduledAt)} ${formatTime(b.scheduledAt)}`,
+            recipientsText: b.status === 'sent' ? formatNumber(b.recipients) : `ước tính ${formatNumber(b.recipients)}`,
+            scheduled: b.status === 'scheduled',
+          })),
       };
     },
 
@@ -1699,18 +1808,42 @@ export function createAdminOpsService(db: Db) {
                 ? 'Đọc biên nhận chuyến để tự báo giá, chỉ email từ hãng xe'
                 : x.description;
           const linked = linkedAgg.get(x.id) ?? mine.length;
+          // Email (Gmail) chỉ chạy khi tích hợp đã bật thật; chưa bật thì không nói là "Đang hiện" (WebQtDoiTac).
+          const emailOff = x.kind === 'email' && x.integration !== 'live';
           return {
             id: x.id,
             name: x.name,
             kindText: x.kind === 'bank' && credit ? 'Thẻ tín dụng' : KIND_TEXT[x.kind],
-            purpose,
-            linkedText: formatNumber(linked),
-            // Mọi đối tác trong bảng đều hiện ở màn Liên kết của app.
-            inApp: { text: 'Đang hiện', tone: 'green' },
+            purpose: emailOff ? 'Đọc biên nhận chuyến để tự báo giá' : purpose,
+            purposeSub: emailOff ? `Chưa bật, cần cấu hình ${x.name}` : null,
+            linkedText: emailOff ? '—' : formatNumber(linked),
+            linkedMuted: emailOff,
+            // Đối tác khác đều hiện ở màn Liên kết của app.
+            inApp: emailOff ? { text: 'Chưa bật', tone: 'grey' } : { text: 'Đang hiện', tone: 'green' },
           };
         });
 
-      return { providers, payments };
+      const nowMs = db.now().getTime();
+      const promos: ProviderPromoRowView[] = PROVIDER_ORDER.flatMap((p) => {
+        const info = PROVIDERS[p];
+        const promo = info.autoPromo;
+        if (!promo || new Date(promo.until).getTime() < nowMs) return [];
+        const source = promo.source.trim();
+        return [
+          {
+            providerId: p,
+            name: info.name,
+            offerText: `Giảm ${formatPercent(promo.percent)}`,
+            sub: `Mọi chuyến ${info.name}`,
+            untilText: `đến ${formatDate(promo.until)}`,
+            sourceText: source,
+            sourceUrl: /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(source) ? `https://${source}` : /^https?:\/\//i.test(source) ? source : null,
+            status: { text: 'Đang hiện', tone: 'green' },
+          },
+        ];
+      });
+
+      return { providers, promos, payments };
     },
 
     /** Thêm ngân hàng, ví hoặc email cho người dùng liên kết (chỉ ghi nhận, chưa tích hợp). */

@@ -40,6 +40,18 @@ export default async function Page() {
             ) : null
           }
         />
+        {v.lowBalance ? (
+          <div role="status">
+            <Columns template="minmax(0,1fr) auto" gap={12} align="stretch" stackBelow="sm">
+              <Callout tone="amber" icon="wallet" text={v.lowBalance.text} />
+              <div className="flex items-center">
+                <Button variant="secondary" icon="plus" href="/doanh-nghiep/vi">
+                  Nạp tiền
+                </Button>
+              </div>
+            </Columns>
+          </div>
+        ) : null}
         <StatGroup label="Số liệu tháng này">
           {v.stats.map((s) => (
             <StatCard key={s.label} label={s.label} value={s.value} sub={s.sub} />

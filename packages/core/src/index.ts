@@ -46,4 +46,5 @@ export * from './services/business';
 export * from './services/admin';
 export * from './services/admin-ops';
 export * from './services/explore';
+export * from './services/meetup';
 export { sha256Hex, sha256HexSync } from './sha256';

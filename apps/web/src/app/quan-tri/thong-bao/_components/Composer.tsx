@@ -3,7 +3,7 @@
 import { startTransition, useActionState, useRef, useState } from 'react';
 import { formatDayMonth, formatTime, parseSendAt, shiftOutOfQuietHours } from '@frego/core';
 import { PushNotif } from '@/components/app';
-import { Button, Callout, Input, PreviewBox } from '@/components/web';
+import { Button, Callout, Input, PreviewBox, Textarea } from '@/components/web';
 import { broadcastAction } from '../actions';
 
 type Draft = { id: string; title: string; body: string; sendAtText: string } | null;
@@ -57,8 +57,8 @@ function ComposerForm({ draft, audience, now, onNew }: ComposerProps & { onNew: 
       <input type="hidden" name="intent" value="schedule" />
       <input type="hidden" name="id" value={id} />
       <Input label="Tiêu đề" id="tb-tieu-de" name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={65} readOnly={scheduled} />
-      <Input label="Nội dung" id="tb-noi-dung" name="body" value={body} onChange={(e) => setBody(e.target.value)} maxLength={180} readOnly={scheduled} />
-      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+      <Textarea label="Nội dung" id="tb-noi-dung" name="body" rows={2} value={body} onChange={(e) => setBody(e.target.value)} maxLength={180} readOnly={scheduled} />
+      <div className="flex flex-col gap-3">
         <Input label="Gửi cho" id="tb-nhom" value={audience.label} readOnly help={audience.countText} />
         <Input
           label="Gửi lúc"

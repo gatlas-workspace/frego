@@ -8,11 +8,12 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import type { IconName } from '@frego/core';
+import { formatVndSpoken, type IconName } from '@frego/core';
 import { Icon } from './Icon';
+import { Price } from './Price';
 import { T } from './Text';
 import { pressScale, useReducedMotion } from '@/components/motion';
-import { button, chip, colors, focus, iconSize, radius, typeScale } from '@/theme/tokens';
+import { button, chip, colors, focus, iconSize, radius, space, typeScale } from '@/theme/tokens';
 
 /* ───────────── Dùng chung cho mọi thành phần bấm được (Button, FilterChip, Selectable, ListRow, CheckRow) ───────────── */
 
@@ -74,7 +75,9 @@ export function pressFeedback(pressed: boolean, kind: 'button' | 'row', _reduced
  * - `outline` `.btn-o` nền trắng viền 1,5 `primary`: nút bật/tắt đang chưa chọn, "Chỉ đường".
  * - `onHero` nút trắng chữ tím trên thẻ tím `.hero`.
  * - `surface` `.btn.e0` nền trắng viền 1 `line`, chữ `ink` (VD "Đăng xuất").
+ * - `surfaceBrand` như `surface` nhưng chữ và icon `primary` (V32-LienKet "Thêm thẻ ngân hàng khác").
  * - `danger` nền `bad` chữ trắng (4,6:1), chỉ cho xác nhận xoá vĩnh viễn.
+ * - `good` nền `goodBg` chữ `goodInk` (6,8:1): trạng thái đã xong trên nút (V32-MoApp "Đã chép").
  * - `text` nút chữ `primary` không nền (`.t-meta` 700, VD "Tải dữ liệu của tôi").
  * - `dashed` viền đứt `handle`, nền `bg`, chữ `primary` (ô thêm ảnh).
  * - `ghost`, `white`: tên v3, xem ghi chú từng tên.
@@ -85,7 +88,9 @@ export type ButtonVariant =
   | 'outline'
   | 'onHero'
   | 'surface'
+  | 'surfaceBrand'
   | 'danger'
+  | 'good'
   | 'text'
   | 'dashed'
   /** @deprecated v3.2 không còn nút xám; vẽ như `secondary` (`.btn-2`). */
@@ -116,6 +121,20 @@ export interface ButtonProps {
   iconPosition?: 'start' | 'end';
   /** Nhãn nhỏ bên phải chữ (VD "+50 điểm"), kiểu `.chip` cao 24. */
   badge?: string;
+  /**
+   * Tông nhãn nhỏ: `default` (chip trắng chữ tím trên nút tím/nút phụ, V32-BaoGia "Gửi") ·
+   * `solid` (chip tím đặc chữ trắng đậm 700, V32-LichSu "Báo giá thật +10 điểm").
+   */
+  badgeTone?: 'default' | 'solid';
+  /** Màu icon riêng (VD nút bỏ phiếu ở V32-ChiTietMa: icon `good` / `dealInk`). Mặc định theo màu chữ. */
+  iconColor?: string;
+  /**
+   * Giá bên phải nút (V32-SoGia, V32-GanVoucherXe: "Mở app Be ~7.000đ"): chữ trái, giá `p-row` có dấu "~" phải.
+   * `null` thì hiện `priceFallback` (VD "Xem giá trong app"). Bỏ trống: nút thường.
+   */
+  price?: number | null;
+  /** Chữ bên phải khi `price` là null. Mặc định "Xem giá trong app". */
+  priceFallback?: string;
   /** Kéo hết chiều ngang (mặc định true). Khi false, nút ôm vừa chữ; `style` áp cho khung ngoài (lề, alignSelf). */
   block?: boolean;
   /** Tắt nút: nền `line`, chữ `muted` (bảng ghi "Cần duyệt"). */
@@ -140,7 +159,7 @@ const DIMS: Record<ButtonSize, [number, number, number, number]> = {
   xs: [button.heightSm, 12, button.radiusSm, typeScale.buttonSm.fontSize],
 };
 
-const END_ICONS: IconName[] = ['external', 'chev'];
+const END_ICONS: IconName[] = ['external', 'chev', 'arrow'];
 
 interface Look {
   box: ViewStyle;
@@ -193,6 +212,13 @@ function look(variant: ButtonVariant, pressed: boolean, disabled: boolean): Look
         badgeBg: colors.primarySoft,
         badgeFg: colors.primary,
       };
+    case 'surfaceBrand':
+      return {
+        box: { backgroundColor: pressed ? colors.surfaceAlt : colors.surface, borderWidth: 1, borderColor: colors.line },
+        fg: colors.primary,
+        badgeBg: colors.primarySoft,
+        badgeFg: colors.primary,
+      };
     case 'surface':
     case 'white':
       return {
@@ -207,6 +233,13 @@ function look(variant: ButtonVariant, pressed: boolean, disabled: boolean): Look
         fg: colors.white,
         badgeBg: colors.surface,
         badgeFg: colors.bad,
+      };
+    case 'good':
+      return {
+        box: { backgroundColor: colors.goodBg, opacity: pressed ? 0.9 : 1 },
+        fg: colors.goodInk,
+        badgeBg: colors.surface,
+        badgeFg: colors.goodInk,
       };
     case 'text':
       return {
@@ -241,6 +274,10 @@ export function Button({
   icon,
   iconPosition,
   badge,
+  badgeTone = 'default',
+  iconColor,
+  price,
+  priceFallback = 'Xem giá trong app',
   block = true,
   disabled,
   loading,
@@ -257,6 +294,10 @@ export function Button({
   const off = !!disabled;
   const busy = !!loading;
   const atEnd = icon ? (iconPosition ? iconPosition === 'end' : END_ICONS.includes(icon)) : false;
+  const hasPrice = price !== undefined;
+  const a11yDefault = [label, badge, hasPrice ? (price === null ? priceFallback : `khoảng ${formatVndSpoken(price)}`) : undefined]
+    .filter(Boolean)
+    .join(', ');
   const pressedAttr =
     toggled === undefined ? null : Platform.OS === 'web' ? ({ 'aria-pressed': toggled } as object) : null;
 
@@ -268,7 +309,7 @@ export function Button({
       onFocus={ring.onFocus}
       onBlur={ring.onBlur}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? (badge ? `${label}, ${badge}` : label)}
+      accessibilityLabel={accessibilityLabel ?? a11yDefault}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: off, busy, ...(toggled === undefined ? null : { selected: toggled }) }}
       {...pressedAttr}
@@ -281,8 +322,8 @@ export function Button({
             borderRadius: r,
             flexDirection: 'row',
             alignItems: 'center',
-            justifyContent: 'center',
-            gap: button.gap,
+            justifyContent: hasPrice ? 'space-between' : 'center',
+            gap: hasPrice ? space[3] : button.gap,
             alignSelf: block ? 'stretch' : 'auto',
           },
           l.box,
@@ -297,8 +338,9 @@ export function Button({
         const ic = busy ? (
           <ActivityIndicator size="small" color={l.fg} />
         ) : icon ? (
-          <Icon name={icon} size={iconSize.md} color={l.fg} />
+          <Icon name={icon} size={iconSize.md} color={off ? l.fg : (iconColor ?? l.fg)} />
         ) : null;
+        const solid = badgeTone === 'solid' && !off;
         return (
           <>
             {(busy || !atEnd) && ic}
@@ -312,15 +354,26 @@ export function Button({
                   justifyContent: 'center',
                   borderRadius: radius.chip,
                   paddingHorizontal: chip.paddingHorizontalSm,
-                  backgroundColor: l.badgeBg,
+                  backgroundColor: solid ? colors.primary : l.badgeBg,
                 }}
               >
-                <T variant="label" color={l.badgeFg} numberOfLines={1} tabular>
+                <T variant="label" weight={solid ? 700 : undefined} color={solid ? colors.white : l.badgeFg} numberOfLines={1} tabular>
                   {badge}
                 </T>
               </View>
             ) : null}
             {!busy && atEnd && ic}
+            {hasPrice ? (
+              <View aria-hidden accessible={false} importantForAccessibility="no-hide-descendants">
+                {price !== null ? (
+                  <Price amount={price} approx size="row" color={l.fg} />
+                ) : (
+                  <T weight={700} size={fs} lineHeight={typeScale.button.lineHeight} color={l.fg} numberOfLines={1}>
+                    {priceFallback}
+                  </T>
+                )}
+              </View>
+            ) : null}
           </>
         );
       }}

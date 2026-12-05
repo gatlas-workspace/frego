@@ -42,9 +42,11 @@ import {
   DealRow,
   Field,
   FilterChip,
+  Halo,
   Hero,
   HeroChip,
   Icon,
+  IconButton,
   InfoNote,
   ListCard,
   ListRow,
@@ -57,6 +59,7 @@ import {
   Price,
   PriceRowCard,
   PushNotif,
+  RadioMark,
   ScreenHeader,
   SearchField,
   SectionTitle,
@@ -391,6 +394,8 @@ const CODE: PublicCodeCardView = {
   plainText2: '',
   metaText: 'Nguồn: grab.com · kiểm tra hôm nay',
   otherCard: false,
+  trustText: '18 người báo dùng được hôm nay',
+  trustTone: 'good',
 };
 const NOTIF: NotificationView = {
   id: 'n1',
@@ -1413,6 +1418,114 @@ export default function ThanhPhan() {
               <Button label="Xem voucher trước, đăng nhập sau" variant="text" size="sm" onPress={noop} />
             </BottomBar>
           </View>
+        </Section>
+
+        {/* ───── Bổ sung v3.2 (đợt Lấp) ───── */}
+        <Section title="Bổ sung v3.2" sub="Thành phần và biến thể thêm theo yêu cầu các màn (IconButton, RadioMark, Halo; biến thể mới của Button, FilterChip, Field, InfoNote, StateView, Tabs, HeroChip, Card, ListCard, BottomBar, ScreenHeader, NotifItem)." bare>
+          <Group title="IconButton · nút chỉ có icon, vùng chạm 44">
+            <Row gap={space[3]}>
+              <IconButton icon="share" accessibilityLabel="Chia sẻ" variant="e1" onPress={noop} />
+              <IconButton icon="heart" accessibilityLabel="Thích" variant="e0" filled pressed onPress={noop} />
+              <IconButton icon="share" accessibilityLabel="Chia sẻ liên kết mời" variant="float" onPress={noop} />
+              <IconButton icon="phone" accessibilityLabel="Gọi" variant="soft" onPress={noop} />
+              <IconButton icon="lock" accessibilityLabel="Khoá" variant="plain" onPress={noop} />
+              <IconButton icon="arrow" accessibilityLabel="Tiếp" shape="square" variant="e1" onPress={noop} />
+            </Row>
+          </Group>
+          <Group title="RadioMark · Halo">
+            <Row gap={space[3]}>
+              <RadioMark selected />
+              <RadioMark selected={false} />
+              <Halo>
+                <Object3D name="buddy" size="row" />
+              </Halo>
+              <Object3D name="invite" size="row" />
+              <Object3D name="popper" size="row" />
+              <Object3D name="group" size="row" />
+              <Object3D name="wave" size="row" />
+            </Row>
+          </Group>
+          <Group title="Button · surfaceBrand, good, giá, badge đặc">
+            <Button label="Thêm thẻ ngân hàng khác" variant="surfaceBrand" icon="plus" onPress={noop} />
+            <Button label="Đã chép mã" variant="good" icon="check" onPress={noop} />
+            <Button label="Mở app Be" price={81000} onPress={noop} />
+            <Button label="Báo giá thật" badge="+50" badgeTone="solid" onPress={noop} />
+          </Group>
+          <Group title="FilterChip · chỉ icon, nút bỏ, số đếm cam">
+            <Row>
+              <FilterChip label="" icon="search" accessibilityLabel="Tìm" onPress={noop} />
+              <FilterChip label="ABC123" onRemove={noop} removeLabel="Bỏ mã ABC123" />
+              <FilterChip label="Chưa báo giá" count={2} countTone="deal" onPress={noop} />
+              <FilterChip label="Quán gần" role="link" onPress={noop} />
+            </Row>
+          </Group>
+          <Group title="Field chỉ đọc · InfoNote good / có nội dung riêng">
+            <Field label="Số điện thoại" value="0909 123 456" readOnly />
+            <InfoNote tone="good" icon="check" text="Mã hợp lệ, đã gắn vào chuyến." />
+            <InfoNote tone="deal" icon="info">
+              <T variant="sub" color={colors.dealInk}>
+                Nội dung riêng: <T variant="sub" weight={700} color={colors.dealInk}>chữ đậm</T> trong ghi chú.
+              </T>
+            </InfoNote>
+          </Group>
+          <Group title="StateView · trống có quầng, lỗi có vật 3D">
+            <StateView kind="empty" halo object="coupon" title="Ví đang trống" titleVariant="screen" text="Gắn mã để thấy giá sau giảm." textVariant="body" />
+            <StateView kind="error" object="lock" message="Chưa có quyền vị trí. Bạn có thể chọn điểm đón trên bản đồ." onRetry={noop} />
+          </Group>
+          <Group title="Tabs radio · HeroChip trắng">
+            <Tabs
+              role="radio"
+              accessibilityLabel="Chọn chiều"
+              value={notifTab}
+              onChange={setNotifTab}
+              items={[
+                { key: 'all', label: 'Tất cả' },
+                { key: 'voucher', label: 'Voucher' },
+              ]}
+            />
+            <View style={{ backgroundColor: colors.primary, borderRadius: radius.panel, padding: space[3] }}>
+              <HeroChip text="Quà của Cà phê Mây" tone="white" />
+            </View>
+          </Group>
+          <Group title="Card / ListCard e1, e0 · BottomBar phẳng · ScreenHeader clear">
+            <Card tone="e1">
+              <T variant="card">Card e1 · thẻ nội dung nổi</T>
+            </Card>
+            <Card tone="e0">
+              <T variant="card">Card e0 · hàng viền, không bóng</T>
+            </Card>
+            <ListCard tone="e0">
+              <ListRow icon="clock" title="ListCard e0" sub="Danh sách bấm được" trail="chev" onPress={noop} />
+            </ListCard>
+            <View style={{ marginHorizontal: -layout.gutter, backgroundColor: colors.bg }}>
+              <ScreenHeader variant="clear" title="Cài đặt thông báo" backLabel="Quay lại" onBack={noop} />
+            </View>
+            <View style={{ marginHorizontal: -layout.gutter }}>
+              <BottomBar flat>
+                <Button label="Lưu" onPress={noop} />
+              </BottomBar>
+            </View>
+          </Group>
+          <Group title="NotifItem v3.2 · vật 3D, logo góc; đã đọc e0">
+            <NotifItem
+              obj3d="coins"
+              providerId={null}
+              title="Bạn được cộng 50 điểm"
+              body="Cảm ơn bạn đã báo giá chuyến Grab ô tô."
+              metaText="Hôm qua, 18:05 · Chuyến đi"
+              cta="Đổi voucher ›"
+              onPress={noop}
+            />
+            <NotifItem
+              obj3d="cafe"
+              title={`Cà phê Mây tặng bạn voucher ${formatDiscount(20000)}`}
+              body="Dùng cho chuyến Grab ô tô đến khu Chợ Bến Thành."
+              metaText="15:20 · Voucher"
+              cta="Xem mã ›"
+              unread
+              onPress={noop}
+            />
+          </Group>
         </Section>
 
         <Section title="Logo, bố cục cũ">

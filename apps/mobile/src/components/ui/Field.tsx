@@ -54,6 +54,11 @@ export interface FieldProps extends Omit<TextInputProps, 'style' | 'placeholderT
   actionDisabled?: boolean;
   /** Nút bên phải đang chờ. */
   actionLoading?: boolean;
+  /**
+   * Ô chỉ đọc (V32-SuaThongTin "Số điện thoại"): nền `surfaceAlt`, viền 1 `line`, icon khoá 20 `muted` ở cuối,
+   * không nhận nhập (`editable=false`, `aria-readonly`).
+   */
+  readOnly?: boolean;
   /** Ép kiểu viền: `focus` để vẽ trạng thái đang nhập (bảng thành phần). Bình thường tự theo focus thật. */
   state?: 'default' | 'focus';
   /** Kiểu cho khung ngoài cùng. */
@@ -90,6 +95,7 @@ export const Field = forwardRef<TextInputInstance, FieldProps>(function Field(
     actionDisabled,
     actionLoading,
     state,
+    readOnly,
     style,
     onFocus,
     onBlur,
@@ -102,13 +108,14 @@ export const Field = forwardRef<TextInputInstance, FieldProps>(function Field(
   const inner = useRef<TextInputInstance>(null);
   useImperativeHandle(ref, () => inner.current as TextInputInstance);
   const [focused, setFocused] = useState(false);
-  const isFocus = state === 'focus' || focused;
+  const isFocus = !readOnly && (state === 'focus' || focused);
+  const endIcon = trailingIcon ?? (readOnly ? 'lock' : undefined);
   const hasError = !!error;
   const h = (size ?? (action ? 'sm' : 'md')) === 'sm' ? FIELD.heightSm : FIELD.heightMd;
   const spokenPrefix = prefix ? (prefixLabel ?? (prefix.startsWith('+') ? `sau mã vùng ${prefix}` : prefix)) : undefined;
   const a11yLabel = accessibilityLabel ?? ([label, spokenPrefix].filter(Boolean).join(', ') || undefined);
   const a11yHint = accessibilityHint ?? (hasError ? error : help);
-  const invalidAttr = Platform.OS === 'web' ? ({ 'aria-invalid': hasError } as object) : null;
+  const invalidAttr = Platform.OS === 'web' ? ({ 'aria-invalid': hasError, ...(readOnly ? { 'aria-readonly': true } : null) } as object) : null;
 
   const helpText =
     help && !hasError ? (
@@ -135,9 +142,9 @@ export const Field = forwardRef<TextInputInstance, FieldProps>(function Field(
             flexDirection: 'row',
             alignItems: 'stretch',
             borderRadius: radius.block,
-            borderWidth: FIELD.border,
-            borderColor: hasError ? colors.bad : isFocus ? colors.primary : colors.handle,
-            backgroundColor: colors.surface,
+            borderWidth: readOnly ? 1 : FIELD.border,
+            borderColor: hasError ? colors.bad : isFocus ? colors.primary : readOnly ? colors.line : colors.handle,
+            backgroundColor: readOnly ? colors.surfaceAlt : colors.surface,
             boxShadow: isFocus ? `0 0 0 ${FIELD.focusRing}px ${colors.primarySoft}` : undefined,
             overflow: 'hidden',
           }}
@@ -166,6 +173,7 @@ export const Field = forwardRef<TextInputInstance, FieldProps>(function Field(
             ref={inner}
             autoCapitalize={code ? 'characters' : undefined}
             {...input}
+            {...(readOnly ? { editable: false } : null)}
             accessibilityLabel={a11yLabel}
             accessibilityHint={a11yHint}
             {...invalidAttr}
@@ -183,7 +191,7 @@ export const Field = forwardRef<TextInputInstance, FieldProps>(function Field(
               minWidth: 0,
               minHeight: h - FIELD.border * 2,
               paddingLeft: prefix || leadingIcon ? (leadingIcon ? 10 : FIELD.padXPrefixed) : FIELD.padX,
-              paddingRight: suffix || trailingIcon ? 4 : prefix ? FIELD.padXPrefixed : FIELD.padX,
+              paddingRight: suffix || endIcon ? 4 : prefix ? FIELD.padXPrefixed : FIELD.padX,
               paddingVertical: 0,
               fontFamily: fontFamily[code ? 700 : 600],
               fontSize: 16,
@@ -202,9 +210,9 @@ export const Field = forwardRef<TextInputInstance, FieldProps>(function Field(
               </T>
             </View>
           ) : null}
-          {trailingIcon ? (
+          {endIcon ? (
             <View style={{ justifyContent: 'center', paddingRight: FIELD.padX }}>
-              <Icon name={trailingIcon} size={iconSize.md} color={trailingIconColor ?? colors.muted} />
+              <Icon name={endIcon} size={iconSize.md} color={trailingIconColor ?? colors.muted} />
             </View>
           ) : null}
         </View>

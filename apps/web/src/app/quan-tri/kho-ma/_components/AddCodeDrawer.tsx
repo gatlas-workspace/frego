@@ -86,7 +86,7 @@ export function AddCodeDrawer({ open, closeHref, banks }: { open: boolean; close
           <Input label="Hạn dùng" id="km-han" placeholder="dd/mm/yyyy" inputMode="numeric" error={err.expires} {...field('expires')} />
         </FieldGrid>
         {err.form ? <Callout tone="red" icon="x" role="alert" text={err.form} /> : null}
-        <Callout text="Sau khi lưu, Frego mở nguồn để kiểm tra. Mã chỉ hiện trên app khi kiểm tra xong." />
+        <Callout text="Sau khi lưu, mã nằm ở mục Chờ kiểm tra. Mã chỉ hiện trên app khi người vận hành bấm Cho hiện." />
       </form>
     </Drawer>
   );

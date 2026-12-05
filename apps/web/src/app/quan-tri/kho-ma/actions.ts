@@ -33,5 +33,6 @@ export async function addCodeAction(_prev: AddCodeState, formData: FormData): Pr
     return { errors: { form: e instanceof Error ? e.message : 'Chưa lưu được mã. Thử lại.' }, at: Date.now() };
   }
   revalidatePath('/quan-tri', 'layout');
-  redirect(`/quan-tri/kho-ma?moi=${encodeURIComponent(id)}`);
+  // WebQtKhoMa: lưu xong chuyển sang mục "Chờ kiểm tra".
+  redirect(`/quan-tri/kho-ma?tab=cho-kiem-tra&moi=${encodeURIComponent(id)}`);
 }

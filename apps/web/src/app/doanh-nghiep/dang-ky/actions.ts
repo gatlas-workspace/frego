@@ -55,6 +55,15 @@ export async function registerBusinessAction(_prev: FormState, fd: FormData): Pr
       (db as MemoryDb).setUser(DEMO_OWNER_ID);
     }
     const b = await registerBusiness(db, input);
+    // RPC register_business chưa nhận địa danh: lưu tiếp bằng updateProfile (người gửi là chủ cửa hàng). Lỗi thì bỏ qua,
+    // hồ sơ đã gửi; chủ quán sửa lại ở Hồ sơ cửa hàng.
+    if (input.landmark) {
+      try {
+        await createBusinessService(db, b.id).updateProfile({ landmark: input.landmark });
+      } catch {
+        /* giữ hồ sơ đã gửi */
+      }
+    }
     // Gợi ý chỗ đặt ghim: tìm địa chỉ đã khai (Photon/OSM, tối đa 4 giây); không thấy thì giữa TP.HCM.
     let pin = { lat: b.lat, lng: b.lng };
     if (!draft) {

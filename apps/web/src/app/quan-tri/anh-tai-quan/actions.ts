@@ -15,7 +15,8 @@ export async function reviewPhotoAction(_prev: PhotoReviewState, fd: FormData): 
   }
   try {
     const r = await svc.reviewShopPhoto(id, decision === 'approve', reason || null);
-    revalidatePath('/quan-tri/anh-tai-quan');
+    // Cả khung quản trị: tab Ảnh tại quán của Duyệt, trang cũ và số chờ duyệt ở thanh bên.
+    revalidatePath('/quan-tri', 'layout');
     return { ok: true, message: r.message, at: Date.now() };
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : 'Chưa lưu được quyết định. Thử lại.', at: Date.now() };

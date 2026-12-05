@@ -105,9 +105,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
                   trailing={
                     <>
                       <Status text={inv.statusText} tone={inv.statusTone} />
-                      <Button variant="ghost" size="sm" icon="download" href={`/doanh-nghiep/hoa-don/${encodeURIComponent(inv.id)}`}>
-                        {inv.issued ? 'Xem, in PDF' : 'Xem tạm tính'}
-                      </Button>
+                      {/* Bảng chỉ có "Tải PDF" cho hóa đơn đã xuất; hóa đơn tạm tính không có nút (trang /hoa-don vẫn còn). */}
+                      {inv.issued ? (
+                        <Button variant="ghost" size="sm" icon="download" href={`/doanh-nghiep/hoa-don/${encodeURIComponent(inv.id)}`}>
+                          Tải PDF
+                        </Button>
+                      ) : null}
                     </>
                   }
                 />

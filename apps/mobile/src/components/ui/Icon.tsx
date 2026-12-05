@@ -19,20 +19,22 @@ export interface IconProps {
    * @deprecated v3.2 thống nhất nét 2; chỉ giữ cho màn v3 đang truyền 1,8–2,8. Ngoại lệ có trong bảng: dấu tích trong ô chọn của `CheckRow` (nét 3).
    */
   strokeWidth?: number;
+  /** Tô đặc bằng `color` (VD tim đã thích ở V32-KhamPhaQuan). Mặc định chỉ vẽ nét. */
+  filled?: boolean;
 }
 
 /**
  * Icon nét dùng chung (dữ liệu trong `@frego/core/icons`): nét 2, đầu và góc nét tròn.
  * Trang trí: luôn ẩn khỏi trình đọc màn hình. Nút chỉ có icon phải tự đặt `accessibilityLabel` trên nút.
  */
-export function Icon({ name, size = iconSize.md, color = colors.ink, strokeWidth = iconSize.stroke }: IconProps) {
+export function Icon({ name, size = iconSize.md, color = colors.ink, strokeWidth = iconSize.stroke, filled }: IconProps) {
   const shapes = icons[name];
   return (
     <Svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={filled ? color : 'none'}
       stroke={color}
       strokeWidth={strokeWidth}
       strokeLinecap="round"

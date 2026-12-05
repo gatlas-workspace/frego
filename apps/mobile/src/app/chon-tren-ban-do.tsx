@@ -1,53 +1,29 @@
-// Chọn điểm đến trên bản đồ: kéo bản đồ để đặt ghim giữa màn, Frego đổi điểm ghim thành địa chỉ, bấm "Đến đây".
+// Chọn trên bản đồ (bảng V32-ChonTrenBanDo; mở từ Điểm đón với `muc=diem-don`: V32-ChonDiemDonBanDo):
+// kéo bản đồ để đặt ghim giữa màn, Frego đổi điểm ghim thành địa chỉ, bấm "Đến đây" / "Đón ở đây".
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { LatLng } from '@frego/core';
 import { ZoomButtons } from '@/components/map/MapControls';
 import { PickMap } from '@/components/map/PickMap';
+import { PickPin } from '@/components/map/PickPin';
 import type { PickMapHandle } from '@/components/map/pick-types';
-import { BackButton, Button, Icon, InfoNote, T } from '@/components/ui';
+import { BackButton, Button, Icon, IconButton, Sheet, Skeleton, StateView, T } from '@/components/ui';
 import { useStartTrip } from '@/components/screens/flow/useStartTrip';
 import { useApi } from '@/lib/api';
 import { usePickup } from '@/lib/pickup';
-import { colors, HIT, radius, shadow } from '@/theme/tokens';
+import { colors, elevation, HIT, iconSize, radius, shadow } from '@/theme/tokens';
 
 /** Làm tròn ~1 m để không hỏi địa chỉ lại khi bản đồ chỉ nhích. */
 const round = (p: LatLng) => ({ lat: Math.round(p.lat * 1e5) / 1e5, lng: Math.round(p.lng * 1e5) / 1e5 });
-
-/** Ghim cố định giữa màn: đầu tròn màu chính, chân chỉ đúng tâm bản đồ. Trang trí (mô tả bằng chữ ở thẻ dưới). */
-function CenterPin() {
-  return (
-    <View
-      pointerEvents="none"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{ position: 'absolute', left: '50%', top: '50%', alignItems: 'center', transform: [{ translateX: -15 }, { translateY: -46 }] }}
-    >
-      <View
-        style={{
-          width: 30,
-          height: 30,
-          borderRadius: 15,
-          backgroundColor: colors.primary,
-          borderWidth: 4,
-          borderColor: colors.white,
-          boxShadow: shadow.mapLabel,
-        }}
-      />
-      <View style={{ width: 3, height: 14, backgroundColor: colors.primary, borderBottomLeftRadius: 2, borderBottomRightRadius: 2 }} />
-      <View style={{ width: 8, height: 4, borderRadius: 4, backgroundColor: colors.ink, opacity: 0.25 }} />
-    </View>
-  );
-}
+const FLOAT = { borderWidth: 1, borderColor: colors.lineSoft, boxShadow: shadow.e1 } as const;
 
 export default function PickOnMapScreen() {
   const insets = useSafeAreaInsets();
-  const cardBottom = Math.max(insets.bottom, 16) + 8;
-  /** Chiều cao thẻ điểm đến (đo thật): nút ⓘ ghi nguồn nằm ngay phía trên. */
-  const [cardH, setCardH] = useState(0);
+  /** Chiều cao tấm dưới (đo thật): nút ⓘ ghi nguồn nằm ngay phía trên. */
+  const [sheetH, setSheetH] = useState(0);
   const { svc } = useApi();
   const params = useLocalSearchParams<{ lat?: string; lng?: string; q?: string; muc?: string }>();
   const { go, busyId, error } = useStartTrip();
@@ -55,11 +31,16 @@ export default function PickOnMapScreen() {
   const forPickup = params.muc === 'diem-don';
   const { setManual } = usePickup();
   const [pickupBusy, setPickupBusy] = useState(false);
+  const [pickupError, setPickupError] = useState<string | null>(null);
   const confirmPickup = async (id: string) => {
     setPickupBusy(true);
+    setPickupError(null);
     const p = await svc.pickupFromPlace(id).catch(() => null);
     setPickupBusy(false);
-    if (!p) return;
+    if (!p) {
+      setPickupError('Chưa đặt được điểm đón này. Thử lại sau giây lát.');
+      return;
+    }
     setManual(p);
     // Về màn trước màn Điểm đón (Trang chủ / Chọn điểm đến).
     if (router.canDismiss()) router.dismiss(2);
@@ -87,23 +68,84 @@ export default function PickOnMapScreen() {
     staleTime: Infinity,
   });
   const moving = !!center && (!settled || round(center).lat !== settled.lat || round(center).lng !== settled.lng);
-  const ready = !!point.data && !moving && !point.isFetching;
+  const failed = !moving && point.isError;
+  const ready = !!point.data && !moving && !point.isFetching && !failed;
   const busy = !!point.data && busyId === point.data.id;
+
+  const confirmLabel = forPickup ? 'Đón ở đây' : 'Đến đây';
+  const confirm = (
+    <Button
+      label={confirmLabel}
+      disabled={!ready || (forPickup ? pickupBusy : busy)}
+      loading={forPickup ? pickupBusy : busy}
+      onPress={() => point.data && (forPickup ? confirmPickup(point.data.id) : go(point.data.id))}
+      accessibilityHint={
+        forPickup ? 'Chọn điểm đang ghim làm điểm đón' : 'Chọn điểm đang ghim làm điểm đến, rồi gắn voucher và so giá'
+      }
+      style={failed ? { flex: 1 } : undefined}
+    />
+  );
+
+  const head = (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+      <View style={{ width: HIT, height: HIT, borderRadius: radius.chip, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={forPickup ? 'locate' : 'pin'} size={iconSize.lg} color={colors.primary} />
+      </View>
+      <View role="status" accessibilityLiveRegion="polite" style={{ flex: 1, minWidth: 0, minHeight: HIT, justifyContent: failed ? 'center' : 'flex-start', gap: 2 }}>
+        {moving && forPickup ? null : (
+          <T variant="label" color={colors.muted}>
+            {forPickup ? 'Điểm đón' : 'Điểm đến'}
+          </T>
+        )}
+        {moving ? (
+          <T variant="card" color={colors.ink2} style={forPickup ? { paddingTop: 12 } : undefined}>
+            Thả tay để chọn điểm này…
+          </T>
+        ) : ready ? (
+          <>
+            <T variant="sec" numberOfLines={2}>
+              {point.data!.name}
+            </T>
+            {point.data!.address ? (
+              <T variant="sub" numberOfLines={2}>
+                {point.data!.address}
+              </T>
+            ) : null}
+          </>
+        ) : failed ? null : (
+          <>
+            <Skeleton width={168} height={18} style={{ marginTop: 2, marginBottom: 3 }} />
+            <T variant="sub">Đang tìm địa chỉ…</T>
+          </>
+        )}
+      </View>
+      {moving && forPickup ? null : (
+        <IconButton
+          icon="locate"
+          variant="e0"
+          iconColor={colors.ink2}
+          accessibilityLabel="Về vị trí của tôi"
+          onPress={() => origin.data && mapRef.current?.centerOn(origin.data)}
+        />
+      )}
+    </View>
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.mapBg }}>
-      {initial ? (
-        <PickMap ref={mapRef} initial={initial} onCenterChange={setCenter} attributionBottom={cardBottom + cardH + 4} />
-      ) : null}
-      {initial ? <CenterPin /> : null}
+      {initial ? <PickMap ref={mapRef} initial={initial} onCenterChange={setCenter} attributionBottom={sheetH + 2} /> : null}
+      {initial ? <PickPin pickup={forPickup} lifted={moving} /> : null}
 
       <View style={{ position: 'absolute', top: Math.max(insets.top + 8, 52), left: 16, right: 16, flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-        <BackButton variant="float" accessibilityLabel="Quay lại tìm điểm đến" />
-        <View style={{ flex: 1 }}>
-          {params.q ? (
-            <View style={{ backgroundColor: colors.surface, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14, boxShadow: shadow.mapLabel }}>
-              <T size={13} lineHeight={18} color={colors.ink2}>
-                Kéo bản đồ để ghim đúng nhà trên <T weight={700} size={13} lineHeight={18}>{params.q}</T>
+        <BackButton variant="float" style={FLOAT} accessibilityLabel={forPickup ? 'Quay lại đổi điểm đón' : 'Quay lại tìm điểm đến'} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          {forPickup || params.q ? (
+            <View style={[elevation.e1, { borderRadius: radius.row, paddingVertical: 10, paddingHorizontal: 14 }]}>
+              <T variant="sub">
+                {forPickup ? 'Kéo bản đồ để đặt ghim đúng chỗ ' : 'Kéo bản đồ để ghim đúng nhà trên '}
+                <T variant="sub" weight={700} color={colors.ink}>
+                  {forPickup ? 'tài xế đón' : params.q}
+                </T>
               </T>
             </View>
           ) : null}
@@ -111,70 +153,35 @@ export default function PickOnMapScreen() {
         {initial ? <ZoomButtons onZoomIn={() => mapRef.current?.zoomIn()} onZoomOut={() => mapRef.current?.zoomOut()} /> : null}
       </View>
 
-      <View
-        onLayout={(e) => setCardH(e.nativeEvent.layout.height)}
-        style={{
-          position: 'absolute',
-          left: 16,
-          right: 16,
-          bottom: cardBottom,
-          backgroundColor: colors.surface,
-          borderRadius: radius.card,
-          padding: 16,
-          gap: 12,
-          boxShadow: shadow.sheet,
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-          <View style={{ marginTop: 2 }}>
-            <Icon name="pin" size={22} color={colors.primary} />
-          </View>
-          <View accessibilityLiveRegion="polite" style={{ flex: 1, gap: 2, minHeight: 42 }}>
-            <T weight={700} size={11} lineHeight={13} color={colors.muted} style={{ letterSpacing: 0.6 }}>
-              {forPickup ? 'ĐIỂM ĐÓN' : 'ĐIỂM ĐẾN'}
-            </T>
-            {ready ? (
-              <>
-                <T weight={800} size={16} lineHeight={21} numberOfLines={2}>
-                  {point.data!.name}
-                </T>
-                {point.data!.address ? (
-                  <T size={13} lineHeight={18} color={colors.ink2} numberOfLines={2}>
-                    {point.data!.address}
-                  </T>
-                ) : null}
-              </>
-            ) : (
-              <T size={14} lineHeight={20} color={colors.ink2}>
-                {moving ? 'Thả tay để chọn điểm này…' : 'Đang tìm địa chỉ…'}
-              </T>
-            )}
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Về vị trí của tôi"
-            onPress={() => origin.data && mapRef.current?.centerOn(origin.data)}
-            style={({ pressed }) => ({ width: HIT, height: HIT, marginTop: -6, marginRight: -6, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
-          >
-            <Icon name="locate" size={22} color={colors.ink2} />
-          </Pressable>
-        </View>
-        {error ? <InfoNote tone="neutral" icon="info" text={error} live /> : null}
-        {forPickup ? (
-          <Button
-            label="Đón ở đây"
-            disabled={!ready || pickupBusy}
-            onPress={() => point.data && confirmPickup(point.data.id)}
-            accessibilityHint="Chọn điểm đang ghim làm điểm đón"
-          />
-        ) : (
-          <Button
-            label="Đến đây"
-            disabled={!ready || busy}
-            onPress={() => point.data && go(point.data.id)}
-            accessibilityHint="Chọn điểm đang ghim làm điểm đến, rồi gắn voucher và so giá"
-          />
-        )}
+      <View onLayout={(e) => setSheetH(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
+        <Sheet
+          collapsed
+          scroll={false}
+          header={head}
+          style={{ marginTop: 0 }}
+          footer={
+            <View style={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: Math.max(insets.bottom, 24), gap: 12 }}>
+              {failed ? (
+                <StateView kind="error" message="Chưa đọc được địa chỉ ở điểm này. Kéo ghim sang chỗ khác hoặc gõ địa chỉ." />
+              ) : null}
+              {error || pickupError ? <StateView kind="error" message={(error ?? pickupError)!} /> : null}
+              {failed ? (
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <Button
+                    label="Gõ địa chỉ"
+                    variant="secondary"
+                    icon="search"
+                    onPress={() => (router.canGoBack() ? router.back() : router.replace(forPickup ? '/diem-don' : '/tim-kiem'))}
+                    style={{ flex: 1, paddingHorizontal: 12 }}
+                  />
+                  {confirm}
+                </View>
+              ) : (
+                confirm
+              )}
+            </View>
+          }
+        />
       </View>
     </View>
   );

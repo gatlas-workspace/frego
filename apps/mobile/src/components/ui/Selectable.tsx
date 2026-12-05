@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Platform, Pressable, type StyleProp, type ViewStyle } from 'react-native';
 import { focusRingStyle, pressFeedback, useFocusRing } from './Button';
 import { useReducedMotion } from '@/components/motion';
-import { HIT, radius, sel } from '@/theme/tokens';
+import { colors, HIT, radius, sel } from '@/theme/tokens';
 
 /**
  * Vai với trình đọc màn hình:
@@ -21,6 +21,8 @@ export interface SelectableProps {
   role?: SelectableRole;
   /** Ô rộng hết bề ngang (hàng hãng): co .985 khi nhấn thay vì .97. */
   wide?: boolean;
+  /** Viền đứt `handle` khi chưa chọn (hàng hãng chưa có giá ở V32-SoGia). */
+  dashed?: boolean;
   disabled?: boolean;
   /**
    * Nhãn đọc cho cả ô (nên truyền khi nội dung có hình, giá, chip), VD "Be, FREGO20, khoảng 7.000 đồng, giảm 20.000 đồng".
@@ -43,6 +45,7 @@ export function Selectable({
   onPress,
   role = 'radio',
   wide,
+  dashed,
   disabled,
   accessibilityLabel,
   accessibilityHint,
@@ -72,6 +75,7 @@ export function Selectable({
       style={({ pressed }) => [
         { minHeight: HIT, borderRadius: radius.row, flexDirection: 'row', alignItems: 'center', opacity: disabled ? 0.5 : 1 },
         selected ? sel.on : sel.off,
+        !selected && dashed ? { borderStyle: 'dashed', borderColor: colors.handle } : null,
         style,
         pressFeedback(pressed && !disabled, wide ? 'row' : 'button', reduced),
         focusRingStyle(ring.visible),

@@ -1,17 +1,16 @@
-// 10 · Trung tâm thông báo (TrungTamThongBao-v2): chấm tím = chưa đọc; mỗi dòng mở đúng màn liên quan.
-// Lọc Voucher / Chuyến đi, "Đánh dấu đã đọc hết". Số đỏ trên thanh tab theo query ['unread'].
+// V32-ThongBao · Trung tâm thông báo: lọc Tất cả / Voucher / Chuyến đi, nhóm Hôm nay / Trước đó, "Đánh dấu đã đọc hết".
+// Mỗi tin mở đúng màn liên quan. Số trên thanh tab theo query ['unread'].
+// V32-ThongBaoKhach · khách: mời đăng nhập để nhận tin, hoặc xem mã công khai.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { NotificationCategory, NotificationView } from '@frego/core';
-import { Button, Icon, NotifItem, SectionTitle, T, UnderlineTabs } from '@/components/ui';
-import { Rise, pressScale } from '@/components/motion';
+import { brand, type NotificationCategory, type NotificationView } from '@frego/core';
+import { Button, FilterChip, IconButton, NotifItem, StateView, T } from '@/components/ui';
 import { usePullRefresh } from '@/components/screens/account/usePullRefresh';
-import { ErrorView, InlineError, LoadingView } from '@/components/screens/account/ScreenState';
 import { refreshAll, useApi } from '@/lib/api';
-import { colors, layout } from '@/theme/tokens';
+import { colors, iconSize, layout, space } from '@/theme/tokens';
 
 type Filter = 'all' | NotificationCategory;
 const FILTERS: { key: Filter; label: string }[] = [
@@ -19,9 +18,56 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'voucher', label: 'Voucher' },
   { key: 'trip', label: 'Chuyến đi' },
 ];
+const EMPTY_TEXT: Record<Filter, string> = {
+  all: 'Tin về voucher và chuyến đi sẽ hiện ở đây.',
+  voucher: 'Tin về voucher mới, mã sắp hết hạn sẽ hiện ở đây.',
+  trip: 'Tin nhắc báo giá, cộng điểm sau chuyến sẽ hiện ở đây.',
+} as Record<Filter, string>;
 
 export default function ThongBaoScreen() {
+  const { guest } = useApi();
+  return guest ? <GuestNotifications /> : <NotificationCenter />;
+}
+
+/** Khung chung: tiêu đề tab + dòng phụ, nội dung cuộn trên nền `bg`. */
+function useTop() {
   const insets = useSafeAreaInsets();
+  return Math.max(insets.top + 8, layout.headerTop + 4);
+}
+
+function GuestNotifications() {
+  const top = useTop();
+  return (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.bg }}
+      contentContainerStyle={{ flexGrow: 1, paddingTop: top, paddingHorizontal: space[4], paddingBottom: 24, gap: 16 }}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={{ paddingHorizontal: 4, gap: 2 }}>
+        <T variant="tab" accessibilityRole="header">
+          Thông báo
+        </T>
+        <T variant="sub">Bạn đang xem với tư cách khách.</T>
+      </View>
+      <View style={{ flex: 1, justifyContent: 'center', gap: 24, paddingTop: 8, paddingBottom: 16 }}>
+        <StateView
+          kind="empty"
+          object="bell"
+          title="Đăng nhập để nhận tin voucher"
+          text={`${brand.name} báo khi có mã mới hợp thẻ, ví của bạn, khi quán gần nơi bạn hay đến tặng quà, và nhắc báo giá sau chuyến để nhận điểm.`}
+          style={{ paddingHorizontal: 0, paddingVertical: 0 }}
+        />
+        <View style={{ gap: space[2] }}>
+          <Button label="Đăng nhập bằng số điện thoại" size="lg" onPress={() => router.push('/dang-nhap')} />
+          <Button label="Xem mã công khai" variant="secondary" size="md" onPress={() => router.push('/vi')} />
+        </View>
+      </View>
+    </ScrollView>
+  );
+}
+
+function NotificationCenter() {
+  const top = useTop();
   const { status, svc } = useApi();
   const qc = useQueryClient();
   const list = useQuery({ queryKey: ['notifications'], queryFn: () => svc.listNotifications(), enabled: status === 'signedIn' });
@@ -69,82 +115,89 @@ export default function ThongBaoScreen() {
     if (n.link) router.push(n.link);
   };
 
-  const readAllButton = unread > 0 && (
-    <Button
-      label="Đánh dấu đã đọc hết"
-      variant="text"
-      size="xs"
-      icon="check"
-      block={false}
-      disabled={marking}
-      onPress={readAll}
-      style={{ flexShrink: 0 }}
-    />
-  );
-
   const group = (id: string, title: string, items: NotificationView[], withAction: boolean) => (
-    <View style={{ gap: withAction ? 8 : 10 }}>
-      {withAction ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 44 }}>
-          <SectionTitle text={title} size="sm" nativeID={id} style={{ flexShrink: 1 }} />
-          {readAllButton}
-        </View>
-      ) : (
-        <SectionTitle text={title} size="sm" nativeID={id} />
-      )}
-      <View accessibilityRole="list" accessibilityLabel={title} style={{ gap: 12 }}>
-        {items.map((n, i) => (
-          <Rise key={n.id} index={i}>
-          <NotifItem
-            icon={n.icon}
-            tone={n.tone}
-            logo={n.logo}
-            title={n.title}
-            body={n.body}
-            metaText={n.metaText}
-            cta={n.cta}
-            unread={n.unread}
-            onPress={() => open(n)}
+    <View style={{ gap: space[2] }}>
+      <View style={{ minHeight: 44, paddingHorizontal: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] }}>
+        <T variant="sec" accessibilityRole="header" nativeID={id} style={{ flexShrink: 1 }}>
+          {title}
+        </T>
+        {withAction && unread > 0 ? (
+          <Button
+            label="Đánh dấu đã đọc hết"
+            variant="text"
+            size="xs"
+            icon="check"
+            block={false}
+            disabled={marking}
+            onPress={readAll}
+            style={{ flexShrink: 0, marginRight: -8 }}
           />
-          </Rise>
+        ) : null}
+      </View>
+      <View role="list" aria-labelledby={id} style={{ gap: 12 }}>
+        {items.map((n) => (
+          <View key={n.id} role="listitem">
+            <NotifItem
+              icon={n.icon}
+              tone={n.tone}
+              logo={n.logo}
+              obj3d={n.obj3d}
+              providerId={n.providerId}
+              vehicleClass={n.vehicleClass}
+              title={n.title}
+              body={n.body}
+              metaText={n.metaText}
+              cta={n.cta}
+              unread={n.unread}
+              onPress={() => open(n)}
+            />
+          </View>
         ))}
       </View>
     </View>
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      {/* Đầu màn v3: nền trắng, tiêu đề + số chưa đọc, nút cài đặt, tab gạch chân */}
-      <View style={{ paddingTop: Math.max(insets.top + 12, layout.topInset), paddingHorizontal: 20, gap: 12, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.line }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <T variant="tabTitle" accessibilityRole="header" style={{ letterSpacing: -0.4 }}>
-              Thông báo
-            </T>
-            {list.data ? (
-              <T size={13} lineHeight={18} color={colors.ink2} accessibilityLiveRegion="polite" role="status">
-                {unread > 0 ? `${unread} thông báo chưa đọc` : 'Bạn đã đọc hết thông báo.'}
-              </T>
-            ) : null}
-          </View>
-          <Pressable
-            onPress={() => router.push('/cai-dat-thong-bao')}
-            accessibilityRole="button"
-            accessibilityLabel="Cài đặt thông báo"
-            style={({ pressed }) => [{ width: 44, height: 44, borderRadius: 22, backgroundColor: pressed ? colors.track : colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }, pressScale(pressed)]}
-          >
-            <Icon name="sliders" size={20} color={colors.ink} strokeWidth={2} />
-          </Pressable>
-        </View>
-        <UnderlineTabs items={FILTERS} value={filter} onChange={setFilter} accessibilityLabel="Lọc thông báo" style={{ justifyContent: 'flex-start', gap: 20 }} />
-      </View>
     <ScrollView
-      style={{ flex: 1 }}
-      contentContainerStyle={{ paddingTop: 16, paddingHorizontal: 16, paddingBottom: 24, gap: 16 }}
+      style={{ flex: 1, backgroundColor: colors.bg }}
+      contentContainerStyle={{ paddingTop: top, paddingHorizontal: space[4], paddingBottom: 24, gap: 16 }}
       showsVerticalScrollIndicator={false}
       refreshControl={<RefreshControl {...pull} tintColor={colors.primary} />}
     >
-      {error ? <InlineError text={error} /> : null}
+      <View style={{ paddingHorizontal: 4, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <T variant="tab" accessibilityRole="header">
+            Thông báo
+          </T>
+          {list.data ? (
+            <T variant="sub" role="status" accessibilityLiveRegion="polite">
+              {unread > 0 ? `${unread} thông báo chưa đọc` : 'Bạn đã đọc hết thông báo.'}
+            </T>
+          ) : null}
+        </View>
+        <IconButton
+          icon="sliders"
+          variant="e1"
+          iconSize={iconSize.md}
+          onPress={() => router.push('/cai-dat-thong-bao')}
+          accessibilityLabel="Cài đặt thông báo"
+        />
+      </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        role="tablist"
+        aria-label="Lọc thông báo"
+        style={{ marginHorizontal: -space[4], flexGrow: 0 }}
+        contentContainerStyle={{ paddingHorizontal: space[4], gap: space[2] }}
+      >
+        {FILTERS.map((f) => (
+          <FilterChip key={f.key} label={f.label} role="tab" selected={filter === f.key} onPress={() => setFilter(f.key)} />
+        ))}
+      </ScrollView>
+
+      {error ? <StateView kind="error" message={error} /> : null}
       {list.data ? (
         shown.length ? (
           <>
@@ -152,25 +205,13 @@ export default function ThongBaoScreen() {
             {earlier.length ? group('tb-truoc-do', 'Trước đó', earlier, today.length === 0) : null}
           </>
         ) : (
-          <View style={{ paddingVertical: 32, alignItems: 'center', gap: 4 }}>
-            <T weight={700} size={15} lineHeight={20} align="center">
-              Chưa có thông báo nào
-            </T>
-            <T size={13} lineHeight={19} color={colors.muted} align="center">
-              {filter === 'all'
-                ? 'Tin về voucher và chuyến đi sẽ hiện ở đây.'
-                : filter === 'voucher'
-                  ? 'Tin về voucher mới, mã sắp hết hạn sẽ hiện ở đây.'
-                  : 'Tin nhắc báo giá, cộng điểm sau chuyến sẽ hiện ở đây.'}
-            </T>
-          </View>
+          <StateView kind="empty" object="bell" title="Chưa có thông báo nào" text={EMPTY_TEXT[filter]} live />
         )
       ) : list.isError ? (
-        <ErrorView onRetry={() => list.refetch()} />
+        <StateView kind="error" message="Chưa tải được thông báo. Kiểm tra kết nối rồi thử lại." onRetry={() => list.refetch()} />
       ) : (
-        <LoadingView style={{ flexGrow: 0, paddingVertical: 40 }} />
+        <StateView kind="loading" label="Đang tải thông báo" />
       )}
     </ScrollView>
-    </View>
   );
 }

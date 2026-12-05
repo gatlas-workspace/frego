@@ -1,11 +1,13 @@
 'use client';
 
 import { useActionState, useEffect, useId, useRef, useState, useTransition, type FormEvent } from 'react';
-import { brand, coverContrastFromPixels, HOME_COVER_RULES, type HomeCoverRowView } from '@frego/core';
-import { Button, Callout, Input, Segmented, Status, buttonClass, cx } from '@/components/web';
+import { brand, coverContrastFromPixels, HOME_COVER_RULES, type AdminRole, type HomeCoverRowView } from '@frego/core';
+import { Button, Callout, Input, RoleGate, Segmented, Status, buttonClass, cx, hasAdminRole } from '@/components/web';
 import { deleteCoverAction, saveCoverAction } from '../actions';
 
 const ACCEPT = HOME_COVER_RULES.types.join(',');
+/** Vai được lưu, hẹn hiện và gỡ ảnh bìa (vận hành). Vai khác hay không rõ thì khoá (fail-closed). */
+const COVER_ROLES: readonly AdminRole[] = ['ops'];
 const OVERLAYS = [
   { value: '0', label: 'Không' },
   { value: '0.2', label: 'Nhẹ 20%' },
@@ -115,13 +117,15 @@ export type CoverEditorProps = {
   /** Lời chào mẫu trên khung điện thoại */
   greeting: string;
   walletChip: string;
+  /** Vai quản trị trong phiên; null = khoá nút lưu và gỡ. */
+  role: AdminRole | null;
 };
 
 /**
  * Sửa / tạo ảnh bìa Trang chủ (WebQtAnhBia): tải ảnh (kiểm 1170 × 630, ≤ 500 KB), tên, khung giờ, lớp phủ, tương phản
  * chữ trắng (chặn "Lưu và hẹn hiện" khi dưới 4,5:1), xem trước trên khung điện thoại 390 × 844.
  */
-export function CoverEditor({ cover, defaults, startsText, endsText, greeting, walletChip }: CoverEditorProps) {
+export function CoverEditor({ cover, defaults, startsText, endsText, greeting, walletChip, role }: CoverEditorProps) {
   const [state, dispatch, pending] = useActionState(saveCoverAction, null);
   const [delState, delDispatch, deleting] = useActionState(deleteCoverAction, null);
   const [, startTransition] = useTransition();
@@ -272,24 +276,26 @@ export function CoverEditor({ cover, defaults, startsText, endsText, greeting, w
           {shownError ? <Callout tone="red" icon="x" role="alert" text={shownError} /> : null}
           {state?.ok ? <Callout tone="green" icon="check" role="status" text={`${state.message} Thay đổi được ghi vào Nhật ký (QT 12).`} /> : null}
 
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button type="submit" name="intent" value="draft" variant="secondary" size="sm" disabled={pending}>
-              Lưu nháp
-            </Button>
-            <Button
-              type="submit"
-              name="intent"
-              value="scheduled"
-              size="sm"
-              disabled={pending}
-              aria-disabled={!contrastOk || undefined}
-              className={contrastOk ? undefined : 'opacity-50'}
-            >
-              {pending ? 'Đang lưu…' : 'Lưu và hẹn hiện'}
-            </Button>
-          </div>
+          <RoleGate role={role} allow={COVER_ROLES} id="ab-luu-vai" showNote="locked" lockedLabel="Lưu và hẹn hiện" lockedSize="sm" className="self-end">
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="submit" name="intent" value="draft" variant="secondary" size="sm" disabled={pending}>
+                Lưu nháp
+              </Button>
+              <Button
+                type="submit"
+                name="intent"
+                value="scheduled"
+                size="sm"
+                disabled={pending}
+                aria-disabled={!contrastOk || undefined}
+                className={contrastOk ? undefined : 'opacity-50'}
+              >
+                {pending ? 'Đang lưu…' : 'Lưu và hẹn hiện'}
+              </Button>
+            </div>
+          </RoleGate>
         </form>
-        {cover ? (
+        {cover && hasAdminRole(role, COVER_ROLES) ? (
           <form action={delDispatch} className="flex flex-col items-end gap-1.5 border-t border-line pt-3">
             <input type="hidden" name="id" value={cover.id} />
             <Button type="submit" variant="danger" size="sm" disabled={deleting}>

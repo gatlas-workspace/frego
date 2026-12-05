@@ -1,25 +1,45 @@
-// Màn 3f · Giới thiệu bạn bè (thiết kế UI v3: V3-GioiThieu.dc.html)
+// V32-GioiThieu · Giới thiệu bạn bè: mã của bạn, cách nhận thưởng, bạn bè đã mời, nhập mã của bạn bè (7 ngày đầu),
+// hộp "Tin nhắn sẽ gửi" và hộp "Thể lệ giới thiệu".
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, Share, View } from 'react-native';
+import { ScrollView, Share, View } from 'react-native';
 import { brand, type ReferralFriendView } from '@frego/core';
-import { BottomBar, Button, Card, Icon, ModalSheet, ScreenHeader, T } from '@/components/ui';
-import { Fill, Float, Pop, Rise, pressScale } from '@/components/motion';
-import { ReferralCodeInput, useReferralCheck } from '@/components/screens/account/ReferralCodeInput';
+import { Avatar, BottomBar, Button, Chip, Code, Field, Hero, Object3D, ScreenHeader, Sheet, StateView, T, type ChipTone } from '@/components/ui';
+import { Pop, Shake } from '@/components/motion';
+import { ObjectNote } from '@/components/screens/account/ObjectNote';
+import { cleanReferralCode } from '@/components/screens/account/ReferralCodeInput';
+import { panel } from '@/components/screens/account/styles';
 import { copyText } from '@/components/screens/flow/openProviderApp';
-import { ErrorState, LoadingState } from '@/components/screens/wallet/QueryState';
 import { refreshAll, useApi } from '@/lib/api';
-import { colors, radius } from '@/theme/tokens';
+import { colors, elevation, radius, space } from '@/theme/tokens';
 
-const STATUS: Record<ReferralFriendView['status'], { text: (f: ReferralFriendView) => string; bg: string; ink: string }> = {
-  rewarded: { text: (f) => `+${f.points} điểm`, bg: colors.goodSoft, ink: colors.good },
-  pending: { text: () => 'Chờ chuyến đầu', bg: colors.deal, ink: colors.dealInk },
-  held: { text: () => 'Đang kiểm tra', bg: colors.primarySoft, ink: colors.primaryDeep },
-  expired: { text: () => 'Hết hạn', bg: colors.surfaceAlt, ink: colors.ink2 },
-  rejected: { text: () => 'Không hợp lệ', bg: colors.surfaceAlt, ink: colors.ink2 },
+const STATUS: Record<ReferralFriendView['status'], { text: (f: ReferralFriendView) => string; tone: ChipTone }> = {
+  rewarded: { text: (f) => `+${f.points} điểm`, tone: 'good' },
+  pending: { text: () => 'Chờ chuyến đầu', tone: 'deal' },
+  held: { text: () => 'Đang kiểm tra', tone: 'brand' },
+  expired: { text: () => 'Hết hạn', tone: 'neu' },
+  rejected: { text: () => 'Không hợp lệ', tone: 'neu' },
 };
-const TINTS = [colors.catBook, colors.catBowl, colors.catTea, colors.catCake];
+
+/** Ô số điểm trên thẻ tím: nền trắng 14% (như HeroChip), nhãn trắng, số `p-card`. */
+function RewardTile({ label, points }: { label: string; points: number }) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${label} ${points} điểm`}
+      style={{ flex: 1, minWidth: 0, paddingVertical: 10, paddingHorizontal: 12, borderRadius: radius.row, overflow: 'hidden', gap: 2 }}
+    >
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: colors.white, opacity: 0.14 }} />
+      <T variant="label" color={colors.white}>
+        {label}
+      </T>
+      <T variant="card" size={20} lineHeight={26} weight={800} color={colors.white} tabular numberOfLines={1}>
+        +{points} điểm
+      </T>
+    </View>
+  );
+}
 
 export default function GioiThieuScreen() {
   const { svc, status, guest } = useApi();
@@ -28,306 +48,359 @@ export default function GioiThieuScreen() {
   const [sheet, setSheet] = useState<'share' | 'rules' | null>(null);
   const [msgCopied, setMsgCopied] = useState<boolean | null>(null);
   const [entry, setEntry] = useState('');
-  const check = useReferralCheck(entry);
+  const [entryError, setEntryError] = useState<string | null>(null);
+  const [shakes, setShakes] = useState(0);
   const apply = useMutation({
     mutationFn: () => svc.applyReferralCode(entry),
     onSuccess: () => {
       refreshAll();
       q.refetch();
     },
+    onError: (e) => {
+      setEntryError(e instanceof Error && e.message ? e.message : 'Chưa áp dụng được mã. Thử lại sau ít phút.');
+      setShakes((n) => n + 1);
+    },
   });
-  const closeSheet = () => setTimeout(() => setSheet(null), 80);
 
-  if (status === 'signedOut' || guest) return <Redirect href="/dang-nhap" />;
+  if (status === 'signedOut' || guest) return <Redirect href={{ pathname: '/dang-nhap', params: { returnTo: '/gioi-thieu' } }} />;
 
   const r = q.data;
   const message = r
-    ? `Mình dùng ${brand.name} để so giá Grab, Be, Green SM sau khi trừ voucher. Tải app và nhập mã ${r.code} để được ${r.rewardReferee} điểm đổi voucher: ${r.link}`
+    ? `Mình dùng ${brand.name} để so giá Grab, Be, Green SM sau khi trừ voucher. Tải app và nhập mã ${r.code} để được ${r.rewardReferee} điểm đổi voucher: ${r.link.replace(/^https?:\/\//, '')}`
     : '';
 
-  const share = async () => {
-    if (!r) return;
-    // Điện thoại: bảng chia sẻ của máy (Zalo, Messenger…). Web không có bảng chia sẻ thì hiện tin nhắn để chép.
-    if (Platform.OS !== 'web') {
-      try {
-        await Share.share({ message });
-        return;
-      } catch {
-        /* rơi xuống bảng dự phòng */
-      }
+  const submitEntry = () => {
+    if (apply.isPending) return;
+    if (!entry) {
+      setEntryError('Nhập mã giới thiệu của bạn bè.');
+      setShakes((n) => n + 1);
+      return;
     }
-    setMsgCopied(null);
-    setSheet('share');
+    setEntryError(null);
+    apply.mutate();
   };
+
+  /** Bảng chia sẻ của máy (Zalo, Messenger…). Không mở được (trình duyệt cũ) thì chép tin nhắn. */
+  const shareNow = async () => {
+    try {
+      await Share.share({ message });
+      setSheet(null);
+    } catch {
+      setMsgCopied(await copyText(message));
+    }
+  };
+
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/tai-khoan'));
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScreenHeader
+        variant="clear"
+        style={{ paddingBottom: 8 }}
         title="Giới thiệu bạn bè"
         backLabel="Quay lại Tài khoản"
+        onBack={back}
         right={<Button label="Thể lệ" variant="text" size="sm" block={false} onPress={() => setSheet('rules')} />}
       />
       {q.isPending ? (
-        <LoadingState label="Đang tải mã giới thiệu" />
+        <View style={{ padding: space[4] }}>
+          <StateView kind="loading" label="Đang tải mã giới thiệu" />
+        </View>
       ) : q.isError || !r ? (
-        <ErrorState onRetry={() => q.refetch()} />
+        <View style={{ padding: space[4] }}>
+          <StateView kind="error" message="Chưa tải được mã giới thiệu. Kiểm tra kết nối rồi thử lại." onRetry={() => q.refetch()} />
+        </View>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 24, gap: 16 }} showsVerticalScrollIndicator={false}>
-          <Rise>
-            <Card tone="primary" padding={18} gap={14}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-                <View style={{ flex: 1, gap: 6 }}>
-                  <T accessibilityRole="header" weight={800} size={21} lineHeight={27} color={colors.white} style={{ letterSpacing: -0.3 }}>
-                    Rủ bạn đi xe rẻ hơn, cả hai cùng có điểm
-                  </T>
-                  <T size={13} lineHeight={19} color={colors.onPrimarySoft}>
-                    Điểm cộng khi bạn ấy báo giá thật chuyến đầu tiên.
-                  </T>
-                </View>
-                <Float>
-                  <View style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: colors.primaryDeep, alignItems: 'center', justifyContent: 'center' }}>
-                    <Icon name="gift" size={30} color={colors.vehicleHeadlight} strokeWidth={2} />
-                  </View>
-                </Float>
-              </View>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                {[
-                  ['Bạn nhận', r.rewardReferrer],
-                  ['Bạn bè nhận', r.rewardReferee],
-                ].map(([label, pts]) => (
-                  <View key={label} style={{ flex: 1, padding: 12, borderRadius: 12, backgroundColor: colors.primaryDeep, gap: 2 }}>
-                    <T weight={600} size={12} lineHeight={16} color={colors.onPrimarySoft}>
-                      {label}
-                    </T>
-                    <T weight={800} size={20} lineHeight={25} color={colors.white} style={{ fontVariant: ['tabular-nums'] }}>
-                      +{pts} điểm
-                    </T>
-                  </View>
-                ))}
-              </View>
-            </Card>
-          </Rise>
-
-          {/* Mã của bạn */}
-          <Rise index={1}>
-            <View style={{ padding: 16, gap: 8, borderRadius: radius.card, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.onPrimarySoft, backgroundColor: colors.surface }}>
-              <T weight={700} size={12} lineHeight={16} color={colors.muted}>
-                Mã giới thiệu của bạn
-              </T>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                <T weight={800} size={28} lineHeight={34} selectable accessibilityLabel={`Mã ${r.code.split('').join(' ')}`} style={{ letterSpacing: 3, flexShrink: 1 }}>
-                  {r.code}
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingTop: space[2], paddingHorizontal: space[4], paddingBottom: 24, gap: 16 }}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+          showsVerticalScrollIndicator={false}
+        >
+          <Hero contentStyle={{ gap: 14 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+              <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+                <T variant="screen" color={colors.white} accessibilityRole="header">
+                  Rủ bạn đi xe rẻ hơn, cả hai cùng có điểm
                 </T>
+                <T variant="sub" color={colors.onHero}>
+                  Điểm cộng khi bạn ấy báo giá thật chuyến đầu tiên.
+                </T>
+              </View>
+              <Object3D name="gift" size="hero" style={{ margin: -10, marginLeft: 0 }} />
+            </View>
+            <View style={{ flexDirection: 'row', gap: space[2] }}>
+              <RewardTile label="Bạn nhận" points={r.rewardReferrer} />
+              <RewardTile label="Bạn bè nhận" points={r.rewardReferee} />
+            </View>
+          </Hero>
+
+          <View style={[panel, { padding: space[4], gap: space[2] }]}>
+            <T variant="label" color={colors.muted} nativeID="gt-ma">
+              Mã giới thiệu của bạn
+            </T>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Code code={r.code} spokenPrefix="Mã" />
+              </View>
+              <View accessibilityLiveRegion="polite" style={{ minWidth: 108 }}>
                 {copied ? (
                   <Pop>
-                    <View role="status" style={{ minWidth: 96, minHeight: 48, borderRadius: 12, backgroundColor: colors.goodSoft, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                      <Icon name="check" size={16} color={colors.good} strokeWidth={2.6} />
-                      <T weight={800} size={14} lineHeight={18} color={colors.good}>
-                        Đã chép
-                      </T>
+                    <View role="status" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+                      <Chip text="Đã chép" tone="good" icon="check" />
                     </View>
                   </Pop>
                 ) : (
-                  <Pressable
-                    onPress={async () => setCopied(await copyText(r.code))}
-                    accessibilityRole="button"
+                  <Button
+                    label="Chép mã"
+                    variant="secondary"
+                    size="sm"
+                    icon="copy"
                     accessibilityLabel={`Chép mã ${r.code}`}
-                    style={({ pressed }) => [
-                      { minWidth: 96, minHeight: 48, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.primarySoft, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-                      pressScale(pressed),
-                    ]}
-                  >
-                    <Icon name="copy" size={16} color={colors.primaryDeep} strokeWidth={2} />
-                    <T weight={800} size={14} lineHeight={18} color={colors.primaryDeep}>
-                      Chép mã
-                    </T>
-                  </Pressable>
+                    onPress={async () => setCopied(await copyText(r.code))}
+                  />
                 )}
               </View>
-              <T size={13} lineHeight={18} color={colors.ink2} selectable>
-                Hoặc gửi link: <T weight={700} size={13} lineHeight={18}>{r.link.replace(/^https?:\/\//, '')}</T>
-              </T>
             </View>
-          </Rise>
+            <T variant="sub">
+              Hoặc gửi link:{' '}
+              <T variant="sub" weight={700} color={colors.ink} selectable>
+                {r.link.replace(/^https?:\/\//, '')}
+              </T>
+            </T>
+          </View>
 
-          {/* Cách nhận thưởng */}
-          <Rise index={2} style={{ gap: 10 }}>
-            <T accessibilityRole="header" weight={800} size={17} lineHeight={22} style={{ paddingHorizontal: 4 }}>
+          <View style={{ gap: 10 }}>
+            <T variant="sec" accessibilityRole="header" style={{ paddingHorizontal: 4 }}>
               Cách nhận thưởng
             </T>
-            <Card padding={14} gap={12}>
+            <View role="list" style={[panel, { padding: space[4], gap: 14 }]}>
               {[
-                'Gửi mã hoặc link cho bạn bè.',
-                `Bạn ấy tải ${brand.name}, đăng nhập bằng số điện thoại và nhập mã khi tạo tài khoản (hoặc trong 7 ngày đầu).`,
-                'Khi bạn ấy báo giá thật chuyến đầu tiên trong 30 ngày, cả hai được cộng điểm để đổi voucher.',
+                <>Gửi mã hoặc link cho bạn bè.</>,
+                <>
+                  Bạn ấy tải {brand.name}, đăng nhập bằng số điện thoại và nhập mã{' '}
+                  <T variant="body" weight={700}>
+                    {'trong 7 ngày đầu'}
+                  </T>
+                  .
+                </>,
+                <>Khi bạn ấy báo giá thật chuyến đầu tiên trong 30 ngày, cả hai được cộng điểm để đổi voucher.</>,
               ].map((t, i) => (
-                <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
-                  <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                    <T weight={800} size={14} lineHeight={18} color={colors.primaryDeep}>
+                <View key={i} role="listitem" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+                  <View aria-hidden style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+                    <T variant="meta" weight={800} color={colors.primaryDeep}>
                       {i + 1}
                     </T>
                   </View>
-                  <T size={14} lineHeight={21} style={{ flex: 1 }}>
+                  <T variant="body" style={{ flex: 1, minWidth: 0 }}>
                     {t}
                   </T>
                 </View>
               ))}
-            </Card>
-          </Rise>
+            </View>
+          </View>
 
-          {/* Bạn bè đã mời */}
-          <Rise index={3} style={{ gap: 10 }}>
+          <View style={{ gap: 10 }}>
             <View style={{ paddingHorizontal: 4, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
-              <T accessibilityRole="header" weight={800} size={17} lineHeight={22}>
+              <T variant="sec" accessibilityRole="header">
                 Bạn bè đã mời
               </T>
-              <T size={13} lineHeight={18} color={colors.ink2}>
+              <T variant="sub">
                 Đã nhận{' '}
-                <T weight={800} size={13} lineHeight={18}>
+                <T variant="sub" weight={700} color={colors.ink} tabular>
                   {r.pointsEarned} điểm
                 </T>
               </T>
             </View>
-            <Card padding={12} gap={8}>
+            <View
+              accessible
+              accessibilityLabel={`Lượt được thưởng tháng này: ${r.monthRewarded} trên ${r.monthlyCap}`}
+              style={[elevation.e0, { paddingVertical: 12, paddingHorizontal: 16, borderRadius: radius.row, gap: 8 }]}
+            >
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                <T weight={700} size={13} lineHeight={18}>
+                <T variant="sub" weight={600} color={colors.ink}>
                   Lượt được thưởng tháng này
                 </T>
-                <T weight={800} size={13} lineHeight={18} style={{ fontVariant: ['tabular-nums'] }}>
+                <T variant="sub" weight={700} color={colors.ink} tabular>
                   {r.monthRewarded}/{r.monthlyCap}
                 </T>
               </View>
-              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: 6, borderRadius: 3, backgroundColor: colors.track, overflow: 'hidden' }}>
-                <Fill progress={r.monthRewarded / r.monthlyCap} color={colors.primary} style={{ borderRadius: 3 }} />
+              <View aria-hidden style={{ height: 6, borderRadius: 3, backgroundColor: colors.line, overflow: 'hidden' }}>
+                <View
+                  style={{
+                    width: `${Math.min(100, Math.round((r.monthRewarded / Math.max(1, r.monthlyCap)) * 100))}%`,
+                    height: 6,
+                    borderRadius: 3,
+                    backgroundColor: colors.primary,
+                  }}
+                />
               </View>
-            </Card>
+            </View>
             {r.friends.length ? (
-              <Card padding={0} clip>
+              <View role="list" style={[elevation.e0, { borderRadius: radius.row, overflow: 'hidden' }]}>
                 {r.friends.map((f, i) => {
                   const st = STATUS[f.status];
                   return (
                     <View
                       key={f.id}
+                      role="listitem"
                       accessible
                       accessibilityLabel={`${f.name}, ${f.sub}, ${st.text(f)}`}
-                      style={{ minHeight: 64, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}
+                      style={{
+                        minHeight: 64,
+                        paddingVertical: 10,
+                        paddingHorizontal: 14,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 12,
+                        borderTopWidth: i ? 1 : 0,
+                        borderTopColor: colors.lineSoft,
+                      }}
                     >
-                      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: TINTS[i % TINTS.length], alignItems: 'center', justifyContent: 'center' }}>
-                        <T weight={800} size={15} lineHeight={19} color={colors.white}>
-                          {f.initial}
-                        </T>
-                      </View>
+                      <Avatar size={40} name={f.name} initials={f.initial} />
                       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                        <T weight={700} size={15} lineHeight={20}>
-                          {f.name}
-                        </T>
-                        <T size={12} lineHeight={16} color={colors.muted} numberOfLines={1}>
-                          {f.sub}
-                        </T>
+                        <T variant="card">{f.name}</T>
+                        <T variant="sub">{f.sub}</T>
                       </View>
-                      <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: st.bg }}>
-                        <T weight={800} size={12} lineHeight={16} color={st.ink} numberOfLines={1}>
-                          {st.text(f)}
-                        </T>
-                      </View>
+                      <Chip text={st.text(f)} tone={st.tone} />
                     </View>
                   );
                 })}
-              </Card>
+              </View>
             ) : (
-              <T size={13} lineHeight={19} color={colors.muted} style={{ paddingHorizontal: 4 }}>
+              <T variant="sub" style={{ paddingHorizontal: 4 }}>
                 Chưa mời ai. Gửi mã cho bạn bè để cả hai cùng có điểm.
               </T>
             )}
-          </Rise>
+          </View>
 
-          {/* Nhập mã của bạn bè (trong 7 ngày đầu) */}
-          {r.enteredBy ? (
-            <Card padding={14} gap={6} style={{ backgroundColor: colors.goodSoft, borderColor: colors.goodSoft }}>
-              <T weight={800} size={14} lineHeight={19} color={colors.good}>
-                Đã nhận mã giới thiệu của {r.enteredBy.name}
-              </T>
-              <T size={13} lineHeight={19} color={colors.good}>
-                Báo giá thật chuyến đầu tiên trong 30 ngày để nhận {r.rewardReferee} điểm.
-              </T>
-            </Card>
-          ) : r.canEnter ? (
-            <Card padding={14} gap={10}>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-                <T accessibilityRole="header" weight={800} size={15} lineHeight={20}>
+          {r.enteredBy || r.canEnter ? (
+            <View style={[panel, { padding: space[4], gap: 12 }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <T variant="card" accessibilityRole="header" nativeID="gt-nhap">
                   Có mã của bạn bè?
                 </T>
-                {r.enterDaysLeft !== null ? (
-                  <T weight={700} size={12} lineHeight={16} color={colors.dealInk}>
-                    Còn {r.enterDaysLeft} ngày để nhập
-                  </T>
-                ) : null}
+                {!r.enteredBy && r.enterDaysLeft !== null ? <Chip text={`Còn ${r.enterDaysLeft} ngày để nhập`} tone="deal" /> : null}
               </View>
-              <ReferralCodeInput
-                label="Mã giới thiệu của bạn bè"
-                value={entry}
-                onChange={setEntry}
-                check={apply.isError ? { state: 'bad', message: apply.error instanceof Error ? apply.error.message : 'Chưa áp dụng được mã.' } : check}
-                action={apply.isPending ? 'Đang áp dụng…' : 'Áp dụng'}
-                onAction={() => apply.mutate()}
-                actionDisabled={check.state !== 'ok' || apply.isPending}
-                hint="Mỗi tài khoản nhập được một mã, không đổi lại được."
-              />
-            </Card>
+              {r.enteredBy ? (
+                <Pop>
+                  <ObjectNote
+                    tone="goodCard"
+                    object="check"
+                    live
+                    text={`Đã nhận mã của ${r.enteredBy.name.replace(/\.$/, '')}. Báo giá thật chuyến đầu tiên trong 30 ngày để nhận ${r.rewardReferee} điểm.`}
+                  />
+                </Pop>
+              ) : (
+                <View style={{ gap: space[2] }}>
+                  <Shake trigger={shakes}>
+                    <Field
+                      accessibilityLabel="Mã giới thiệu của bạn bè"
+                      code
+                      value={entry}
+                      onChangeText={(t) => {
+                        setEntry(cleanReferralCode(t));
+                        if (entryError) setEntryError(null);
+                      }}
+                      placeholder="VD: LAN7QX"
+                      autoCapitalize="characters"
+                      autoCorrect={false}
+                      autoComplete="off"
+                      maxLength={10}
+                      returnKeyType="done"
+                      onSubmitEditing={submitEntry}
+                      action="Áp dụng"
+                      onAction={submitEntry}
+                      actionLoading={apply.isPending}
+                      error={entryError ?? undefined}
+                    />
+                  </Shake>
+                  <T variant="sub" style={{ paddingHorizontal: 4 }}>
+                    {'Mỗi tài khoản nhập được một mã, không đổi lại được.'}
+                  </T>
+                </View>
+              )}
+            </View>
           ) : null}
 
-          <T size={12} lineHeight={18} color={colors.muted} style={{ paddingHorizontal: 4 }}>
+          <T variant="sub" style={{ paddingHorizontal: 4 }}>
             Chỉ thưởng một tầng: bạn không nhận điểm khi bạn của bạn mời thêm người khác. Điểm không đổi ra tiền mặt.
           </T>
         </ScrollView>
       )}
-      <BottomBar>
-        <Button label="Chia sẻ mã cho bạn bè" icon="external" iconPosition="start" onPress={share} disabled={!r} />
+      <BottomBar flat>
+        <Button
+          label="Chia sẻ mã cho bạn bè"
+          icon="external"
+          iconPosition="start"
+          disabled={!r}
+          onPress={() => {
+            setMsgCopied(null);
+            setSheet('share');
+          }}
+        />
       </BottomBar>
 
-      {sheet === 'share' && r ? (
-        <ModalSheet onDismiss={closeSheet} dismissLabel="Đóng hộp chia sẻ" gap={14}>
-          <T weight={800} size={20} lineHeight={26} accessibilityRole="header">
-            Tin nhắn sẽ gửi
-          </T>
-          <View style={{ padding: 14, borderRadius: 14, backgroundColor: colors.bg }}>
-            <T size={14} lineHeight={22} selectable>
-              {message}
-            </T>
+      <Sheet
+        kind="dialog"
+        visible={sheet === 'share' && !!r}
+        onClose={() => setSheet(null)}
+        title="Tin nhắn sẽ gửi"
+        closeLabel="Đóng hộp chia sẻ"
+        gap={14}
+        footer={
+          <View style={{ gap: space[2] }}>
+            <Button label="Chọn ứng dụng để gửi" onPress={shareNow} />
+            <Button
+              label={msgCopied ? 'Đã chép tin nhắn' : 'Chép tin nhắn'}
+              variant="secondary"
+              icon={msgCopied ? 'check' : 'copy'}
+              onPress={async () => setMsgCopied(await copyText(message))}
+            />
           </View>
-          <Button label={msgCopied ? 'Đã chép tin nhắn' : 'Chép tin nhắn'} icon={msgCopied ? 'check' : 'copy'} onPress={async () => setMsgCopied(await copyText(message))} />
-          {msgCopied === false ? (
-            <T size={13} lineHeight={19} color={colors.ink2} accessibilityLiveRegion="polite">
-              Trình duyệt này không cho chép tự động. Giữ ngón tay lên tin nhắn ở trên để chọn và chép.
-            </T>
-          ) : null}
-          <Button label="Đóng" variant="ghost" onPress={closeSheet} />
-        </ModalSheet>
-      ) : null}
-
-      {sheet === 'rules' ? (
-        <ModalSheet onDismiss={closeSheet} dismissLabel="Đóng thể lệ" gap={12} scroll>
-          <T weight={800} size={20} lineHeight={26} accessibilityRole="header">
-            Thể lệ giới thiệu
+        }
+      >
+        <View style={{ paddingVertical: 14, paddingHorizontal: 16, borderRadius: radius.row, backgroundColor: colors.bg }}>
+          <T variant="body" color={colors.ink} selectable>
+            {message}
           </T>
+        </View>
+        <T variant="sub" accessibilityLiveRegion="polite">
+          {msgCopied === false
+            ? 'Trình duyệt này không cho chép tự động. Giữ ngón tay lên tin nhắn ở trên để chọn và chép.'
+            : 'Mở bảng chia sẻ của điện thoại (Zalo, Messenger, Tin nhắn…). Nếu không chép được, giữ ngón tay lên tin nhắn ở trên để chọn và chép.'}
+        </T>
+      </Sheet>
+
+      <Sheet
+        kind="dialog"
+        visible={sheet === 'rules'}
+        onClose={() => setSheet(null)}
+        title="Thể lệ giới thiệu"
+        closeLabel="Đóng thể lệ"
+        scroll
+        footer={<Button label="Đã hiểu" onPress={() => setSheet(null)} />}
+      >
+        <View role="list" style={{ gap: space[2] }}>
           {[
             `Bạn nhận ${r?.rewardReferrer ?? 200} điểm, bạn bè nhận ${r?.rewardReferee ?? 100} điểm khi bạn bè báo giá thật chuyến đầu tiên trong 30 ngày kể từ lúc nhập mã.`,
-            'Bạn bè phải là tài khoản mới đăng nhập bằng số điện thoại và nhập mã trong 7 ngày đầu. Không tự nhập mã của mình.',
+            'Bạn bè phải là tài khoản mới đăng nhập bằng số điện thoại và nhập mã trong 7 ngày đầu. Không tự nhập mã của mình.',
             `Tối đa ${r?.monthlyCap ?? 10} lượt được thưởng mỗi tháng. Lượt vượt mức hoặc có dấu hiệu bất thường được giữ lại để ${brand.name} kiểm tra.`,
             'Tạo nhiều tài khoản, mua bán mã hay dùng công cụ tự động sẽ bị thu hồi điểm và khóa tài khoản.',
             `${brand.name} có thể điều chỉnh hoặc dừng chương trình và sẽ báo trước trong app.`,
           ].map((t) => (
-            <View key={t} style={{ flexDirection: 'row', gap: 8 }}>
-              <T size={14} lineHeight={21}>•</T>
-              <T size={14} lineHeight={21} style={{ flex: 1 }}>
+            <View key={t} role="listitem" style={{ flexDirection: 'row', gap: space[2] }}>
+              <T variant="body" aria-hidden>
+                •
+              </T>
+              <T variant="body" style={{ flex: 1, minWidth: 0 }}>
                 {t}
               </T>
             </View>
           ))}
-          <Button label="Đã hiểu" onPress={closeSheet} />
-        </ModalSheet>
-      ) : null}
+        </View>
+      </Sheet>
     </View>
   );
 }
-

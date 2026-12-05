@@ -483,6 +483,21 @@ export interface PublicCodeCardView {
   metaText: string;
   /** Cần thẻ/ví người dùng chưa có */
   otherCard: boolean;
+  /**
+   * Chip tin cậy (V32-ViVoucher): "18 người báo dùng được hôm nay" khi có người báo dùng được trong 24 giờ và nhiều hơn
+   * số báo lỗi; '' khi chưa có tín hiệu. Chỉ dựa trên `okReports24h`/`badReports24h`, không tự đặt câu khác.
+   */
+  trustText: string;
+  /** Tông chip tin cậy: `good` khi có `trustText`, `null` khi không có. */
+  trustTone: 'good' | null;
+}
+
+/** Chip tin cậy của mã công khai từ lượt báo 24 giờ (xem `PublicCodeCardView.trustText`). */
+export function publicCodeTrust(c: Pick<PublicCode, 'okReports24h' | 'badReports24h'>): { text: string; tone: 'good' | null } {
+  if (c.okReports24h > 0 && c.okReports24h > c.badReports24h) {
+    return { text: `${formatNumber(c.okReports24h)} người báo dùng được hôm nay`, tone: 'good' };
+  }
+  return { text: '', tone: null };
 }
 
 export interface AutoPromoView {
@@ -495,6 +510,8 @@ export interface AutoPromoView {
 export interface UsedVoucherView {
   id: string;
   title: string;
+  /** Số tiền giảm (đ), để màn vẽ bằng `<Price>` */
+  amount: number;
   amountText: string;
   serviceText: string;
   usedText: string;
@@ -545,6 +562,8 @@ export interface RewardView {
   id: string;
   providerId: ProviderId;
   kind: 'bike' | 'car' | 'suv';
+  /** Số tiền giảm (đ), để màn vẽ bằng `<Price>` */
+  amount: number;
   amountText: string;
   serviceText: string;
   cost: number;
@@ -710,6 +729,12 @@ export interface ShopPhotoStateView {
   rejectReason: string | null;
 }
 
+/** Thẻ ảnh tại quán (V32-BaoGia): trạng thái + ngành quán để chọn vật 3D. Tách khỏi `ShopPhotoStateView` để giữ nguyên hình dạng cũ. */
+export interface ShopPhotoCardView extends ShopPhotoStateView {
+  /** Ngành quán (vật 3D trên thẻ ảnh tại quán) */
+  category: CategoryKey;
+}
+
 export interface ShopPhotoInput {
   /** Ảnh đã chụp: Blob (web) hoặc `{ uri }` (React Native, expo-image-picker) */
   file: Blob | { uri: string };
@@ -804,7 +829,7 @@ function codeObj3d(origin: CodeOrigin, category: CategoryKey | null): Obj3DKey {
 }
 
 /** "Đường Lê Thánh Tôn, gần Chợ Bến Thành, Quận 1, TP.HCM" → "Đường Lê Thánh Tôn, gần Chợ Bến Thành" (như màn Chi tiết voucher). */
-function shortAddress(address: string): string {
+export function shortAddress(address: string): string {
   return address.split(',').slice(0, 2).join(',').trim();
 }
 
@@ -1928,6 +1953,8 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
           plainText2: c.notes[1] ?? '',
           metaText: `Nguồn: ${c.sourceName} · kiểm tra ${checkedAgo(c.lastCheckedAt, nowT)}`,
           otherCard: !!partner && !has,
+          trustText: publicCodeTrust(c).text,
+          trustTone: publicCodeTrust(c).tone,
         };
       });
       const autoPromos: AutoPromoView[] = Object.values(PROVIDERS)
@@ -1946,6 +1973,7 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
           return {
             id: v.id,
             title: b ? b.name : `Mã ${v.code}`,
+            amount: v.amount,
             amountText: formatDiscount(v.amount),
             serviceText: serviceShortLabel(v.providerId, v.vehicleClass),
             usedText: v.usedAt ? `Đã dùng ${formatDate(v.usedAt)}` : 'Đã dùng',
@@ -2054,6 +2082,7 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
           id: r.id,
           providerId: r.providerId,
           kind: VEHICLE_KIND[r.vehicleClass],
+          amount: r.amount,
           amountText: formatDiscount(r.amount),
           serviceText: r.providerId === 'gsm' ? PROVIDERS.gsm.name : serviceShortLabel(r.providerId, r.vehicleClass),
           cost: r.cost,
@@ -2357,6 +2386,14 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
 
     /** Trạng thái ảnh tại quán của chuyến; null khi chuyến không dùng mã của quán tài trợ. */
     async getShopPhotoState(tripId: string): Promise<ShopPhotoStateView | null> {
+      const card = await service.getShopPhotoCard(tripId);
+      if (!card) return null;
+      const { category: _category, ...state } = card;
+      return state;
+    },
+
+    /** Như `getShopPhotoState`, kèm ngành quán (vật 3D của thẻ ở màn Báo giá). */
+    async getShopPhotoCard(tripId: string): Promise<ShopPhotoCardView | null> {
       const uid = me();
       const t = await db.get('trips', tripId);
       if (!t || t.userId !== uid) return null;
@@ -2364,6 +2401,7 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
         .filter((c) => c.source === 'sponsor')
         .sort((a, b) => Number(b.service === t.chosenService) - Number(a.service === t.chosenService));
       let shopName: string | null = null;
+      let category: CategoryKey | null = null;
       for (const code of codes) {
         const campaignId = code.refId.startsWith('uv:')
           ? ((await db.get('user_vouchers', code.refId.slice(3)))?.campaignId ?? null)
@@ -2374,13 +2412,15 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
         const biz = camp ? await db.get('businesses_public', camp.businessId) : null;
         if (biz) {
           shopName = biz.name;
+          category = biz.category;
           break;
         }
       }
-      if (!shopName) return null;
+      if (!shopName || !category) return null;
       const [photo] = await db.list('shop_photos', { where: { tripId: t.id, userId: uid }, limit: 1 });
       return {
         shopName,
+        category,
         status: photo?.status ?? 'none',
         points: POINTS_RULES.shopPhoto,
         rejectReason: photo?.rejectReason ?? null,

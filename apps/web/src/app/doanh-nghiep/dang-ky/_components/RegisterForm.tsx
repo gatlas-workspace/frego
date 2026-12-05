@@ -62,6 +62,15 @@ export function RegisterForm({ needPassword }: { needPassword: boolean }) {
           help="Ghim vị trí trên bản đồ ở bước sau. Vùng áp dụng của mã tính từ ghim này."
           error={err('address')}
         />
+        <Input
+          label="Địa danh gần quán (không bắt buộc)"
+          id="dk-dia-danh"
+          name="landmark"
+          maxLength={60}
+          placeholder="Tên chợ, trường, tòa nhà gần quán"
+          help="Ví dụ: Chợ Bến Thành. App dùng để ghi “Gần …”."
+          error={err('landmark')}
+        />
       </FormSection>
 
       <FormSection step={3} title="Giấy tờ" id="dk-giay-to" labelWidth={150}>

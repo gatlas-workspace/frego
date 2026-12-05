@@ -3,6 +3,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
+  AppButton,
+  AppCard,
   Avatar,
   BarChart,
   BizMark,
@@ -27,6 +29,8 @@ import {
   Meter,
   Metric,
   MoreLink,
+  NumberedSteps,
+  Object3DImg,
   PageHeader,
   Panel,
   ProviderMark,
@@ -677,6 +681,9 @@ export default function ComponentGallery() {
             <Labeled label="inline · web quản lý">
               <CopyText variant="inline" label="Chép mã quầy" value="MAY-2T1" buttonAriaLabel="Chép mã quầy MAY-2T1" mono />
             </Labeled>
+            <Labeled label="code · khối tím trang công khai (appearance hero, /moi)">
+              <CopyText variant="code" appearance="hero" label="Mã mời" value="MINHA7K" spokenValue="Mã M I N H A 7 K" buttonAriaLabel="Chép mã MINHA7K" />
+            </Labeled>
             <Labeled label="inline · trang công khai (appearance app, /r)">
               <CopyText
                 variant="inline"
@@ -685,6 +692,37 @@ export default function ComponentGallery() {
                 value="46 Lê Thánh Tôn, Bến Thành, Quận 1"
                 buttonAriaLabel="Chép địa chỉ Cà phê Mây"
               />
+            </Labeled>
+          </div>
+        </Block>
+
+        <Block
+          title="Trang công khai · AppButton, AppCard, NumberedSteps, Object3DImg"
+          description="Khối dựng màu app cho /moi và /r (mở trong Zalo, Facebook): nút cao 52 hoặc 56 bo 16, thẻ .e1 bo 24, bước có số tròn, ảnh 3D trang trí (chép từ app sang public/3d)."
+          align="stretch"
+        >
+          <div className="grid w-full grid-cols-1 gap-6 md:grid-cols-2">
+            <Labeled label="AppButton · primary 56, secondary 52">
+              <div className="flex flex-col gap-3 bg-app-bg p-3">
+                <AppButton tall href="#">
+                  Mở Frego để trả lời
+                </AppButton>
+                <AppButton variant="secondary" href="#" external ariaLabel="Chỉ đường bằng Google Maps (mở trang mới)">
+                  Chỉ đường bằng Google Maps
+                </AppButton>
+              </div>
+            </Labeled>
+            <Labeled label="AppCard · NumberedSteps · Object3DImg">
+              <AppCard className="flex flex-col gap-3">
+                <div className="flex items-center gap-2">
+                  <Object3DImg name="gift" size={40} />
+                  <Object3DImg name="cafe" size={40} />
+                  <Object3DImg name="tea" size={40} />
+                  <Object3DImg name="bowl" size={40} />
+                  <Object3DImg name="park" size={40} />
+                </div>
+                <NumberedSteps label="Cách nhận quà" items={['Tải app Frego', 'Nhập mã mời', 'Đi chuyến đầu tiên']} />
+              </AppCard>
             </Labeled>
           </div>
         </Block>

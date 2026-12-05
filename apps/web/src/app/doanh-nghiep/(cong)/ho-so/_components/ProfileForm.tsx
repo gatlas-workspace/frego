@@ -1,25 +1,27 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
-import type { BizProfileView } from '@frego/core';
+import { useEffect, useState, useTransition, type ReactNode } from 'react';
+import { BIZ_INDUSTRY_CHOICES, type BizProfileView } from '@frego/core';
 import {
   BizMark,
   Button,
   Callout,
   Columns,
-  FieldGrid,
   FileRow,
+  Hint,
   Input,
-  KeyValue,
-  KeyValueList,
+  OpenHoursEditor,
   PageHeader,
   Panel,
+  PinMap,
+  Segmented,
   Status,
   ToggleRow,
+  type OpenHoursRow,
 } from '@/components/web';
 import { FilePick } from '@/app/doanh-nghiep/_components/FilePick';
 import { useFormSubmit } from '@/app/doanh-nghiep/_lib/use-form-submit';
-import { saveProfileAction } from '../actions';
+import { savePinAction, saveProfileAction } from '../actions';
 
 const FORM = 'ho-so-form';
 
@@ -61,6 +63,32 @@ export function ProfileForm({ view, members }: { view: BizProfileView; members: 
     }
   };
   const logoSrc = (!saved && preview) || view.logo.imageUrl;
+
+  // Địa chỉ: đổi chữ thì nhắc kiểm tra lại ghim (bảng: "Địa chỉ đã đổi…").
+  const [address, setAddress] = useState(view.address);
+  const addrChanged = address.trim() !== view.address.trim();
+  // Giờ mở cửa: bộ sửa giờ có điều khiển; ô ẩn gắn vào form "ho-so-form" (bộ sửa nằm ngoài <form>).
+  const [hours, setHours] = useState<OpenHoursRow[]>(view.openHoursEdit);
+  // Vị trí trên bản đồ: xem / sửa ghim / đã lưu ghim mới.
+  const [pinEdit, setPinEdit] = useState(false);
+  const [pinResult, setPinResult] = useState<{ ok: boolean; text: string; rereview: number } | null>(null);
+  const [pinSaving, startPin] = useTransition();
+  const savePin = (p: { lat: number; lng: number }) =>
+    startPin(async () => {
+      const r = await savePinAction(p.lat, p.lng);
+      setPinResult({ ok: r.status === 'ok', text: r.message ?? '', rereview: Number(r.data?.rereview ?? 0) });
+      if (r.status === 'ok') setPinEdit(false);
+    });
+  const pinMoved = !!pinResult?.ok;
+  const pin = pinEdit
+    ? { text: 'Đang sửa ghim', tone: 'grey' as const, note: 'Kéo bản đồ để ghim nằm đúng cửa quán, rồi bấm Lưu ghim.' }
+    : pinMoved && pinResult.rereview > 0
+      ? { text: 'Chờ Frego duyệt', tone: 'amber' as const, note: pinResult.text }
+      : pinMoved
+        ? { text: 'Đã lưu ghim', tone: 'green' as const, note: pinResult.text }
+        : addrChanged
+          ? { text: 'Cần chỉnh ghim', tone: 'amber' as const, note: 'Địa chỉ đã đổi. Bấm Sửa ghim để đặt ghim đúng chỗ mới.' }
+          : { text: 'Khớp địa chỉ', tone: 'green' as const, note: 'Vùng áp dụng của chiến dịch tính từ ghim này.' };
   return (
     <>
       <form id={FORM} onSubmit={onSubmit} noValidate aria-label="Hồ sơ cửa hàng" className="hidden" />
@@ -81,71 +109,151 @@ export function ProfileForm({ view, members }: { view: BizProfileView; members: 
       {state.status === 'error' ? <Callout tone="red" icon="x" role="alert" text={state.message} /> : null}
       {locked ? <Callout tone="amber" text="Chỉ chủ cửa hàng sửa được hồ sơ. Bạn vẫn xem được thông tin." /> : null}
       <Columns template="minmax(0,1.2fr) minmax(0,1fr)">
-        <Panel title="Cửa hàng" id="hs-ch">
-          <FilePick
-            leading={
-              logoSrc ? (
-                // eslint-disable-next-line @next/next/no-img-element -- ảnh xem trước (blob/data URL), next/image không dùng được
-                <img src={logoSrc} alt="" aria-hidden="true" className="size-12 flex-none rounded-tile object-cover" />
-              ) : (
-                <BizMark category={view.category} size={48} />
-              )
-            }
-            name={<span className="font-medium">{view.logo.title}</span>}
-            meta={view.logo.sub}
-            accept="image/png,image/jpeg,image/webp"
-            buttonLabel="Đổi ảnh"
-            disabled={locked}
-            framed={false}
-            inputName="logo"
-            form={FORM}
-            onFile={onLogoFile}
-          />
-          {logoNote ? (
-            <p role="alert" className="-mt-2 text-[12px] leading-[1.4] text-danger">
-              {logoNote}
-            </p>
-          ) : err('logo') ? (
-            <p role="alert" className="-mt-2 text-[12px] leading-[1.4] text-danger">
-              {err('logo')}
-            </p>
-          ) : logoPicked ? (
-            <p className="-mt-2 text-[12px] leading-[1.4] text-ink-2">Bấm “Lưu thay đổi” để dùng ảnh này làm logo.</p>
-          ) : null}
-          <FieldGrid>
-            <Input label="Tên hiển thị" id="hs-ten" name="name" form={FORM} defaultValue={view.name} maxLength={60} disabled={locked} error={err('name')} />
-            <Input label="Ngành" id="hs-nganh" name="industry" form={FORM} defaultValue={view.industry} maxLength={80} disabled={locked} />
-          </FieldGrid>
-          <Input
-            label="Địa chỉ"
-            id="hs-dia-chi"
-            name="address"
-            form={FORM}
-            defaultValue={view.address}
-            disabled={locked}
-            help="Ghim trên bản đồ đã khớp địa chỉ. Vùng áp dụng của chiến dịch tính từ ghim này."
-            error={err('address')}
-          />
-          <div className="flex flex-col gap-0.5">
-            <span className="text-[12px] font-medium text-ink-2">Giờ mở cửa</span>
-            <KeyValueList>
-              {view.openHours.map((h) => (
-                <KeyValue key={h.label} layout="between" label={h.label}>
-                  {h.value}
-                </KeyValue>
-              ))}
-            </KeyValueList>
-          </div>
-          <FileRow
-            icon="camera"
-            name={view.storefront.title}
-            trailing={<Status text={view.storefront.statusText} tone={view.storefront.tone} />}
-          />
-        </Panel>
         <div className="flex min-w-0 flex-col gap-5">
+          <Panel title="Cửa hàng" id="hs-ch">
+            <FilePick
+              leading={
+                logoSrc ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- ảnh xem trước (blob/data URL), next/image không dùng được
+                  <img src={logoSrc} alt="" aria-hidden="true" className="size-12 flex-none rounded-tile object-cover" />
+                ) : (
+                  <BizMark category={view.category} size={48} />
+                )
+              }
+              name={<span className="font-medium">{view.logo.title}</span>}
+              meta={view.logo.sub}
+              accept="image/png,image/jpeg,image/webp"
+              buttonLabel="Đổi ảnh"
+              disabled={locked}
+              framed={false}
+              inputName="logo"
+              form={FORM}
+              onFile={onLogoFile}
+            />
+            {logoNote ? (
+              <p role="alert" className="-mt-2 text-[12px] leading-[1.4] text-danger">
+                {logoNote}
+              </p>
+            ) : err('logo') ? (
+              <p role="alert" className="-mt-2 text-[12px] leading-[1.4] text-danger">
+                {err('logo')}
+              </p>
+            ) : logoPicked ? (
+              <p className="-mt-2 text-[12px] leading-[1.4] text-ink-2">Bấm “Lưu thay đổi” để dùng ảnh này làm logo.</p>
+            ) : null}
+            <Input label="Tên hiển thị" id="hs-ten" name="name" form={FORM} defaultValue={view.name} maxLength={60} disabled={locked} error={err('name')} />
+            <div className="flex flex-col gap-1.5">
+              <span id="hs-nganh-nhan" className="text-[12px] font-medium text-ink-2">
+                Ngành
+              </span>
+              {/* Chỉ để xem: bảng ngành → loại chưa chốt (P11), đổi ngành thì đổi loại là lệnh tin cậy (G14). */}
+              <Segmented
+                items={BIZ_INDUSTRY_CHOICES.map((k) => ({ value: k, label: k, disabled: true }))}
+                name="industryChoice"
+                label="Ngành"
+                defaultValue={view.industryChoice}
+              />
+              <p role="status" className="m-0 text-[13px] text-ink-2">
+                Loại trên bản đồ: <b className="font-semibold text-ink">{view.categoryLabel}</b> · theo ngành. Đổi ngành: chưa bật, chờ nối
+                hệ thống.
+              </p>
+            </div>
+            <Input
+              label="Địa chỉ"
+              id="hs-dia-chi"
+              name="address"
+              form={FORM}
+              value={address}
+              onChange={(e) => setAddress(e.currentTarget.value)}
+              autoComplete="street-address"
+              disabled={locked}
+              help={
+                addrChanged
+                  ? 'Địa chỉ đã đổi. Kiểm tra lại ghim ở khối Vị trí trên bản đồ.'
+                  : 'Ghim trên bản đồ đã khớp địa chỉ. Vùng áp dụng của chiến dịch tính từ ghim này.'
+              }
+              error={err('address')}
+            />
+            <Input
+              label="Địa danh gần quán"
+              id="hs-dia-danh"
+              name="landmark"
+              form={FORM}
+              defaultValue={view.landmark}
+              maxLength={60}
+              placeholder="Tên chợ, trường, tòa nhà gần quán"
+              disabled={locked}
+              help={view.landmark ? `App hiện là “Gần ${view.landmark}”.` : 'Ví dụ: Chợ Bến Thành. App dùng để ghi “Gần …”.'}
+            />
+            <FileRow
+              icon="camera"
+              name={view.storefront.title}
+              trailing={<Status text={view.storefront.statusText} tone={view.storefront.tone} />}
+            />
+          </Panel>
+          <Panel title="Giờ mở cửa" id="hs-gio" description="Hiện trên trang quán trong app">
+            <fieldset disabled={locked} className="m-0 min-w-0 border-0 p-0">
+              <legend className="sr-only">Giờ mở cửa</legend>
+              <OpenHoursEditor
+                value={hours}
+                onChange={setHours}
+                errors={Object.fromEntries(hours.map((r) => [r.key, err(`gio.${r.key}`)]))}
+              />
+            </fieldset>
+            {hours.map((r) => (
+              <span key={r.key} hidden>
+                <input type="hidden" form={FORM} name={`gio.${r.key}.open`} value={r.open} />
+                <input type="hidden" form={FORM} name={`gio.${r.key}.close`} value={r.close} />
+                {r.closed ? <input type="hidden" form={FORM} name={`gio.${r.key}.closed`} value="on" /> : null}
+              </span>
+            ))}
+          </Panel>
+        </div>
+        <div className="flex min-w-0 flex-col gap-5">
+          <Panel
+            title="Vị trí trên bản đồ"
+            id="hs-bd"
+            action={
+              <>
+                <Status text={pin.text} tone={pin.tone} />
+                {!pinEdit && !locked ? (
+                  <Button variant="secondary" size="sm" onClick={() => setPinEdit(true)}>
+                    Sửa ghim
+                  </Button>
+                ) : null}
+              </>
+            }
+          >
+            {!pinEdit && (pinResult?.rereview ?? 0) === 0 && addrChanged ? (
+              <div role="status">
+                <Callout tone="amber" text="Chiến dịch đang chạy sẽ cần Frego duyệt lại vị trí mới." />
+              </div>
+            ) : null}
+            {pinEdit ? (
+              <PinMap
+                initial={{ lat: view.lat, lng: view.lng }}
+                saving={pinSaving}
+                onSave={savePin}
+                onCancel={() => setPinEdit(false)}
+                saveLabel="Lưu ghim"
+                ariaLabel="Bản đồ sửa ghim cửa hàng. Kéo bản đồ hoặc dùng phím mũi tên để ghim giữa khung nằm đúng cửa quán; phím + và − để phóng to, thu nhỏ."
+              />
+            ) : (
+              <>
+                <PinMap readOnly initial={{ lat: view.lat, lng: view.lng }} ariaLabel="Bản đồ vị trí ghim hiện tại của cửa hàng" />
+                <Hint className="mt-0! tabular-nums">
+                  Ghim: {view.lat.toFixed(5)}, {view.lng.toFixed(5)}
+                </Hint>
+              </>
+            )}
+            {pinResult && !pinResult.ok ? <Callout tone="red" icon="x" role="alert" text={pinResult.text} /> : null}
+            <p role="status" className="m-0 text-[13px] text-ink-2">
+              {pin.note}
+            </p>
+          </Panel>
           <Panel title="Xuất hóa đơn" id="hs-hd">
             <Input label="Tên trên hóa đơn" id="hs-phap-nhan" name="invoiceName" form={FORM} defaultValue={view.invoiceName} disabled={locked} />
-            <FieldGrid>
+            <div className="grid grid-cols-1 gap-3 @min-[420px]:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
               <Input label="Mã số thuế" id="hs-mst" defaultValue={view.taxCodeMasked} readOnly />
               <Input
                 label="Email nhận hóa đơn"
@@ -158,7 +266,7 @@ export function ProfileForm({ view, members }: { view: BizProfileView; members: 
                 disabled={locked}
                 error={err('invoiceEmail')}
               />
-            </FieldGrid>
+            </div>
           </Panel>
           {members}
           <Panel title="Email thông báo" id="hs-email-tb">
@@ -172,7 +280,7 @@ export function ProfileForm({ view, members }: { view: BizProfileView; members: 
               disabled={locked}
             />
             <ToggleRow
-              title="Ví sắp hết tiền"
+              title="Ví sắp hết tiền · hiện trong cổng, email khi Frego bật gửi email"
               description="Khi số dư đủ dưới 3 ngày"
               label="Email ví sắp hết"
               name="notifyLowBalance"

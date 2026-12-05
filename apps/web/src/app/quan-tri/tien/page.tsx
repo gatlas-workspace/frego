@@ -1,12 +1,18 @@
-// QT 7 · Tiền và đối soát (WebQtThanhToan): nạp tiền chờ khớp, trừ ví hằng ngày, đối soát hãng xe, hóa đơn.
+// QT 7 · Tiền và đối soát (WebQtThanhToan): nạp tiền chờ khớp, trừ ví hằng ngày (tab mặc định), đối soát hãng xe, hóa đơn.
+// "Chạy trừ ví" (Chỉ Kế toán) và "Chạy lại dòng lỗi" cần lệnh tin cậy mới (G01, M3): nút khoá (PendingAction), không đổi số tiền.
+// Khớp nạp tiền theo vai Kế toán (RoleGate, fail-closed; ma trận quyền chờ P15).
 import type { Metadata } from 'next';
+import type { AdminRole } from '@frego/core';
 import {
   Callout,
   Hint,
+  PendingAction,
+  RoleGate,
   PageBody,
   PageHeader,
   StatCard,
   StatGroup,
+  Status,
   Table,
   Tabs,
   Topbar,
@@ -14,6 +20,7 @@ import {
   type TableRow,
 } from '@/components/web';
 import { adminOpsService } from '@/lib/server/data';
+import { currentAdminRole } from '../_lib/role';
 import { TopupMatch } from './_components/TopupMatch';
 
 export const metadata: Metadata = { title: 'Tiền và đối soát' };
@@ -22,6 +29,8 @@ type Search = Record<string, string | string[] | undefined>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 const TABS = ['topup', 'deduct', 'recon', 'invoice'] as const;
+/** Vai được chạy trừ ví, khớp nạp tiền (WebQtThanhToan "Chỉ Kế toán"). */
+const ACCOUNTING: readonly AdminRole[] = ['accounting'];
 type Tab = (typeof TABS)[number];
 
 const topCols: TableColumn[] = [
@@ -50,10 +59,12 @@ const invCols: TableColumn[] = [
 export default async function MoneyPage({ searchParams }: { searchParams: Promise<Search> }) {
   const params = await searchParams;
   const tabParam = first(params.tab);
-  const tab: Tab = TABS.includes(tabParam as Tab) ? (tabParam as Tab) : 'topup';
+  // WebQtThanhToan mở sẵn tab "Trừ ví ngày …".
+  const tab: Tab = TABS.includes(tabParam as Tab) ? (tabParam as Tab) : 'deduct';
 
   const { svc } = await adminOpsService();
-  const v = await svc.getMoney();
+  const [v, role] = await Promise.all([svc.getMoney(), currentAdminRole()]);
+  const run = v.deductions.summary;
   const { walletHeld, deducted, serviceFee, pendingTopups } = v.stats;
 
   const topRows: TableRow[] = v.topups.map((t) => ({
@@ -129,6 +140,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
         <section aria-label="Sổ tiền" className="flex min-w-0 flex-col">
           <Tabs
             label="Sổ tiền"
+            toolbar
             active={tab}
             pathname="/quan-tri/tien"
             items={[
@@ -140,19 +152,47 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
           />
           {tab === 'topup' ? (
             <>
-              <TopupMatch
-                rows={v.pendingTopups}
-                note="Mỗi lần nạp có nội dung chuyển khoản riêng. Khớp từng dòng theo sao kê; nạp qua PayOS tự khớp, không cần bấm."
-              />
-              <h3 className="m-0 mb-1 mt-5 text-[14px] font-semibold text-ink">Lịch sử nạp tiền</h3>
               <Table cols={topCols} rows={topRows} caption="Nạp tiền" flush emptyText="Chưa có lần nạp tiền nào." />
+              <RoleGate role={role} allow={ACCOUNTING} id="qt7-khop-vai" showNote="locked" lockedLabel="Khớp giao dịch" className="mt-3 w-full [&>div]:w-full">
+                <TopupMatch
+                  rows={v.pendingTopups}
+                  note="Khớp theo nội dung chuyển khoản. Mỗi lần nạp có nội dung riêng; nạp qua PayOS tự khớp, không cần bấm."
+                />
+              </RoleGate>
             </>
           ) : null}
           {tab === 'deduct' ? (
             <>
+              <div aria-label="Lần chạy trừ ví" role="group" className="mt-3 flex flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="m-0 flex flex-wrap items-center gap-1.5 text-[14px]" role="status">
+                    {run ? (
+                      <>
+                        <Status text={run.errorCount ? `${run.errorCount} lỗi` : 'Không lỗi'} tone={run.errorCount ? 'red' : 'green'} />
+                        <b className="font-semibold">{run.runText}</b>
+                        <span className="text-ink-2">
+                          · {run.businessCountText} · {run.totalText}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-ink-2">Chưa có lần chạy trừ ví nào.</span>
+                    )}
+                  </p>
+                  <span className="flex flex-wrap items-start gap-2">
+                    {run?.errorCount ? <PendingAction label="Chạy lại dòng lỗi" id="qt7-chay-lai" notePlacement="below" note="Chờ nối hệ thống" /> : null}
+                    <RoleGate role={role} allow={ACCOUNTING} id="qt7-ketoan" lockedLabel="Chạy trừ ví">
+                      <PendingAction label="Chạy trừ ví" id="qt7-chay-tru-vi" variant="primary" notePlacement="below" note="Chờ nối hệ thống" />
+                    </RoleGate>
+                  </span>
+                </div>
+                {run?.errorNotes.length ? (
+                  <Callout tone="red" icon="wallet" text={`${run.errorNotes.join('; ')}. Quán nạp thêm rồi chạy lại dòng lỗi.`} />
+                ) : null}
+              </div>
               <Table cols={dedCols} rows={dedRows} caption="Trừ ví" flush emptyText="Chưa có lần trừ ví nào." />
               <Hint>
-                Trừ lúc 00:05 mỗi ngày cho mã dùng hôm trước. Mã chưa được hãng xác nhận vẫn trừ, sẽ hoàn lại nếu hãng báo không có chuyến.
+                Trừ lúc 00:05 mỗi ngày, một lần cho cả ngày hôm trước. Mã được dùng = người dùng mở app hãng kèm mã. Hãng báo không có chuyến thì hoàn
+                lại.
               </Hint>
             </>
           ) : null}

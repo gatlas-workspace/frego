@@ -1,61 +1,80 @@
 import { memo } from 'react';
-import { Pressable, View } from 'react-native';
-import type { WalletGiftView } from '@frego/core';
-import { DashLine, T, VehicleTile } from '@/components/ui';
-import { pressScale } from '@/components/motion';
-import { colors, radius } from '@/theme/tokens';
+import { formatVndSpoken, serviceShortLabel, type Object3DKey, type WalletGiftView } from '@frego/core';
+import { Ticket, type TicketChip } from '@/components/ui';
+
+/** Chip hạn dùng cuối vé: mã quán luôn đếm ngày (cam); mã Frego đếm ngày khi còn ≤ 7 ngày, xa hơn ghi "HSD dd/mm/yyyy" (xám). */
+function statusChip(g: WalletGiftView): TicketChip {
+  if (g.source === 'sponsor' && g.daysLeftText) return { text: g.daysLeftText, tone: 'deal' };
+  if (/^HSD/.test(g.endsText)) return { text: g.expiresText || g.endsText, tone: 'neu' };
+  return { text: g.endsText, tone: 'deal' };
+}
+
+/** Vật 3D: ngành quán (mã quán), đồng xu (mã đổi điểm, bảng V32-ViVoucher), quà (mã Frego khác). */
+function objectOf(g: WalletGiftView, sponsor: boolean): Object3DKey {
+  if (g.origin === 'reward') return 'coins';
+  const k = g.obj3d;
+  if (sponsor && k && k !== 'bike' && k !== 'car4' && k !== 'car7') return k;
+  return sponsor && g.category ? g.category : 'gift';
+}
 
 /**
- * Vé voucher tặng riêng (Ví v3): cuống cam có ô xe + logo hãng và số tiền, răng cưa, thân vé có tên quán,
- * lý do tặng, hạn dùng và nút "Xem mã". Loại xe không ghi chữ vì đã có hình xe (đọc trong nhãn trợ năng).
+ * Vé trong Ví › Tặng bạn (V32-ViVoucher), ghép từ `Ticket`:
+ * - Mã quán tài trợ: cuống cam có ô xe + logo hãng, số giảm; thân: vật ngành 20 + tên quán, lý do tặng, địa chỉ có ghim, "Còn N ngày", nút "Xem mã".
+ * - Quà chào mừng: cuống tím vật quà 56, số giảm, nhãn hãng + loại xe; thân: mã, lời ghi, hạn, nút "Đặt xe".
+ * - Mã đổi điểm: cuống tím vật đồng xu; thân: "Đổi từ … điểm", "Frego tài trợ, dùng như mã thường", HSD, nút "Đặt xe".
+ * Cả vé là một nút (nút cuối vé chỉ để nhìn, không lồng nút trong nút).
  */
 export const GiftTicket = memo(function GiftTicket({ gift: g, onPress }: { gift: WalletGiftView; onPress: (g: WalletGiftView) => void }) {
-  const notch = (pos: 'top' | 'bottom') => (
-    <View style={{ position: 'absolute', left: -8, [pos]: -10, width: 18, height: 18, borderRadius: 9, backgroundColor: colors.bg }} />
-  );
+  const sponsor = g.tag === 'sponsor';
+  const service = serviceShortLabel(g.providerId, g.vehicleClass);
+  const status = statusChip(g);
+  const action = sponsor ? 'Xem mã' : 'Đặt xe';
+  const amountSpoken = typeof g.amount === 'number' ? `giảm ${formatVndSpoken(g.amount)}` : g.amountText;
+
+  let title: string;
+  let sub: string;
+  if (sponsor) {
+    title = g.title;
+    sub = g.line;
+  } else if (g.origin === 'reward') {
+    title = g.line.replace(/\s+thưởng$/, '');
+    sub = 'Frego tài trợ, dùng như mã thường';
+  } else {
+    title = g.code ?? g.title;
+    sub = g.line;
+  }
+
+  const label = [
+    sponsor ? `Xem voucher ${title}` : title,
+    amountSpoken,
+    `dùng cho ${service}`,
+    sub,
+    sponsor ? g.address : null,
+    status.text,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
   return (
-    <Pressable
+    <Ticket
+      tone={sponsor ? 'deal' : 'brand'}
+      amount={g.amount}
+      amountText={g.amount === undefined ? g.amountText : undefined}
+      object={objectOf(g, sponsor)}
+      providerId={g.providerId}
+      vehicleClass={g.vehicleClass}
+      showVehicle={sponsor}
+      // Bảng: quà chào mừng ghi hãng + loại xe dưới số tiền; mã đổi điểm và mã quán chỉ đọc (ô xe đã có logo).
+      sourceLabel={g.origin === 'welcome' ? service : undefined}
+      title={title}
+      serviceText={null}
+      sub={sub}
+      address={sponsor ? g.address : null}
+      addressIcon
+      status={status}
+      action={{ label: action }}
       onPress={() => onPress(g)}
-      accessibilityRole="button"
-      accessibilityLabel={`${g.title}, voucher ${g.serviceText} ${g.amountText}. ${g.line}. ${g.endsText}. ${g.action.replace(/\s*›$/, '')}`}
-      style={({ pressed }) => [
-        { borderRadius: radius.card, borderWidth: 1, borderColor: colors.line, backgroundColor: pressed ? colors.surfaceAlt : colors.surface },
-        pressScale(pressed),
-      ]}
-    >
-      <View style={{ flexDirection: 'row', borderRadius: radius.card, overflow: 'hidden' }}>
-        <View style={{ width: 104, paddingVertical: 10, paddingHorizontal: 4, backgroundColor: colors.deal, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-          <View style={{ marginLeft: -6 }}>
-            <VehicleTile brand={g.providerId} kind={g.vehicleClass} />
-          </View>
-          <T weight={800} size={16} lineHeight={20} color={colors.dealInk} numberOfLines={1} style={{ fontVariant: ['tabular-nums'], letterSpacing: -0.2 }}>
-            {g.amountText}
-          </T>
-        </View>
-        <View style={{ width: 2, alignSelf: 'stretch' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <DashLine style={{ flex: 1 }} />
-          {notch('top')}
-          {notch('bottom')}
-        </View>
-        <View style={{ flex: 1, minWidth: 0, paddingVertical: 12, paddingLeft: 14, paddingRight: 12, gap: 6 }}>
-          <T weight={800} size={15} lineHeight={20} numberOfLines={1}>
-            {g.title}
-          </T>
-          <T size={13} lineHeight={18} color={colors.ink2} numberOfLines={2}>
-            {g.line}
-          </T>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <T weight={700} size={12} lineHeight={16} color={colors.dealInk} numberOfLines={1} style={{ flexShrink: 1 }}>
-              {g.endsText}
-            </T>
-            <View style={{ minHeight: 36, paddingHorizontal: 12, borderRadius: 10, backgroundColor: colors.primary, justifyContent: 'center' }}>
-              <T weight={800} size={13} lineHeight={17} color={colors.white}>
-                {g.action.replace(/\s*›$/, '')}
-              </T>
-            </View>
-          </View>
-        </View>
-      </View>
-    </Pressable>
+      accessibilityLabel={label}
+    />
   );
 });

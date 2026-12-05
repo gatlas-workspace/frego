@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { Field, Icon, T } from '@/components/ui';
-import { Pop } from '@/components/motion';
+import { POINTS_RULES } from '@frego/core';
+import { Field, T } from '@/components/ui';
 import { useApi } from '@/lib/api';
 import { colors } from '@/theme/tokens';
+import { ObjectNote } from './ObjectNote';
 
 /** Chuẩn hóa mã: chữ in hoa, bỏ ký tự lạ, tối đa 10. */
 export const cleanReferralCode = (t: string) => t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
@@ -41,21 +42,22 @@ export interface ReferralCodeInputProps {
   value: string;
   onChange: (v: string) => void;
   check: ReferralCheck;
-  /** Nút bên phải (màn Giới thiệu: "Áp dụng"). */
-  action?: string;
-  onAction?: () => void;
-  actionDisabled?: boolean;
   /** Dòng gợi ý khi chưa gõ. */
   hint?: string;
-  label?: string;
 }
 
-/** Ô "Mã giới thiệu · nếu có": tự in hoa, báo tên chủ mã khi đúng, báo lỗi khi sai. */
-export function ReferralCodeInput({ value, onChange, check, action, onAction, actionDisabled, hint, label = 'Mã giới thiệu · nếu có' }: ReferralCodeInputProps) {
+/**
+ * Ô "Mã giới thiệu · nếu có" của V32-ThongTin: chữ mã in hoa giãn chữ; mã đúng thì dấu tích xanh và khối xanh có vật 3D
+ * "Mã của … Bạn nhận 100 điểm…"; mã sai thì lỗi `.st-err` dưới ô.
+ */
+export function ReferralCodeInput({ value, onChange, check, hint }: ReferralCodeInputProps) {
+  const ok = check.state === 'ok';
   return (
     <View style={{ gap: 8 }}>
       <Field
-        label={label}
+        label="Mã giới thiệu"
+        labelNote=" · nếu có"
+        code
         value={value}
         onChangeText={(t) => onChange(cleanReferralCode(t))}
         placeholder="VD: LAN7QX"
@@ -63,35 +65,24 @@ export function ReferralCodeInput({ value, onChange, check, action, onAction, ac
         autoCorrect={false}
         autoComplete="off"
         maxLength={10}
-        action={action}
-        onAction={onAction}
-        actionDisabled={actionDisabled}
-        aria-invalid={check.state === 'bad'}
+        trailingIcon={ok ? 'check' : undefined}
+        trailingIconColor={colors.good}
+        error={check.state === 'bad' ? check.message : undefined}
       />
-      <View accessibilityLiveRegion="polite" style={{ minHeight: 18 }}>
+      <View accessibilityLiveRegion="polite">
         {check.state === 'ok' ? (
-          <View style={{ flexDirection: 'row', gap: 6 }}>
-            <Pop>
-              <Icon name="check" size={16} color={colors.good} strokeWidth={2.6} />
-            </Pop>
-            <T weight={600} size={13} lineHeight={18} color={colors.good} style={{ flex: 1 }}>
-              Mã của {check.ownerName}
-              {check.ownerName.endsWith('.') ? '' : '.'} Bạn nhận điểm sau khi báo giá thật chuyến đầu tiên.
-            </T>
-          </View>
-        ) : check.state === 'bad' ? (
-          <View role="alert" style={{ flexDirection: 'row', gap: 6 }}>
-            <Icon name="info" size={16} color={colors.bad} strokeWidth={2.2} />
-            <T weight={600} size={13} lineHeight={18} color={colors.bad} style={{ flex: 1 }}>
-              {check.message}
-            </T>
-          </View>
+          <ObjectNote
+            tone="good"
+            object="coins"
+            live
+            text={`Mã của ${check.ownerName.replace(/\.$/, '')}. Bạn nhận ${POINTS_RULES.referral.referee} điểm sau khi báo giá thật chuyến đầu tiên.`}
+          />
         ) : check.state === 'checking' ? (
-          <T size={13} lineHeight={18} color={colors.muted}>
+          <T variant="sub" color={colors.muted}>
             Đang kiểm tra mã…
           </T>
-        ) : hint ? (
-          <T size={13} lineHeight={18} color={colors.muted}>
+        ) : check.state !== 'bad' && hint ? (
+          <T variant="sub" color={colors.muted}>
             {hint}
           </T>
         ) : null}

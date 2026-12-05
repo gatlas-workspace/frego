@@ -1,72 +1,71 @@
-// Màn 2b · So giá sau voucher (thiết kế UI v3: V3-SoGia.dc.html) + 2c khách cần đăng nhập (V3-YeuCauDangNhap.dc.html)
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+// Màn 2b · So giá sau voucher (bảng V32-SoGia) + tấm 2c khách cần đăng nhập (bảng V32-YeuCauDangNhap).
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Redirect, router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { formatTime, VEHICLE_TABS, type PriceRow, type Selection } from '@frego/core';
-import { Button, Icon, InfoNote, ModalSheet, Sheet, T } from '@/components/ui';
-import { Rise, pressScale } from '@/components/motion';
+import { View } from 'react-native';
+import { formatDiscount, formatTime, formatVnd, selectedOffers, VEHICLE_TABS, type PriceRow, type Selection } from '@frego/core';
+import {
+  Button,
+  Chip,
+  ListRow,
+  Object3D,
+  Price,
+  Selectable,
+  Sheet,
+  Skeleton,
+  StateView,
+  T,
+  Vehicle3D,
+  VEHICLE_TAB_SIZE,
+  VehicleTile,
+  useLoadingGate,
+} from '@/components/ui';
+import { PriceSwap } from '@/components/motion';
+import { LoginAskSheet } from '@/components/screens/flow/LoginAskSheet';
 import { MapHeader } from '@/components/screens/flow/MapHeader';
-import { PriceOption } from '@/components/screens/flow/PriceOption';
-import { ErrorState, Skeleton } from '@/components/screens/flow/ScreenState';
-import { VehicleTabs } from '@/components/screens/flow/VehicleTabs';
-import { refreshAll, useApi } from '@/lib/api';
+import { PriceCta } from '@/components/screens/flow/PriceCta';
+import { TripMeta } from '@/components/screens/flow/TripMeta';
+import { useOpenProvider } from '@/components/screens/flow/useOpenProvider';
+import { useApi } from '@/lib/api';
 import { useTripFlow } from '@/lib/trip-flow';
-import { colors, HIT, radius } from '@/theme/tokens';
+import { colors, elevation, radius, space } from '@/theme/tokens';
 
-/** Hàng có giá thấp nhất (chỉ đánh dấu khi có từ 2 hãng có giá). */
+const NO_CODES: Selection = {};
+
+/** Hàng rẻ nhất: chỉ khi có từ 2 hãng có giá và không hoà (bảng: `cheapest.length === 1`). */
 function cheapestService(rows: PriceRow[]): string | null {
-  const priced = rows.filter((r) => r.priced && r.final);
+  const priced = rows.filter((r) => r.priced && r.finalApprox != null);
   if (priced.length < 2) return null;
-  return priced.reduce((a, b) => (b.final!.low < a.final!.low ? b : a)).service;
+  const min = Math.min(...priced.map((r) => r.finalApprox!));
+  const best = priced.filter((r) => r.finalApprox === min);
+  return best.length === 1 ? best[0]!.service : null;
 }
 
 export default function CompareScreen() {
-  const { svc, guest } = useApi();
-  const { plan, selection, vehicleClass, setVehicleClass, setOpenView, setSponsorAd } = useTripFlow();
-  /** Khách chọn hãng có mã của quán tài trợ: mời đăng nhập (chốt 27/11/2026 — khách không nhận mã của quán). */
-  const [askLogin, setAskLogin] = useState<{ shop: string; save: string; service: string } | null>(null);
-  // Đóng hộp sau cú bấm (tránh "click" rơi xuống thẻ hãng nằm dưới).
-  const closeAskLogin = () => setTimeout(() => setAskLogin(null), 80);
+  const { svc } = useApi();
+  const { plan, selection, vehicleClass, setVehicleClass } = useTripFlow();
   const [picked, setPicked] = useState<string | null>(null);
-  const [mapOpen, setMapOpen] = useState(false);
+  /** Công tắc "Dùng N mã đã gắn": tắt thì so giá gốc (gọi `compare` với lựa chọn rỗng), mã vẫn giữ để bật lại. */
+  const [useCodes, setUseCodes] = useState(true);
+  const opener = useOpenProvider();
+  const activeSel = useCodes ? selection : NO_CODES;
 
   const comparison = useQuery({
-    queryKey: ['compare', plan?.dest.id, plan?.at, selection, vehicleClass],
-    queryFn: () => svc.compare(plan!, selection, vehicleClass),
+    queryKey: ['compare', plan?.dest.id, plan?.at, plan?.origin.lat, plan?.origin.lng, activeSel, vehicleClass],
+    queryFn: () => svc.compare(plan!, activeSel, vehicleClass),
     enabled: !!plan,
     placeholderData: keepPreviousData,
   });
 
-  const open = useMutation({
-    mutationFn: async (row: PriceRow) => {
-      // Khách: bỏ mã của quán tài trợ ở các hãng khác để không phát mã (máy chủ cũng chặn).
-      const sel: Selection = guest
-        ? Object.fromEntries(
-            Object.entries(selection).filter(
-              ([, refId]) => plan!.evaluation.eligible.find((e) => e.offer.refId === refId)?.offer.source !== 'sponsor',
-            ),
-          )
-        : selection;
-      const view = await svc.openProvider(plan!, sel, row);
-      // Mã gắn ở hãng này là của quán tài trợ → popup quảng cáo trước (màn 2d); lỗi thì bỏ qua, không chặn luồng.
-      const ad = await svc.sponsorAd(plan!, row).catch(() => null);
-      return { view, ad };
-    },
-    onSuccess: ({ view, ad }) => {
-      setOpenView(view);
-      setSponsorAd(ad);
-      refreshAll();
-      router.push(ad ? '/chuyen/quang-cao' : '/chuyen/mo-app');
-    },
-  });
-
   const c = comparison.data;
-  // Đổi loại xe: dữ liệu cũ còn hiện trong lúc tải → thay bằng khung xương.
+  // Đổi loại xe: giữ danh sách cũ (mờ) tới khi có dữ liệu; chờ lâu thì hiện khung chờ (EM-09).
   const switching = comparison.isPlaceholderData && comparison.isFetching;
-  const rows = useMemo(() => (switching ? [] : c?.rows ?? []), [c, switching]);
-  const cheapest = useMemo(() => cheapestService(rows), [rows]);
-  const sel = rows.find((r) => r.service === picked) ?? rows.find((r) => r.service === cheapest) ?? rows.find((r) => r.priced) ?? null;
+  const showSkel = useLoadingGate(comparison.isPending || switching);
+  const rows = useMemo(() => c?.rows ?? [], [c]);
+  const cheapest = useMemo(() => (switching ? null : cheapestService(rows)), [rows, switching]);
+  const sel = switching
+    ? null
+    : (rows.find((r) => r.service === picked) ?? rows.find((r) => r.service === cheapest) ?? rows.find((r) => r.priced) ?? null);
   const onPick = useCallback((r: PriceRow) => setPicked(r.service), []);
 
   if (!plan) return <Redirect href="/tim-kiem" />;
@@ -75,186 +74,238 @@ export default function CompareScreen() {
   const toAttach = () => router.dismissTo('/chuyen/gan-voucher');
   const from = plan.title.split(' → ')[0];
   const arrive = formatTime(new Date(new Date(plan.at).getTime() + plan.minutes * 60_000));
-
-  const go = () => {
-    if (!sel || open.isPending) return;
-    if (guest && sel.attached?.offer.source === 'sponsor') {
-      setAskLogin({ shop: sel.attached.offer.label, save: `${sel.name}`, service: sel.service });
-    } else open.mutate(sel);
-  };
+  const km = plan.subtitle.split(' · ')[0] ?? '';
+  const chosen = selectedOffers(selection, plan.evaluation);
+  const chosenNames = chosen.map((e) => (e.offer.source === 'sponsor' ? e.offer.label : e.offer.code));
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <MapHeader
         from={from}
         to={plan.dest.name}
-        backLabel="Quay lại bước gắn voucher"
+        height={260}
+        backLabel="Quay lại gắn voucher"
         onBack={toAttach}
-        expanded={mapOpen}
-        onExpandedChange={setMapOpen}
         onTripChanged={toAttach}
         vehicleClass={vehicleClass}
         focusRefIds={sel?.attached ? [sel.attached.offer.refId] : []}
+        sponsorPill={{ placement: 'bottom', onPress: () => router.push('/chuyen/ban-do') }}
       />
       <Sheet
-        title="Giá đã trừ voucher"
-        subtitle={`${plan.subtitle} · tới nơi ~${arrive}`}
-        header={<VehicleTabs items={c?.tabs ?? VEHICLE_TABS} value={vehicleClass} onChange={(v) => { setPicked(null); setVehicleClass(v); }} />}
-        contentStyle={{ paddingTop: 2, paddingHorizontal: 12, paddingBottom: 16, gap: 6 }}
-        collapsed={mapOpen}
-        onCollapsedChange={setMapOpen}
-        style={{ backgroundColor: colors.surface }}
-        footer={
-          <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 24, gap: 10, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.surface }}>
-            {/* Mã đã gắn · Đổi */}
-            <Pressable
-              onPress={toAttach}
-              accessibilityRole="button"
-              accessibilityLabel={c ? `${c.attachedTitle}: ${c.attachedLine}. Đổi voucher` : 'Đổi voucher'}
-              style={({ pressed }) => [
-                { minHeight: HIT, paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.deal, flexDirection: 'row', alignItems: 'center', gap: 8 },
-                pressScale(pressed),
-              ]}
-            >
-              <Icon name="ticket" size={16} color={colors.dealInk} strokeWidth={2} />
-              <T weight={700} size={13} lineHeight={18} color={colors.dealInk} numberOfLines={1} style={{ flex: 1 }}>
-                {c ? `${c.attachedTitle} · ${c.attachedLine}` : ' '}
-              </T>
-              <T weight={700} size={13} lineHeight={18} color={colors.dealInk} style={{ textDecorationLine: 'underline' }}>
-                Đổi
-              </T>
-            </Pressable>
-            {sel ? (
-              <Pressable
-                onPress={go}
-                disabled={open.isPending}
-                accessibilityRole="button"
-                accessibilityLabel={`Mở app ${sel.name}${sel.priced ? `, ${sel.finalText}` : ''}`}
-                style={({ pressed }) => [
-                  {
-                    minHeight: 56,
-                    paddingHorizontal: 18,
-                    borderRadius: radius.block,
-                    backgroundColor: pressed ? colors.primaryDeep : colors.primary,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 12,
-                    opacity: open.isPending ? 0.6 : 1,
-                  },
-                  pressScale(pressed),
+        header={
+          <View style={{ gap: space[3] }}>
+            <View style={{ gap: 2 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] }}>
+                <T variant="screen" accessibilityRole="header" style={{ flexShrink: 1 }}>
+                  Giá đã trừ voucher
+                </T>
+                {plan.peak ? <Chip text="Giờ cao điểm" tone="deal" icon="clock" /> : null}
+              </View>
+              <TripMeta
+                accessibilityLabel={`Quãng đường ${km}, khoảng ${plan.minutes} phút, tới nơi khoảng ${arrive}`}
+                items={[
+                  { icon: 'map', text: km },
+                  { icon: 'clock', text: `${plan.minutes} phút` },
+                  { icon: 'pinok', text: `tới nơi ~${arrive}` },
                 ]}
-              >
-                <T weight={800} size={16} lineHeight={20} color={colors.white}>
-                  {open.isPending ? 'Đang mở…' : `Mở app ${sel.name}`}
-                </T>
-                <T weight={800} size={16} lineHeight={20} color={colors.white} style={{ fontVariant: ['tabular-nums'] }}>
-                  {sel.priced ? sel.finalText : 'Xem giá trong app'}
-                </T>
-              </Pressable>
+              />
+            </View>
+            <View accessibilityRole="tablist" accessibilityLabel="Loại xe" style={{ flexDirection: 'row', gap: space[2], marginHorizontal: -space[1] }}>
+              {(c?.tabs ?? VEHICLE_TABS).map((t) => (
+                <Selectable
+                  key={t.key}
+                  role="tab"
+                  selected={t.key === vehicleClass}
+                  onPress={() => {
+                    if (t.key === vehicleClass) return;
+                    setPicked(null);
+                    setVehicleClass(t.key);
+                  }}
+                  accessibilityLabel={t.label}
+                  style={{ flex: 1, minWidth: 0, minHeight: 56, padding: 4, justifyContent: 'center', gap: 4 }}
+                >
+                  <Vehicle3D kind={t.key} size={VEHICLE_TAB_SIZE} />
+                  <T variant="label" numberOfLines={1}>
+                    {t.label}
+                  </T>
+                </Selectable>
+              ))}
+            </View>
+          </View>
+        }
+        contentStyle={{ paddingTop: 14, paddingHorizontal: space[4], paddingBottom: space[3], gap: 10 }}
+        footer={
+          <View style={{ paddingHorizontal: space[4], paddingTop: 10, paddingBottom: space[6], gap: 10, borderTopWidth: 1, borderTopColor: colors.lineSoft, backgroundColor: colors.surface }}>
+            {/* Dùng N mã đã gắn · Đổi */}
+            <View style={[elevation.e0, { minHeight: 56, borderRadius: radius.row, paddingVertical: 6, paddingLeft: space[2], paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: space[2] }]}>
+              {chosen.length > 0 ? (
+                <ListRow
+                  leading={<Object3D name="coupon" size={24} tile="deal" />}
+                  title={`Dùng ${chosen.length} mã đã gắn`}
+                  sub={chosenNames.join(', ')}
+                  trail="toggle"
+                  checked={useCodes}
+                  onPress={() => setUseCodes((u) => !u)}
+                  accessibilityLabel={`Dùng ${chosen.length} mã đã gắn: ${chosenNames.join(', ')}`}
+                  style={{ flex: 1, minWidth: 0, paddingHorizontal: 0, paddingVertical: 0, minHeight: 44 }}
+                />
+              ) : (
+                <ListRow
+                  leading={<Object3D name="coupon" size={24} tile="deal" />}
+                  title="Chưa gắn mã nào"
+                  sub="Vẫn so giá được"
+                  style={{ flex: 1, minWidth: 0, paddingHorizontal: 0, paddingVertical: 0, minHeight: 44 }}
+                />
+              )}
+              <View style={{ alignSelf: 'stretch', width: 1, backgroundColor: colors.line }} />
+              <Button
+                label="Đổi"
+                variant="text"
+                size="xs"
+                block={false}
+                onPress={toAttach}
+                accessibilityLabel={chosen.length ? `Đổi mã đã gắn: ${chosenNames.join(', ')}` : 'Gắn mã'}
+              />
+            </View>
+            {sel && !comparison.isError ? (
+              <PriceCta
+                label={`Mở app ${sel.name}`}
+                approx={sel.priced ? (sel.finalApprox ?? null) : null}
+                loading={opener.open.isPending}
+                onPress={() => opener.go(sel, activeSel)}
+                accessibilityLabel={`Mở app ${sel.name}${sel.priced && sel.approxLabel ? `, ${sel.approxLabel}` : ''}`}
+              />
             ) : (
-              <View style={{ minHeight: 56, borderRadius: radius.block, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
-                <T weight={700} size={15} lineHeight={20} color={colors.ink2}>
-                  {c ? 'Chọn một hãng để đặt' : 'Đang tính giá…'}
+              <View style={{ minHeight: 56, borderRadius: radius.button, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+                <T variant="button" color={colors.ink2}>
+                  {c && !switching ? 'Chọn một hãng có giá để đặt' : 'Đang tính giá…'}
                 </T>
               </View>
             )}
           </View>
         }
       >
-        {c?.peakNote ? (
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 4, paddingBottom: 4 }}>
-            <View style={{ marginTop: 2 }}>
-              <Icon name={plan.peak ? 'clock' : 'info'} size={16} color={plan.peak ? colors.amber : colors.muted} strokeWidth={2} />
-            </View>
-            <T size={13} lineHeight={19} color={colors.ink2} style={{ flex: 1 }}>
-              {c.peakNote}
-            </T>
-          </View>
-        ) : null}
-
         {comparison.isError ? (
-          <ErrorState message="Chưa tải được bảng giá. Thử lại sau giây lát." onRetry={() => comparison.refetch()} />
-        ) : !c || switching ? (
-          <View accessible accessibilityLabel="Đang tính giá sau voucher" accessibilityLiveRegion="polite" style={{ gap: 6 }}>
-            {[0, 1, 2].map((i) => (
-              <View key={i} style={{ minHeight: 72, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <Skeleton height={56} width={70} r={16} />
-                <View style={{ flex: 1, gap: 8 }}>
-                  <Skeleton height={14} width="55%" r={7} />
-                  <Skeleton height={11} width="80%" r={6} />
-                </View>
-                <Skeleton height={18} width={76} r={8} />
+          <StateView
+            kind="empty"
+            card
+            object="coupon"
+            title="Chưa tải được bảng giá"
+            text="Kiểm tra kết nối rồi thử lại. Voucher bạn đã gắn vẫn được giữ."
+            actionLabel="Thử lại"
+            onAction={() => comparison.refetch()}
+            live
+          />
+        ) : !c || (switching && showSkel) ? (
+          showSkel ? (
+            <StateView kind="loading" delay={0} card={false} label="Đang tính giá sau voucher">
+              <View style={{ gap: space[2] }}>
+                {[0, 1, 2].map((i) => (
+                  <View
+                    key={i}
+                    style={{ minHeight: 76, paddingVertical: 10, paddingLeft: 10, paddingRight: 14, borderRadius: radius.row, borderWidth: 2, borderColor: colors.line, flexDirection: 'row', alignItems: 'center', gap: space[3] }}
+                  >
+                    <Skeleton width={64} height={56} radius={radius.row} />
+                    <View style={{ flex: 1, gap: space[2] }}>
+                      <Skeleton width="55%" height={14} />
+                      <Skeleton width="80%" height={12} />
+                    </View>
+                    <Skeleton width={76} height={18} />
+                  </View>
+                ))}
               </View>
-            ))}
-          </View>
+            </StateView>
+          ) : null
         ) : (
-          <View accessibilityRole="radiogroup" accessibilityLabel="Hãng xe, giá sau voucher" style={{ gap: 6 }}>
-            {rows.map((r, i) => (
-              <Rise key={r.service} index={i}>
-                <PriceOption row={r} selected={sel?.service === r.service} cheapest={cheapest === r.service} onPress={onPick} />
-              </Rise>
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Chọn hãng"
+            aria-busy={switching}
+            style={{ gap: space[2], opacity: switching ? 0.6 : 1 }}
+          >
+            {rows.map((r) => (
+              <PriceRowItem
+                key={r.service}
+                row={r}
+                hadCode={!useCodes && !!selection[r.service]}
+                selected={sel?.service === r.service}
+                cheapest={cheapest === r.service}
+                onPress={onPick}
+              />
             ))}
           </View>
         )}
-
-        {c?.insight ? (
-          <View accessibilityLiveRegion="polite" style={{ paddingTop: 6 }}>
-            <InfoNote icon="spark" text={c.insight} />
-          </View>
-        ) : null}
-        {open.isError ? <InfoNote tone="neutral" icon="info" text="Chưa mở được app hãng. Thử lại sau giây lát." live /> : null}
-
-        <T size={12} lineHeight={18} color={colors.muted} style={{ paddingHorizontal: 4, paddingTop: 4 }}>
-          Giá là ước tính sau voucher; giá cuối cùng do app hãng hiển thị. Hãng có thể từ chối mã nếu chuyến không đủ điều kiện.
+        {opener.open.isError ? <StateView kind="error" message="Chưa mở được app hãng. Thử lại sau giây lát." /> : null}
+        <T variant="sub" color={colors.muted} style={{ marginTop: 2, marginHorizontal: space[1] }}>
+          Giá là ước tính sau voucher; giá cuối cùng do app hãng hiển&nbsp;thị.
         </T>
       </Sheet>
 
-      {askLogin ? (
-        <ModalSheet onDismiss={closeAskLogin} dismissLabel="Đóng, chọn hãng khác" gap={14}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: colors.deal, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="ticket" size={24} color={colors.dealInk} strokeWidth={2} />
-            </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <T size={13} lineHeight={18} color={colors.muted}>
-                Quà riêng của {askLogin.shop}
-              </T>
-              <T weight={800} size={17} lineHeight={22} color={colors.dealInk}>
-                Mã của quán cho chuyến {askLogin.save}
-              </T>
-            </View>
-          </View>
-          <T weight={800} size={20} lineHeight={26} accessibilityRole="header">
-            Đăng nhập để nhận mã của quán
-          </T>
-          <T size={15} lineHeight={22} color={colors.ink2}>
-            Mã của quán là quà riêng cho tài khoản đã xác thực số điện thoại. Đăng nhập mất khoảng 30 giây, rồi so giá lại để nhận
-            mã.
-          </T>
-          <View style={{ padding: 12, borderRadius: 14, backgroundColor: colors.bg, gap: 8 }}>
-            {['Nhận thêm quà chào mừng của Frego', 'Báo giá thật để tích điểm đổi voucher'].map((t) => (
-              <View key={t} style={{ flexDirection: 'row', gap: 8 }}>
-                <Icon name="check" size={18} color={colors.primary} strokeWidth={2.6} />
-                <T size={14} lineHeight={20} style={{ flex: 1 }}>
-                  {t}
-                </T>
-              </View>
-            ))}
-          </View>
-          <Button
-            label="Đăng nhập"
-            onPress={() => {
-              setAskLogin(null);
-              router.push('/dang-nhap');
-            }}
-          />
-          <Button label="Chọn hãng khác" variant="outline" onPress={closeAskLogin} />
-          <T size={12} lineHeight={17} color={colors.muted}>
-            Hãng không có mã của quán thì bạn vẫn mở app được ngay khi chưa đăng nhập.
-          </T>
-        </ModalSheet>
-      ) : null}
+      <LoginAskSheet row={opener.askLogin} onClose={opener.closeAskLogin} onLogin={() => opener.login('/chuyen/so-gia')} />
     </View>
+  );
+}
+
+/** Một hàng hãng (bảng V32-SoGia): ô xe, tên (+ Rẻ nhất), dòng mã; bên phải giá "~" và chip số tiền giảm. */
+function PriceRowItem({
+  row,
+  hadCode,
+  selected,
+  cheapest,
+  onPress,
+}: {
+  row: PriceRow;
+  /** Công tắc mã đang tắt mà hãng này có mã đã gắn: ghi "Giá gốc, chưa trừ mã". */
+  hadCode: boolean;
+  selected: boolean;
+  cheapest: boolean;
+  onPress: (r: PriceRow) => void;
+}) {
+  const a = row.priced ? row.attached : null;
+  const codeName = a ? (a.offer.source === 'sponsor' ? a.offer.label : a.offer.code) : null;
+  const note = codeName
+    ? codeName
+    : hadCode
+      ? 'Giá gốc, chưa trừ mã'
+      : row.priced
+        ? (row.autoNote ?? 'Chưa có mã hợp')
+        : row.autoNote
+          ? `${row.autoNote} · chưa có giá khu này`
+          : 'Chưa có bảng giá khu này';
+  const label = row.priced
+    ? `${row.name}, ${row.approxLabel ?? row.finalText}${a ? `, đã trừ ${formatVnd(a.discount)}, mã ${codeName}` : ''}${cheapest ? ', rẻ nhất' : ''}`
+    : `${row.name}, chưa có giá khu này${row.autoNote ? `, ${row.autoNote.split(',')[0]!.toLowerCase()}` : ''}, báo giá được ×2 điểm`;
+  return (
+    <Selectable
+      wide
+      dashed={!row.priced}
+      selected={selected}
+      onPress={() => onPress(row)}
+      accessibilityLabel={label}
+      style={{ minHeight: 76, paddingVertical: 10, paddingLeft: 10, paddingRight: 14, gap: space[3] }}
+    >
+      <VehicleTile brand={row.providerId} kind={row.vehicleClass} />
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+          <T variant="card" numberOfLines={1} style={{ flexShrink: 1 }}>
+            {row.name}
+          </T>
+          {cheapest ? <Chip text="Rẻ nhất" tone="good" size="sm" /> : null}
+        </View>
+        <T variant="sub" numberOfLines={2}>
+          {note}
+        </T>
+      </View>
+      <View style={{ alignItems: 'flex-end', gap: space[1] }}>
+        {row.priced && row.finalApprox != null ? (
+          <PriceSwap value={row.finalApprox}>
+            <Price amount={row.finalApprox} approx size={selected ? 'card' : 'row'} />
+          </PriceSwap>
+        ) : (
+          <Chip text="Báo giá ×2" tone="brand" size="sm" />
+        )}
+        {a ? <Chip text={formatDiscount(a.discount)} tone="deal" size="sm" /> : null}
+      </View>
+    </Selectable>
   );
 }

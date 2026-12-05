@@ -6,7 +6,7 @@
  * (đánh dấu @deprecated khi đã có tên v3.2 thay thế) để 24 màn v3 còn chạy; các màn chuyển dần sang tên mới theo đợt.
  */
 import type { TextStyle, ViewStyle } from 'react-native';
-import { brand } from '@frego/core';
+import { brand, placeTone } from '@frego/core';
 
 export const colors = {
   /** Nền trang (v3.2: #F4F5FA theo canvas; v3 là #F5F6FA). Cũng là màu khuyết vé `.tk-n`. */
@@ -137,6 +137,8 @@ export const colors = {
   /* ── v3.2 (v32.css, V32-ThanhPhan) ── */
   /** Viền thẻ nổi `.e1` (nhạt hơn `line`; thẻ `.e0` vẫn dùng `line`) */
   lineSoft: '#EEF0F5',
+  /** Viền thẻ thông báo chưa đọc (V32-ThongBao: thẻ `.e1` viền tím nhạt) */
+  lineUnread: '#CFCDF7',
   /** Thẻ tím `.hero`: đầu dải màu 140° (giữa là `primary` ở 52%, cuối là `primaryDeep`) */
   heroFrom: '#4B49E0',
   /** Chữ nhãn và chữ phụ trên thẻ tím `.hero` (t-label, t-sub) */
@@ -156,7 +158,29 @@ export const colors = {
   stubBrandDash: '#CFCDF7',
   /** Lớp phủ tối sau tấm trượt dạng hộp thoại v3.1/v3.2 (nhạt hơn `scrim` của v3) */
   scrimSoft: 'rgba(20,21,43,0.32)',
+  /** Chấm điểm đón (V32-TrangChu, V32-TimKiem, V32-ChonDiemDonBanDo): viền xanh và quầng nhạt. Chỉ trang trí, không dùng cho chữ. */
+  pickupDot: '#2563EB',
+  pickupRing: '#DBE7FF',
+  /** Dải màu đầu thẻ quán theo ngành (V32-TrangChu `band`, V32-BanDoChuyen). Dùng qua `categoryBand`. */
+  bandCafe: '#FFE9D6',
+  bandBook: '#E4ECFF',
+  bandBowl: '#FFF1C7',
+  /** Nền mờ trắng 14% trên thẻ tím (dòng lỗi chép ở V32-MoApp `.ma-err`). */
+  onHeroSoft: 'rgba(255,255,255,0.14)',
 } as const;
+
+/**
+ * Dải màu đầu thẻ quán theo ngành (bảng V32-TrangChu: Cà phê Mây #FFE9D6, Nhà sách Gió #E4ECFF, Phòng tập Nhịp #DCFCE7,
+ * Quán bún #FFF1C7, Tiệm bánh #ECEBFF). Trà chưa có trên bảng: tạm dùng xanh như phòng tập. Ngành khác: tông chip theo nhóm.
+ */
+export const categoryBand: Record<'cafe' | 'book' | 'gym' | 'bowl' | 'cake' | 'tea', string> = {
+  cafe: colors.bandCafe,
+  book: colors.bandBook,
+  gym: colors.goodBg,
+  bowl: colors.bandBowl,
+  cake: colors.primarySoft,
+  tea: colors.goodBg,
+};
 
 export const radius = {
   /**
@@ -521,3 +545,9 @@ export const srOnly = {
   overflow: 'hidden',
   borderWidth: 0,
 } as const satisfies TextStyle;
+
+/** Màu dải đầu thẻ quán theo ngành: `categoryBand` nếu có, không thì nền chip theo tông nhóm (`placeTone`). */
+export function categoryBandColor(category: string | null | undefined): string {
+  if (category && category in categoryBand) return categoryBand[category as keyof typeof categoryBand];
+  return chip.tone[placeTone(category as Parameters<typeof placeTone>[0])].backgroundColor;
+}

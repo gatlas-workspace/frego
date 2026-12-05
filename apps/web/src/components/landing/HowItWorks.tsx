@@ -1,4 +1,4 @@
-import { brand, formatVndRange, POINTS_RULES } from "@frego/core";
+import { brand, formatVndApprox, POINTS_RULES } from "@frego/core";
 import { PushNotif } from "@/components/app";
 import { H2, IconTile, Wrap } from "./ui";
 
@@ -73,7 +73,7 @@ export function HowItWorks() {
           <div aria-hidden="true" className="min-w-0 flex-[0_0_380px] max-[900px]:w-full max-[900px]:flex-none">
             <PushNotif
               title={`Chuyến Be với mã ${brand.welcomeCode} thế nào?`}
-              body={`Giá thật so với ước tính ${formatVndRange(31000, 36000)}? Chạm để trả lời, nhận ${POINTS_RULES.tap} điểm.`}
+              body={`Giá thật so với ước tính ${formatVndApprox(31000, 36000)}? Chạm để trả lời, nhận ${POINTS_RULES.tap} điểm.`}
               time="08:52"
             />
           </div>

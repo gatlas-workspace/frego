@@ -4,14 +4,22 @@
  * - Nơi yêu thích lưu trên máy chủ (bảng favorite_places, chỉ chủ tài khoản); tổng lượt thích qua RPC (không lộ ai thích).
  * - Ô khám phá và lượt dừng chỉ lưu trên máy: app truyền vào qua `local` (không bao giờ gửi lên máy chủ).
  */
-import { CATEGORY_LABEL, serviceFullLabel } from '../catalog';
+import {
+  CATEGORY_LABEL,
+  POI_KIND_PLACE_TYPE,
+  placeObject3D,
+  placeTone,
+  serviceFullLabel,
+  type Object3DKey,
+  type Object3DTone,
+} from '../catalog';
 import type { Db } from '../db/types';
-import { formatDiscount, formatMeters, formatNumber, maskName, vnParts } from '../format';
+import { formatDate, formatDiscount, formatMeters, formatNumber, formatVnd, maskName, vnParts } from '../format';
 import { distanceM, roundMeters, type LatLng } from '../geo';
 import { geoPlaceId, parseGeoPlaceId, type Geocoder } from '../geocoding';
-import type { Bounds } from '../hexgrid';
+import { cellsInBounds, type Bounds } from '../hexgrid';
 import type { IconName } from '../icons';
-import type { BusinessPublic, CampaignPublic, CategoryKey, FavoritePlace, Poi, PoiKind } from '../types';
+import type { BusinessPublic, CampaignPublic, CategoryKey, FavoritePlace, Poi, PoiKind, ProviderId, VehicleClass } from '../types';
 import { safeImageUrl } from './user';
 
 /* ───────────────────────── Kiểu dữ liệu cho màn hình ───────────────────────── */
@@ -223,6 +231,176 @@ const toneOfCategory = (c: CategoryKey): ExploreTone => ({ category: c });
 const iconOfCategory: Record<CategoryKey, IconName> = { cafe: 'cup', book: 'book', gym: 'gym', cake: 'cake', bowl: 'bowl', tea: 'lotus' };
 const CAFE_CATS: CategoryKey[] = ['cafe', 'tea', 'cake'];
 const FOOD_CATS: CategoryKey[] = ['bowl', 'cake'];
+
+/* ───────────────────────── v3.2: hàng danh sách, chi tiết, giờ mở cửa (đợt 4) ───────────────────────── */
+
+/** Vật 3D của ghim/hàng (quyết định 27, 28: địa điểm thường cũng dùng vật 3D theo loại). */
+export function exploreObject3D(tone: ExploreTone): Object3DKey {
+  if ('category' in tone) return placeObject3D(tone.category);
+  return placeObject3D(POI_KIND_PLACE_TYPE[tone.poiKind]);
+}
+
+/** Tông ô nền sau vật 3D: quán đang tặng mã luôn `deal` (cam như bảng), còn lại theo nhóm loại địa điểm. */
+export function exploreTileTone(tone: ExploreTone, isDeal = false): Object3DTone {
+  if (isDeal) return 'deal';
+  if ('category' in tone) return placeTone(tone.category);
+  return placeTone(POI_KIND_PLACE_TYPE[tone.poiKind]);
+}
+
+/** Khung "07:00–22:00" (chấp nhận "07:00 – 22:00", "07:00-22:00") → phút; không đọc được → null. */
+function parseSpan(s: string): { from: number; to: number; toText: string; fromText: string } | null {
+  const m = /(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/.exec(s);
+  if (!m) return null;
+  const fh = Number(m[1]);
+  const th = Number(m[3]);
+  const fromText = `${pad(fh)}:${m[2]}`;
+  const toText = `${pad(th)}:${m[4]}`;
+  return { from: fh * 60 + Number(m[2]), to: th * 60 + Number(m[4]), fromText, toText: toText === '24:00' ? '24:00' : toText };
+}
+
+const OSM_DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+
+/** Đoạn OSM "Mo-Fr", "Sa,Su", "Tu-Su" có chứa thứ `wd` (0 = Chủ nhật) không; đoạn không ghi thứ → mọi ngày. */
+function osmDaysMatch(spec: string, wd: number): boolean {
+  const days = spec.match(/\b(Mo|Tu|We|Th|Fr|Sa|Su)(\s*-\s*(Mo|Tu|We|Th|Fr|Sa|Su))?/g);
+  if (!days) return true;
+  for (const d of days) {
+    const [a, b] = d.split('-').map((x) => OSM_DAYS.indexOf(x.trim()));
+    if (b === undefined) {
+      if (a === wd) return true;
+      continue;
+    }
+    // Khoảng theo thứ tự tuần bắt đầu thứ Hai (Mo=1 … Su=0 → 7).
+    const n = (x: number) => (x === 0 ? 7 : x);
+    if (n(wd) >= n(a!) && n(wd) <= n(b)) return true;
+  }
+  return false;
+}
+
+/**
+ * Trạng thái mở cửa lúc `now` (giờ VN) từ giờ OSM ("Mo-Su 07:00-18:30", "24/7") hoặc giờ quán theo thứ.
+ * → "Đang mở · đến 17:00" / "Đã đóng cửa · mở lúc 08:00" / "Đã đóng cửa" / "" (không rõ giờ).
+ */
+export function openNowText(
+  hours: string | { weekdays: string; saturday: string; sunday: string } | null | undefined,
+  now: Date,
+): string {
+  if (!hours) return '';
+  const p = vnParts(now);
+  const t = p.hour * 60 + p.minute;
+  let span: ReturnType<typeof parseSpan> = null;
+  if (typeof hours === 'string') {
+    if (/24\/7/.test(hours)) return 'Đang mở cả ngày';
+    const seg = hours
+      .split(';')
+      .map((x) => x.trim())
+      .find((x) => osmDaysMatch(x.replace(/\d{1,2}:\d{2}.*/, ''), p.weekday) && parseSpan(x));
+    if (!seg) return hours.split(';').some((x) => parseSpan(x)) ? 'Hôm nay đóng cửa' : '';
+    span = parseSpan(seg);
+  } else {
+    span = parseSpan(p.weekday === 0 ? hours.sunday : p.weekday === 6 ? hours.saturday : hours.weekdays);
+    if (!span) return '';
+  }
+  if (!span) return '';
+  const open = span.from <= span.to ? t >= span.from && t < span.to : t >= span.from || t < span.to;
+  if (open) return `Đang mở · đến ${span.toText}`;
+  return t < span.from ? `Đã đóng cửa · mở lúc ${span.fromText}` : 'Đã đóng cửa';
+}
+
+/** Tab danh sách Khám phá: tấm "Quanh đây" (Đề xuất / Gần đây / Hay đến) và màn "Địa điểm của bạn" (Quanh đây / Yêu thích / Đã đến). */
+export type ExploreRowTab = 'suggest' | 'recent' | 'frequent' | 'area' | 'liked' | 'visited';
+
+export interface ExploreRow {
+  ref: string;
+  name: string;
+  address: string;
+  /** Vật 3D trong ô 48 */
+  obj3d: Object3DKey;
+  /** Tông ô nền (quán đang tặng mã: `deal`) */
+  tileTone: Object3DTone;
+  /** Quán đang tặng mã → chip cam `dealText`, bấm mở tấm quán (5b); còn lại mở tấm địa điểm (5c) */
+  isDeal: boolean;
+  liked: boolean;
+  visits: number;
+  /** Mét tới `near` (null khi chưa biết vị trí) */
+  distanceM: number | null;
+  /** "350 m", "1,1 km" hoặc "" */
+  distanceText: string;
+  /** "−20.000đ Grab ô tô" (quán đang tặng mã) */
+  dealText: string | null;
+  /** "5 lần" (tab Hay đến) */
+  countText: string;
+  /** "350 m · đã đến 3 lần" / "900 m · chưa đến" (màn Địa điểm của bạn) */
+  metaText: string;
+  /** Lúc thả tim (ISO), để xếp "Gần đây" và gắn nhãn "Mới" */
+  likedAt: string | null;
+  /** "Cà phê Mây, nơi bạn thích, giảm 20.000đ mã Grab ô tô, 350 m, đã đến 3 lần" */
+  a11yLabel: string;
+}
+
+/** Một mã quán đang tặng, vẽ bằng Ticket cuống cam (5b, 5c). */
+export interface ExploreDealTicket {
+  businessId: string;
+  campaignId: string;
+  amount: number;
+  providerId: ProviderId;
+  vehicleClass: VehicleClass;
+  /** "Khi điểm đến trong 500 m quanh quán" */
+  ruleText: string;
+  offeringNow: boolean;
+  /** Trong giờ: "Đang tặng, đến 19:00" (chip good); ngoài giờ: "Tặng 13:00–19:00" (chip deal) */
+  statusText: string;
+  /** "HSD 31/12/2026" */
+  expiryText: string;
+  /** Ngoài giờ: "Bây giờ đặt xe tới đây chưa nhận được mã này. Quay lại sau 13:00." */
+  warnText: string | null;
+  /** "Đặt xe tới quán: giảm 20.000đ Grab ô tô" */
+  a11yLabel: string;
+}
+
+export interface ExploreNearbyTicket extends ExploreDealTicket {
+  shopName: string;
+  shopRef: string;
+  shopObj3d: Object3DKey;
+  /** "Nơi này nằm trong vùng tặng mã của quán, cách 380 m" */
+  note: string;
+}
+
+export interface ExplorePlaceDetail extends ExplorePlaceView {
+  obj3d: Object3DKey;
+  tileTone: Object3DTone;
+  isDeal: boolean;
+  /** "Cà phê · 46 Lê Thánh Tôn, Bến Thành" */
+  infoText: string;
+  /** "Đang mở · đến 22:00" hoặc "" */
+  openText: string;
+  /** "Bạn đã đến 3 lần" / "Chưa đến" */
+  visitChip: string;
+  /** "Quán đang tặng" / "Quán tặng mã từ 13:00" */
+  dealHeading: string;
+  dealTickets: ExploreDealTicket[];
+  nearbyTicket: ExploreNearbyTicket | null;
+  /** "900 m" (ô khoảng cách góc phải trên) hoặc "" */
+  distanceShort: string;
+  /** Nhãn đọc của nút mở danh sách người thích: "Xem 42 người thích nơi này" */
+  likersA11y: string;
+}
+
+/**
+ * Thẻ "Trong vòng 1 km" và dòng trạng thái: "3 quán đang tặng mã · 2 nơi bạn thích" (chỉ đếm ghim trong vòng `radiusM`).
+ */
+export function nearSummary(pins: Pick<ExplorePin, 'type' | 'liked' | 'lat' | 'lng'>[], near: LatLng | null, radiusM = NEARBY_RADIUS_M) {
+  const inside = near ? pins.filter((p) => distanceM(near, p) <= radiusM) : pins;
+  const deals = inside.filter((p) => p.type === 'deal').length;
+  const liked = inside.filter((p) => p.liked).length;
+  return { deals, liked, text: `${formatNumber(deals)} quán đang tặng mã · ${formatNumber(liked)} nơi bạn thích` };
+}
+
+/** Khung nhìn quá rộng (nhiều quận) → app ẩn ghim, lớp ô và nhắc phóng gần (cùng ngưỡng lớp ô lục giác). */
+export const EXPLORE_MAX_CELLS = 900;
+export function isZoomedOut(b: Bounds): boolean {
+  return cellsInBounds(b, EXPLORE_MAX_CELLS) === null;
+}
 
 /* ───────────────────────── Dịch vụ ───────────────────────── */
 
@@ -684,6 +862,172 @@ export function createExploreService(db: Db, opts: ExploreServiceOptions = {}) {
         }
       }
       return { title, sub: where ? `quanh ${where} trong ${dur}` : `trong ${dur}` };
+    },
+
+    /**
+     * Hàng danh sách v3.2 (đợt 4). Tấm "Quanh đây": `suggest` (trong 1 km quanh `near`, chưa thích, gần nhất trước),
+     * `recent` (đã thích, mới nhất trước), `frequent` (đến nhiều nhất). Màn "Địa điểm của bạn": `area` (trong `bounds`,
+     * gần `near` trước), `liked` (đã thích, đến nhiều trước), `visited`. "Đã đến" chỉ tính từ chuyến đặt qua Frego
+     * khi app không truyền `local` (DECISIONS #24).
+     */
+    async rows(tab: ExploreRowTab, opts: { near?: LatLng | null; bounds?: Bounds | null } = {}): Promise<ExploreRow[]> {
+      const near = opts.near ?? null;
+      const [favs, visitsOf, shopMap, bizRows] = await Promise.all([
+        myFavorites(),
+        visitCounter(),
+        shops(),
+        db.list('businesses_public', { where: { status: 'active' } }),
+      ]);
+      const bizById = new Map(bizRows.map((b) => [b.id, b]));
+      const favByRef = new Map(favs.map((f) => [f.placeRef, f]));
+      type Cand = { ref: string; name: string; address: string; kind: PoiKind; lat: number; lng: number; biz: BusinessPublic | null };
+      const fromFav = (f: FavoritePlace): Cand => ({
+        ref: f.placeRef,
+        name: f.name,
+        address: f.address,
+        kind: f.kind,
+        lat: f.lat,
+        lng: f.lng,
+        biz: f.placeRef.startsWith('biz:') ? (bizById.get(f.placeRef.slice(4)) ?? null) : null,
+      });
+      let cands: Cand[];
+      if (tab === 'recent' || tab === 'liked') cands = favs.map(fromFav);
+      else {
+        const box: Bounds =
+          tab === 'area' && opts.bounds
+            ? opts.bounds
+            : (() => {
+                const c = near ?? { lat: 10.7769, lng: 106.7009 };
+                const span = tab === 'suggest' ? NEARBY_RADIUS_M / 100_000 + 0.002 : 0.2;
+                return { north: c.lat + span, south: c.lat - span, east: c.lng + span, west: c.lng - span };
+              })();
+        const pois = await db.list('pois', { between: { lat: [box.south, box.north], lng: [box.west, box.east] }, limit: 400 });
+        cands = [
+          ...pois.map((p) => ({ ref: `poi:${p.id}`, name: p.name, address: p.address, kind: p.kind, lat: p.lat, lng: p.lng, biz: null })),
+          ...bizRows.filter((b) => inBounds(b, box)).map((b) => ({ ref: `biz:${b.id}`, name: b.name, address: b.address, kind: 'shop' as PoiKind, lat: b.lat, lng: b.lng, biz: b })),
+        ];
+        if (tab !== 'suggest') {
+          const seen = new Set(cands.map((c) => c.ref));
+          cands.push(...favs.filter((f) => !seen.has(f.placeRef) && (tab !== 'area' || inBounds(f, box))).map(fromFav));
+        }
+      }
+      const rows = cands.map((c) => {
+        const visits = visitsOf(c.ref, c);
+        const d = near ? distanceM(near, c) : null;
+        const shop = c.biz ? shopMap.get(c.biz.id) : undefined;
+        const tone: ExploreTone = c.biz ? toneOfCategory(c.biz.category) : { poiKind: c.kind };
+        const liked = favByRef.has(c.ref);
+        const distanceText = d === null ? '' : formatMeters(roundMeters(d));
+        const svc = shop ? serviceFullLabel(shop.best.providerId, shop.best.vehicleClass) : '';
+        const dealText = shop ? `${formatDiscount(shop.best.amount)} ${svc}` : null;
+        const visitPart = visits ? `đã đến ${formatNumber(visits)} lần` : 'chưa đến';
+        const a11y = [
+          c.name,
+          liked ? 'nơi bạn thích' : '',
+          shop ? `giảm ${formatVnd(shop.best.amount)} mã ${svc}` : '',
+          distanceText,
+          visits ? `đã đến ${formatNumber(visits)} lần` : '',
+        ]
+          .filter(Boolean)
+          .join(', ');
+        return {
+          ref: c.ref,
+          name: c.name,
+          address: c.address,
+          obj3d: exploreObject3D(tone),
+          tileTone: exploreTileTone(tone, !!shop),
+          isDeal: !!shop,
+          liked,
+          visits,
+          distanceM: d,
+          distanceText,
+          dealText,
+          countText: `${formatNumber(visits)} lần`,
+          metaText: distanceText ? `${distanceText} · ${visitPart}` : visitPart.charAt(0).toUpperCase() + visitPart.slice(1),
+          likedAt: favByRef.get(c.ref)?.createdAt ?? null,
+          a11yLabel: a11y,
+        } satisfies ExploreRow;
+      });
+      const byDist = (a: ExploreRow, b: ExploreRow) => (a.distanceM ?? 0) - (b.distanceM ?? 0);
+      const byVisits = (a: ExploreRow, b: ExploreRow) => b.visits - a.visits || byDist(a, b);
+      switch (tab) {
+        case 'suggest':
+          return rows.filter((r) => !r.liked && (r.distanceM === null || r.distanceM <= NEARBY_RADIUS_M)).sort(byDist).slice(0, 60);
+        case 'recent':
+          return rows.sort((a, b) => (b.likedAt ?? '').localeCompare(a.likedAt ?? ''));
+        case 'frequent':
+        case 'visited':
+          return rows.filter((r) => r.visits > 0).sort(byVisits).slice(0, 60);
+        case 'liked':
+          return rows.sort(byVisits);
+        case 'area':
+          return rows.sort(byDist).slice(0, 60);
+      }
+    },
+
+    /** Tấm chi tiết v3.2: quán đang tặng mã (5b) hoặc địa điểm (5c). Vé "Quà riêng" (G08) không có ở đây. */
+    async detail(ref: string, near?: LatLng | null): Promise<ExplorePlaceDetail | null> {
+      const [view, r, shopMap] = await Promise.all([api.place(ref, near), resolve(ref), shops()]);
+      if (!view || !r) return null;
+      const now = db.now();
+      const ticket = (s: Shop, c: CampaignPublic): ExploreDealTicket => {
+        const offeringNow = inHours(c.hoursFrom, c.hoursTo, now);
+        const svc = serviceFullLabel(c.providerId, c.vehicleClass);
+        return {
+          businessId: s.biz.id,
+          campaignId: c.id,
+          amount: c.amount,
+          providerId: c.providerId,
+          vehicleClass: c.vehicleClass,
+          ruleText: `Khi điểm đến trong ${formatMeters(c.radiusM)} quanh quán`,
+          offeringNow,
+          statusText: offeringNow ? `Đang tặng, đến ${c.hoursTo}` : `Tặng ${c.hoursFrom}–${c.hoursTo}`,
+          expiryText: `HSD ${formatDate(c.endsAt)}`,
+          warnText: offeringNow ? null : `Bây giờ đặt xe tới đây chưa nhận được mã này. Quay lại sau ${c.hoursFrom}.`,
+          a11yLabel: `Đặt xe tới quán: giảm ${formatVnd(c.amount)} ${svc}`,
+        };
+      };
+      const own = r.biz ? shopMap.get(r.biz.id) : undefined;
+      const dealTickets = own ? [...own.camps].sort((a, b) => b.amount - a.amount).map((c) => ticket(own, c)) : [];
+      let nearbyTicket: ExploreNearbyTicket | null = null;
+      if (!own && view.nearbyDeal) {
+        const s = shopMap.get(view.nearbyDeal.businessId);
+        const c = s?.camps.find((x) => x.id === view.nearbyDeal!.campaignId);
+        if (s && c) {
+          nearbyTicket = {
+            ...ticket(s, c),
+            shopName: s.biz.name,
+            shopRef: `biz:${s.biz.id}`,
+            shopObj3d: placeObject3D(s.biz.category),
+            note: `Nơi này nằm trong vùng tặng mã của quán, ${view.nearbyDeal.distanceText}`,
+          };
+        }
+      }
+      const tone = view.tone;
+      const firstFrom = own ? [...own.camps].sort((a, b) => minutesOf(a.hoursFrom) - minutesOf(b.hoursFrom))[0]?.hoursFrom : undefined;
+      const anyNow = dealTickets.some((t) => t.offeringNow);
+      const likeCount = view.likeCount;
+      return {
+        ...view,
+        obj3d: exploreObject3D(tone),
+        tileTone: exploreTileTone(tone, !!own),
+        isDeal: !!own,
+        infoText: [view.kindLabel, view.address].filter(Boolean).join(' · '),
+        openText: openNowText(r.biz ? r.biz.openHours : r.openingHours, now),
+        visitChip: view.visits > 0 ? `Bạn đã đến ${formatNumber(view.visits)} lần` : 'Chưa đến',
+        dealHeading: !own || anyNow ? 'Quán đang tặng' : `Quán tặng mã từ ${firstFrom ?? ''}`,
+        dealTickets,
+        nearbyTicket,
+        distanceShort: near ? formatMeters(roundMeters(distanceM(near, r))) : '',
+        likersA11y:
+          likeCount <= 0
+            ? 'Chưa ai thích nơi này'
+            : view.liked
+              ? likeCount === 1
+                ? `Xem người thích ${r.name}: chỉ có bạn`
+                : `Xem bạn và ${formatNumber(likeCount - 1)} người khác thích ${r.name}`
+              : `Xem ${formatNumber(likeCount)} người thích ${r.name}`,
+      };
     },
 
     async settings(): Promise<ExploreSettings> {

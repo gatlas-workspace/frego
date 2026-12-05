@@ -20,6 +20,14 @@ export interface ScreenHeaderProps {
   right?: ReactNode;
   /** Căn dọc: center (mặc định) | start (màn Tìm kiếm: nút quay lại lùi xuống 14px cạnh thẻ cao). */
   align?: 'center' | 'start';
+  /**
+   * Kiểu đầu màn:
+   * - `bar` (mặc định, v3): thanh trắng kẻ dưới khi có tiêu đề, nút quay lại xám, tiêu đề 18.
+   * - `clear` (v3.2: V32-DiemDon, V32-ThemDiaDiem, V32-TimKiem, V32-LienKet, V32-ChiTietMa, V32-LichSu…): nền trong suốt,
+   *   không kẻ dưới, nút quay lại tròn `.e1` 44, tiêu đề t-screen 20/28 căn trái; đệm 52/16/12, khoảng 12.
+   *   Có `children` (thẻ tìm kiếm cao) thì nút quay lại lùi xuống 8.
+   */
+  variant?: 'bar' | 'clear';
   style?: StyleProp<ViewStyle>;
 }
 
@@ -27,8 +35,36 @@ export interface ScreenHeaderProps {
  * Đầu màn: nút quay lại + tiêu đề (TimKiem, ThemDiaDiem, LichSu, LienKet, CaiDatThongBao, ChiTiet…).
  * Đệm: trên = vùng an toàn (tối thiểu 48 như khung thiết kế), phải 16, dưới 10, trái 8.
  */
-export function ScreenHeader({ title, backLabel, onBack, hideBack, children, right, align = 'center', style }: ScreenHeaderProps) {
+export function ScreenHeader({ title, backLabel, onBack, hideBack, children, right, align = 'center', variant = 'bar', style }: ScreenHeaderProps) {
   const insets = useSafeAreaInsets();
+  if (variant === 'clear') {
+    const tall = !!children;
+    return (
+      <View
+        style={[
+          {
+            flexDirection: 'row',
+            alignItems: tall ? 'flex-start' : 'center',
+            gap: tall ? 10 : 12,
+            paddingTop: Math.max(insets.top + 4, layout.headerTop + 4),
+            paddingHorizontal: 16,
+            paddingBottom: 12,
+          },
+          style,
+        ]}
+      >
+        {hideBack ? null : (
+          <BackButton variant="e1" onPress={onBack} accessibilityLabel={backLabel} style={tall ? { marginTop: 8 } : undefined} />
+        )}
+        {children ?? (
+          <T variant="screen" accessibilityRole="header" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
+            {title}
+          </T>
+        )}
+        {right}
+      </View>
+    );
+  }
   const start = align === 'start';
   return (
     <View
