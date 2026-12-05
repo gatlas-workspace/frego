@@ -3334,3 +3334,32 @@ Thay cho chuỗi tuyến tính. Phụ thuộc giữ theo khối Supabase §4: M0
   - M0b phần A khi có câu 11–18; S11 sau M0b.
 - **Luồng B** (mobile): M2, rồi M0b phần B (khi có B6, B7), rồi M4 đợt 1–2 trên DEMO.
 - **Cuối phiên:** chạy skill `session-handoff`, nối bàn giao vào cuối `docs/progress.md`.
+
+---
+
+# Kế hoạch: dựng toàn bộ front-end v3.2 trước (2026-12-05) — ĐANG LÀM
+
+Chủ sản phẩm yêu cầu 05/12/2026: "kiểm tra code cũ đã triển khai rồi thực hiện toàn bộ front-end trước", "triển khai dưới dạng components và có thể tái sử dụng cũng như đồng nhất hệ thống". Backend Supabase (khối "v3.2 trên Supabase") làm sau.
+
+## Đã chốt (05/12/2026)
+- **Phạm vi:** app 64 bảng V32, **gồm cả Rủ bạn và Lịch hẹn (M9)**; web DN 0–8, QT 1–13; landing, `/moi`, `/r`. Tức là P22 (nới phạm vi) được chọn. Bản sửa câu phạm vi và quy tắc giá trong `CLAUDE.md`, `docs/spec.md` soạn riêng, chờ duyệt.
+- **Thiết kế: theo đúng canvas.** Gồm T1–T6, L2, L4 và các câu DeXuat: bảng V32/Web* thắng khi lệch code. Không đổi chiều cao nút, viền ô, màu cuống, thẻ tím So giá so với bảng.
+- **Dữ liệu:** UI dựng trên DEMO, gọi service sẵn có, thêm hàm đọc mới khi cần (có test). Phần cần lệnh tiền/điểm/quyền mới: nút khoá hoặc ẩn, không giả lập tiền, không báo thành công cho việc chưa ghi (`docs/research/ra-soat-frontend-v32.md` §3.3).
+- **Git:** nhánh cục bộ `dong-bo-may` trên nền `origin/web-cloudflare` (đã gồm main và 2 nhánh kia). Mỗi đợt một commit cục bộ. Push vẫn hỏi.
+
+## Nguyên tắc thành phần (bắt buộc)
+- Màn chỉ ghép từ thành phần dùng chung: app `apps/mobile/src/components/ui`, `components/motion`; web `apps/web/src/components/web`. Không dựng lại nút, vé, chip, thẻ, trạng thái trong file màn.
+- Kiểu chữ, màu, bo, bóng chỉ lấy từ token (`apps/mobile/src/theme/tokens.ts`, `apps/web/src/app/globals.css`), theo `docs/design/v32/v32.css` và `RECIPE32.md`. Không mã màu rời.
+- Thành phần thiếu thì thêm vào thư viện trước, có mặt trong bảng `dev/thanh-phan`, rồi màn mới dùng.
+- Tên thành phần theo khối Supabase §3.3: T, Price, Code, Button, Selectable, FilterChip, Chip, Ticket, Hero, Object3D, VehicleTile, ListRow, Avatar, AvatarStack, CheckRow, Sheet, ExploreSheet, NavBar, StateView, Toast, Pop, FadeIn, PriceSwap, Shake, Celebrate; web CopyText, RoleGate, PinMap.
+
+## Đợt (chi tiết, ước lượng và file sở hữu: báo cáo rà §4)
+0. Nền tảng app (0a token/chữ/giá "~" → 0b nút, chip, chọn → 0c ảnh 3D → 0d chuyển động, trạng thái, Sheet → 0e Ticket, Hero → 0f NavBar 5 ô → 0g hàm đọc core → 0h bảng thành phần) và nền tảng web (0w).
+1. App khởi đầu, tài khoản, thông báo. 2. App chuyến. 3. Ví, điểm, lịch sử. 4. Khám phá. 5. Web DN. 6. Web QT. 7. Web công khai. 8. Rủ bạn, Lịch hẹn.
+- Thư viện chưa cài (`expo-haptics`, Reanimated, `expo-calendar`, danh bạ…) không tự cài; hỏi khi tới đợt cần.
+
+## Tiêu chí xong mỗi đợt
+- `typecheck`, `test`, `lint` xanh; hàm đọc mới có test.
+- Ảnh 390×844 (app web) hoặc khổ bảng (web) đặt cạnh bảng; chỗ còn lệch ghi thành danh sách.
+- grep: không màu rời, không Float/Rise/Blink/Shimmer trong file đã sửa, `Pressable` nào cũng có `accessibilityRole`.
+- Không xoá file; code chết chỉ báo.
