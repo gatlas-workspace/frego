@@ -1,5 +1,6 @@
 // QT 1 · Tổng quan hệ thống (WebQtTongQuan): số liệu tháng, việc cần xử lý (lưới 3 cột), mã được dùng mỗi ngày,
-// độ khớp giá ước tính, doanh nghiệp tài trợ theo mã được dùng. Số liệu lấy từ createAdminService().getOverview().
+// độ khớp giá ước tính, doanh nghiệp tài trợ theo mã được dùng. Số liệu lấy từ createAdminService().getOverview();
+// việc "N mục chờ duyệt" lấy từ getReviewPendingCounts() (cùng số đỏ cạnh "Duyệt" ở thanh bên).
 import type { Metadata } from 'next';
 import {
   BarChart,
@@ -21,6 +22,7 @@ import {
   type TableColumn,
   type TableRow,
 } from '@/components/web';
+import { formatNumber } from '@frego/core';
 import { adminService } from '@/lib/server/data';
 
 export const metadata: Metadata = { title: 'Tổng quan hệ thống' };
@@ -37,10 +39,19 @@ const todoColor = { warn: 'text-warn', bad: 'text-bad', good: 'text-good', info:
 
 export default async function AdminOverviewPage() {
   const { svc } = await adminService();
-  const v = await svc.getOverview();
+  const [v, pending] = await Promise.all([svc.getOverview(), svc.getReviewPendingCounts()]);
 
+  // WebQtTongQuan: "6 mục chờ duyệt · 4 chiến dịch, 1 doanh nghiệp mới, 1 banner" — một nguồn với thanh bên và tab ở mục Duyệt.
+  // "Green SM chưa có ước tính giá" mở Bảng giá ước tính (QT 10).
+  const todo = v.todo.map((it) => {
+    if (it.key === 'review' && pending.total > 0) {
+      return { ...it, tone: 'warn' as const, title: `${formatNumber(pending.total)} mục chờ duyệt`, sub: pending.summary, href: pending.href };
+    }
+    if (it.key.startsWith('estimate-')) return { ...it, href: '/quan-tri/bang-gia' };
+    return it;
+  });
   // Số việc thật cần làm (bỏ dòng "Không có mục chờ duyệt").
-  const todoCount = v.todo.filter((it) => it.tone !== 'good').length;
+  const todoCount = todo.filter((it) => it.tone !== 'good').length;
 
   const sponsorRows: TableRow[] = v.sponsors.map((s) => ({
     key: s.id,
@@ -77,7 +88,7 @@ export default async function AdminOverviewPage() {
         >
           {/* WebQtTongQuan: lưới 3 cột, mỗi việc là một liên kết tới màn xử lý. */}
           <List divider="top" label="Việc cần xử lý" className="grid grid-cols-1 gap-x-8 @min-[760px]:grid-cols-3">
-            {v.todo.map((it) => (
+            {todo.map((it) => (
               <ListRow
                 key={it.key}
                 leading={<WebIcon name={it.icon} size={18} strokeWidth={2} className={todoColor[it.tone]} />}

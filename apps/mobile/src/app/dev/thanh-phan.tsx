@@ -56,6 +56,7 @@ import {
   NotifItem,
   OBJECT3D_SIZE,
   Object3D,
+  ObjectNote,
   Price,
   PriceRowCard,
   PushNotif,
@@ -70,6 +71,7 @@ import {
   StateView,
   T,
   Tabs,
+  TextLink,
   Ticket,
   Toast,
   Toggle,
@@ -448,6 +450,10 @@ export default function ThanhPhan() {
   // Tấm trượt
   const [collapsed, setCollapsed] = useState(false);
   const [dialog, setDialog] = useState(false);
+  // Đợt gộp: nút thích, hàng chọn có chấm radio
+  const [likedA, setLikedA] = useState(true);
+  const [likedB, setLikedB] = useState(false);
+  const [placePick, setPlacePick] = useState('may');
   // Chuyển động
   const [swapOn, setSwapOn] = useState(true);
   const [pop, setPop] = useState(0);
@@ -594,7 +600,7 @@ export default function ThanhPhan() {
             <Button label="Huỷ liên kết" variant="danger" size="md" onPress={noop} />
             <Row>
               <Button label="Đang gửi" size="sm" block={false} loading />
-              <Button label="Đã gắn" variant="secondary" size="xs" icon="check" block={false} pressed onPress={noop} />
+              <Button label="Chọn" variant="secondary" size="xs" icon="check" block={false} pressed accessibilityLabel="Chọn FREGO20" onPress={noop} />
               <Button label="Bỏ qua, điền sau" variant="text" size="sm" block={false} onPress={noop} />
             </Row>
           </Group>
@@ -1421,11 +1427,10 @@ export default function ThanhPhan() {
         </Section>
 
         {/* ───── Bổ sung v3.2 (đợt Lấp) ───── */}
-        <Section title="Bổ sung v3.2" sub="Thành phần và biến thể thêm theo yêu cầu các màn (IconButton, RadioMark, Halo; biến thể mới của Button, FilterChip, Field, InfoNote, StateView, Tabs, HeroChip, Card, ListCard, BottomBar, ScreenHeader, NotifItem)." bare>
+        <Section title="Bổ sung v3.2" sub="Thành phần và biến thể thêm theo yêu cầu các màn (IconButton, nút thích, TextLink, ObjectNote, RadioMark, Halo; biến thể mới của Button, FilterChip, Field, InfoNote (sm), Selectable (radio), StateView, Tabs, HeroChip, Card, ListCard, BottomBar, ScreenHeader, NotifItem)." bare>
           <Group title="IconButton · nút chỉ có icon, vùng chạm 44">
             <Row gap={space[3]}>
               <IconButton icon="share" accessibilityLabel="Chia sẻ" variant="e1" onPress={noop} />
-              <IconButton icon="heart" accessibilityLabel="Thích" variant="e0" filled pressed onPress={noop} />
               <IconButton icon="share" accessibilityLabel="Chia sẻ liên kết mời" variant="float" onPress={noop} />
               <IconButton icon="phone" accessibilityLabel="Gọi" variant="soft" onPress={noop} />
               <IconButton icon="lock" accessibilityLabel="Khoá" variant="plain" onPress={noop} />
@@ -1445,11 +1450,82 @@ export default function ThanhPhan() {
               <Object3D name="wave" size="row" />
             </Row>
           </Group>
+          <Group title="IconButton like · nút thích bật/tắt (tim đặc bad, Pop 160ms, rung selection)">
+            <Row gap={space[3]}>
+              <IconButton like={likedA} likeTarget="Cà phê Mây" variant="e0" shape="rounded" iconSize={iconSize.md} onPress={() => setLikedA((v) => !v)} />
+              <IconButton like={likedB} likeTarget="Quán bún Ngõ Nhỏ" variant="plain" iconColor={colors.muted} onPress={() => setLikedB((v) => !v)} />
+              <IconButton icon="share" accessibilityLabel="Chia sẻ Cà phê Mây" variant="e0" shape="rounded" iconSize={iconSize.md} onPress={noop} />
+            </Row>
+          </Group>
+          <Group title="TextLink · liên kết chữ tím, vùng chạm 44">
+            <Row gap={space[4]}>
+              <TextLink label="Xem hết" weight={700} onPress={noop} />
+              <TextLink label="Bật hiện tên" chevron onPress={noop} />
+              <TextLink label="Quản lý quyền dữ liệu" chevron onPress={noop} />
+            </Row>
+          </Group>
+          <Group title="ObjectNote · bg, alt, card, good, goodCard">
+            <ObjectNote object="gift" text="Frego gửi quà vào tuần sinh nhật của bạn." />
+            <ObjectNote tone="alt" object="hourglass" text="Hạn dùng: chưa rõ ngày kết thúc. Frego sẽ ẩn mã khi nhiều người báo lỗi." />
+            <ObjectNote tone="card" object="gift" text="Frego gửi quà vào tuần sinh nhật của bạn." />
+            <ObjectNote tone="good" object="gift" text="Mã giới thiệu hợp lệ." />
+            <ObjectNote tone="goodCard" object="gift" text="Đã nhận mã của Hà." />
+          </Group>
+          <Group title="InfoNote size sm · ô xác nhận gọn (.cm-ok)">
+            <InfoNote tone="good" size="sm" icon="check" text="Hợp với bạn: áp dụng cho xe máy, mọi điểm đến." />
+          </Group>
+          <Group title="Selectable radio · hàng chọn một có chấm radio (V32-RuBanChonNoi)">
+            <View accessibilityRole="radiogroup" accessibilityLabel="Chọn nơi gặp" style={{ gap: space[2] }}>
+              {[
+                { key: 'may', name: 'Cà phê Mây', sub: '900 m từ bạn' },
+                { key: 'bun', name: 'Quán bún Ngõ Nhỏ', sub: '1,2 km từ bạn' },
+              ].map((o) => (
+                <Selectable
+                  key={o.key}
+                  wide
+                  radio
+                  selected={placePick === o.key}
+                  onPress={() => setPlacePick(o.key)}
+                  accessibilityLabel={`${o.name}, ${o.sub}`}
+                  style={{ minHeight: 64, paddingVertical: space[2], paddingLeft: space[2], paddingRight: 14, gap: space[3] }}
+                >
+                  <Object3D name="cafe" size="row" tile="deal" />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <T variant="card" numberOfLines={1}>
+                      {o.name}
+                    </T>
+                    <T variant="sub" numberOfLines={1}>
+                      {o.sub}
+                    </T>
+                  </View>
+                </Selectable>
+              ))}
+            </View>
+          </Group>
           <Group title="Button · surfaceBrand, good, giá, badge đặc">
             <Button label="Thêm thẻ ngân hàng khác" variant="surfaceBrand" icon="plus" onPress={noop} />
             <Button label="Đã chép mã" variant="good" icon="check" onPress={noop} />
             <Button label="Mở app Be" price={81000} onPress={noop} />
             <Button label="Báo giá thật" badge="+50" badgeTone="solid" onPress={noop} />
+          </Group>
+          <Group title="Button · deal (thẻ cảnh báo cam), textNeutral (nút chữ ink2)">
+            <View style={{ borderRadius: radius.panel, padding: space[4], backgroundColor: colors.deal, gap: 14 }}>
+              <T variant="sub" color={colors.dealInk}>
+                Thông báo đang tắt trên điện thoại này.
+              </T>
+              <Button label="Mở Cài đặt điện thoại" variant="deal" size="sm" onPress={noop} />
+            </View>
+            <Row>
+              <Button label="Tải dữ liệu của tôi" variant="text" size="sm" icon="download" block={false} onPress={noop} />
+              <Button label="Xóa tài khoản" variant="textNeutral" size="sm" block={false} onPress={noop} />
+            </Row>
+          </Group>
+          <Group title="ListRow · titleSuffix, dimmed (V32-QuyenDuLieu, V32-LichHen)">
+            <ListCard divider="sides">
+              <ListRow lead="none" title="Ghi khám phá" titleSuffix=" · Khi mở app" sub="Chỉ lưu các ô khoảng 150 m trên máy bạn" trail="chev" onPress={noop} />
+              <ListRow lead="none" title="Lưu vào" meta="Lịch trên điện thoại" dimmed />
+              <ListRow lead="none" title="Quyền truy cập Lịch" trail="done" doneLabel="Đã cho phép" dimmed onPress={noop} />
+            </ListCard>
           </Group>
           <Group title="FilterChip · chỉ icon, nút bỏ, số đếm cam">
             <Row>

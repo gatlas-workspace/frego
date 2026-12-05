@@ -22,6 +22,7 @@ import {
 } from '../seed/meetup';
 import { brand } from '../brand';
 import type { ProviderId, VehicleClass } from '../types';
+import { shiftOutOfQuietHours } from './admin-ops';
 
 export type { MeetupMemberStatus } from '../seed/meetup';
 
@@ -230,6 +231,97 @@ export function meetupReminderPlan(startsAt: Date | string, marks: readonly Meet
     text = `${head}, mốc ${joinVi(passedLabels)} đã qua nên Frego không nhắc thêm.`;
   }
   return { upcoming, passed: passed.map((p) => p.key), text, timesText };
+}
+
+/* ───────────────── Nhắc và lịch trên máy người dùng (4j, P5 "nhắc cục bộ") ─────────────────
+ * Hàm thuần cho apps/mobile/src/lib/device: app tự lên lịch thông báo cục bộ và tự ghi sự kiện vào lịch điện thoại,
+ * không cần máy chủ. Giờ tính theo giờ Việt Nam (format.ts).
+ */
+
+/** "Nhắc đặt xe trước giờ đi": trước giờ hẹn 30 phút (bảng V32-LichHen). */
+export const MEETUP_RIDE_REMIND_MINUTES = 30;
+/** Hẹn chưa có giờ kết thúc: sự kiện trong lịch dài 1 giờ. */
+export const MEETUP_CALENDAR_EVENT_MINUTES = 60;
+
+export interface MeetupReminderSlot {
+  /** Lúc gửi (đã dời khỏi giờ yên lặng nếu bật). */
+  at: Date;
+  /** Các mốc gộp vào lần nhắc này (VD hai mốc cùng dời về 07:00 thì chỉ nhắc một lần). */
+  marks: MeetupRemindMark[];
+  /** Lần nhắc có kèm "đặt xe tới quán" (pref `ride`). */
+  ride: boolean;
+  /** Đã dời khỏi giờ yên lặng 22:00–07:00. */
+  shifted: boolean;
+}
+
+/** Tên người đi cùng (bỏ người từ chối), theo góc nhìn của người đang xem. */
+export function meetupCompanionNames(m: Pick<MeetupView, 'role' | 'invitees' | 'others'>): string[] {
+  return (m.role === 'host' ? m.invitees : m.others).filter((x) => x.status !== 'declined').map((x) => x.name);
+}
+
+/**
+ * Các lần nhắc cục bộ cho một hẹn: mỗi mốc đã chọn (và mốc đặt xe 30 phút nếu bật), bỏ mốc đã qua.
+ * Giờ yên lặng bật thì tin rơi vào 22:00–07:00 dời sang 07:00 (`shiftOutOfQuietHours`); dời xong mà không còn trước
+ * giờ hẹn thì bỏ (nhắc sau giờ hẹn vô ích). Các mốc trùng giờ gộp lại. Kết quả xếp theo thời gian.
+ */
+export function meetupReminderSchedule(
+  startsAt: Date | string,
+  prefs: Pick<MeetupReminderPrefs, 'marks' | 'quiet' | 'ride'>,
+  now: Date,
+): MeetupReminderSlot[] {
+  const start = new Date(startsAt).getTime();
+  const raw: { mark: MeetupRemindMark | null; minutes: number }[] = [
+    ...MEETUP_REMIND_MARKS.filter((m) => prefs.marks.includes(m.key)).map((m) => ({ mark: m.key, minutes: m.minutes })),
+    ...(prefs.ride ? [{ mark: null, minutes: MEETUP_RIDE_REMIND_MINUTES }] : []),
+  ];
+  const byTime = new Map<number, MeetupReminderSlot>();
+  for (const r of raw) {
+    const original = new Date(start - r.minutes * 60_000);
+    if (original.getTime() <= now.getTime()) continue;
+    const s = prefs.quiet ? shiftOutOfQuietHours(original) : { at: original, shifted: false };
+    if (s.at.getTime() >= start) continue;
+    const key = s.at.getTime();
+    const slot = byTime.get(key) ?? { at: s.at, marks: [], ride: false, shifted: false };
+    if (r.mark) slot.marks.push(r.mark);
+    else slot.ride = true;
+    slot.shifted = slot.shifted || s.shifted;
+    byTime.set(key, slot);
+  }
+  return [...byTime.values()].sort((a, b) => a.at.getTime() - b.at.getTime());
+}
+
+const endSentence = (s: string) => (/[.!?]$/.test(s) ? s : `${s}.`);
+
+/** Nội dung một tin nhắc cục bộ: "Cà phê Mây · 15:00" / "Hẹn 15:00 hôm nay (Thứ Bảy) với Lan N. và Hà P." */
+export function meetupReminderContent(
+  m: Pick<MeetupView, 'role' | 'invitees' | 'others' | 'place' | 'deal' | 'startsAt' | 'timeText'>,
+  slot: Pick<MeetupReminderSlot, 'at' | 'ride'>,
+): { title: string; body: string } {
+  const names = meetupCompanionNames(m);
+  let body = endSentence(`Hẹn ${m.timeText} ${meetupDayPhrase(m.startsAt, slot.at)}${names.length ? ` với ${joinVi(names)}` : ''}`);
+  if (slot.ride) {
+    body += m.deal ? ` Đặt xe tới quán, quán đang tặng ${m.deal.chipText}.` : ' Đặt xe tới quán để đến đúng giờ.';
+  }
+  return { title: `${m.place.name} · ${m.timeText}`, body };
+}
+
+/**
+ * Sự kiện ghi vào lịch điện thoại. Chỉ gồm nơi, giờ và người đi cùng (câu riêng tư của bảng V32-LichHen).
+ * Không đặt báo thức của lịch: nhắc do Frego gửi theo các mốc ở 4j, tránh nhắc hai lần.
+ */
+export function meetupCalendarEvent(
+  m: Pick<MeetupView, 'role' | 'invitees' | 'others' | 'place' | 'startsAt'>,
+): { title: string; location: string; notes: string; startDate: Date; endDate: Date; timeZone: string } {
+  const names = meetupCompanionNames(m);
+  const start = new Date(m.startsAt);
+  return {
+    title: names.length ? `${m.place.name} với ${joinVi(names)}` : m.place.name,
+    location: `${m.place.name}, ${m.place.address}`,
+    notes: names.length ? `Đi cùng: ${names.join(', ')}` : '',
+    startDate: start,
+    endDate: new Date(start.getTime() + MEETUP_CALENDAR_EVENT_MINUTES * 60_000),
+    timeZone: 'Asia/Ho_Chi_Minh',
+  };
 }
 
 /* ───────────────────────── Hàm định dạng ───────────────────────── */

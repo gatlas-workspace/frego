@@ -34,6 +34,15 @@ const EMPTY_TITLE: Record<Exclude<WalletTab, 'public'>, string> = {
   used: 'Chưa dùng mã nào',
 };
 
+/**
+ * Dòng phụ thẻ tiết kiệm (V32-ViVoucher "Nhờ 7 mã đã dùng · 3 mã đang chờ"): ẩn vế bằng 0. Cả hai bằng 0 thì không có dòng.
+ * "N mã đang chờ" giữ liền một cụm khi xuống dòng (khoảng trắng không ngắt, như bảng).
+ */
+function savedSub(used: number, pending: number): string | undefined {
+  const parts = [used > 0 ? `Nhờ ${used} mã đã dùng` : null, pending > 0 ? `${pending} mã đang chờ` : null];
+  return parts.filter(Boolean).join(' · ') || undefined;
+}
+
 const openGift = (g: WalletGiftView) => router.push(g.link);
 const openCode = (c: PublicCodeCardView) => router.push(`/ma/${c.id}`);
 const openUsed = (u: UsedVoucherView) => router.push(`/voucher/${u.id}`);
@@ -86,7 +95,7 @@ export default function WalletScreen() {
           <Hero
             label="Bạn đã tiết kiệm"
             value={<Price amount={saved} size="hero" color={colors.white} />}
-            sub={`Nhờ ${profile.savedCount} mã đã dùng · ${w?.gifts.length ?? 0} mã đang chờ`}
+            sub={savedSub(profile.savedCount, w?.gifts.length ?? 0)}
             object="wallet"
             objectSize={96}
           />

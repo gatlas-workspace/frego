@@ -3,6 +3,7 @@ import * as base from './base';
 import { businessSeed } from './web-business';
 import { adminSeed } from './web-admin';
 import { adminOpsSeed } from './web-admin-ops';
+import { adminV32Seed } from './web-admin-v32';
 import { baseStats } from './stats';
 import { businessStats } from './stats-business';
 import { adminStats } from './stats-admin';
@@ -89,6 +90,7 @@ export function createSeed(): Seed {
   add(businessSeed);
   add(adminSeed);
   add(adminOpsSeed);
+  add(adminV32Seed);
   add({ stats: [...baseStats, ...businessStats, ...adminStats, ...adminOpsStats] });
   return JSON.parse(JSON.stringify(s));
 }

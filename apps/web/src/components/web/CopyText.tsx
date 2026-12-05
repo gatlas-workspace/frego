@@ -118,7 +118,7 @@ export function CopyText({
       aria-label={ok ? undefined : aria}
       className={cx(
         'inline-flex min-h-12 min-w-28 flex-none cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] border-0 px-4 text-[14px] font-bold transition-colors',
-        ok ? 'bg-app-live text-app-live-ink' : 'bg-app-surface text-app-primary hover:bg-app-primary-soft',
+        ok ? 'bg-app-good-soft text-app-good-ink' : 'bg-app-surface text-app-primary hover:bg-app-primary-soft',
       )}
     >
       <WebIcon name={ok ? 'check' : 'copy'} size={16} strokeWidth={2} />
@@ -211,7 +211,7 @@ export function CopyText({
           className="flex flex-col gap-2 rounded-app-card bg-linear-140 from-app-glow via-app-primary via-52% to-app-primary-deep px-5 pb-[18px] pt-4 text-white shadow-app-card"
         >
           {label ? (
-            <span id={headingId} className="text-[12px] font-semibold leading-4 text-app-on-primary-soft">
+            <span id={headingId} className="text-[12px] font-semibold leading-4 text-app-on-hero">
               {label}
             </span>
           ) : null}
@@ -234,7 +234,7 @@ export function CopyText({
           {statusRegion}
         </section>
         {state === 'manual' ? (
-          <p role="alert" className="m-0 rounded-app-block bg-tag-red px-3.5 py-3 text-[13px] leading-5 text-tag-red-ink motion-safe:animate-fade-up">
+          <p role="alert" className="m-0 rounded-app-block bg-app-err-soft px-3.5 py-3 text-[13px] font-semibold leading-5 text-app-err motion-safe:animate-fade-up">
             {failText}
           </p>
         ) : null}

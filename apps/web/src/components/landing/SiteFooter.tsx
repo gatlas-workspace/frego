@@ -1,99 +1,136 @@
-import { brand, PROVIDER_ORDER, PROVIDERS } from "@frego/core";
-import { BUSINESS_LOGIN_HREF, BUSINESS_SIGNUP_HREF } from "./ForBusiness";
-import { NavAnchor, sectionHref } from "./SiteHeader";
-import { LogoMark, Wrap } from "./ui";
+import { brand } from "@frego/core";
+import {
+  BUSINESS_PORTAL_HREF,
+  BUSINESS_REGISTER_HREF,
+  LANDING_HOME,
+  landingSectionHref,
+  type LandingVariant,
+} from "./SiteHeader";
+import { Wrap } from "./ui";
+import { Anchor32, BrandLockup32, T32, telHref32 } from "./v32";
 
 export const PRIVACY_HREF = "/quyen-rieng-tu";
 export const TERMS_HREF = "/dieu-khoan";
 
-const linkClass = "flex min-h-11 items-center text-[15px] text-app-ink-2 transition-colors hover:text-app-ink";
+/** `.foot a`: chữ 14 vừa, cao 44 (bảng 36, nâng lên cho đủ vùng chạm). */
+const linkClass = "flex min-h-11 items-center text-sm font-medium text-app-ink-2 transition-colors hover:text-app-primary-deep";
 
-function telHref(phone: string) {
-  return `tel:${phone.replace(/\s+/g, "")}`;
+type FootLink = { href: string; label: string };
+type FootColumn = { title: string; nav: boolean; links: FootLink[] };
+
+/** Cột liên kết theo biến thể (hai bảng khác nhau ở cột "Người đặt xe", "Doanh nghiệp" và thứ tự thư ở "Hỗ trợ"). */
+function footColumns(variant: LandingVariant, onLanding: boolean): FootColumn[] {
+  const s = (v: LandingVariant, id: string) => landingSectionHref(v, id, onLanding && v === variant);
+  const { hotline, supportEmail, businessEmail } = brand.company;
+  const tel = { href: telHref32(hotline), label: hotline };
+  const support = { href: `mailto:${supportEmail}`, label: supportEmail };
+  const biz = { href: `mailto:${businessEmail}`, label: businessEmail };
+
+  if (variant === "doanh-nghiep") {
+    return [
+      {
+        title: "Người đặt xe",
+        nav: true,
+        links: [
+          { href: LANDING_HOME["nguoi-dat-xe"], label: "Trang người đặt xe" },
+          { href: brand.web.appUrl, label: "Dùng ngay" },
+        ],
+      },
+      {
+        title: "Doanh nghiệp",
+        nav: true,
+        links: [
+          { href: s("doanh-nghiep", "cach-hoat-dong"), label: "Cách hoạt động" },
+          { href: s("doanh-nghiep", "chi-phi"), label: "Chi phí" },
+          { href: BUSINESS_REGISTER_HREF, label: "Đăng ký" },
+          { href: BUSINESS_PORTAL_HREF, label: "Đăng nhập cổng" },
+        ],
+      },
+      { title: "Hỗ trợ", nav: false, links: [tel, biz, support] },
+    ];
+  }
+  return [
+    {
+      title: "Người đặt xe",
+      nav: true,
+      links: [
+        { href: s("nguoi-dat-xe", "cach-dung"), label: "Cách dùng" },
+        { href: s("nguoi-dat-xe", "quan-tang-ma"), label: "Quán tặng mã" },
+        { href: s("nguoi-dat-xe", "diem-thuong"), label: "Điểm thưởng" },
+        { href: s("nguoi-dat-xe", "cau-hoi"), label: "Câu hỏi" },
+      ],
+    },
+    {
+      title: "Doanh nghiệp",
+      nav: true,
+      links: [
+        { href: LANDING_HOME["doanh-nghiep"], label: "Trang doanh nghiệp" },
+        { href: BUSINESS_REGISTER_HREF, label: "Đăng ký" },
+        { href: BUSINESS_PORTAL_HREF, label: "Đăng nhập cổng" },
+      ],
+    },
+    { title: "Hỗ trợ", nav: false, links: [tel, support, biz] },
+  ];
 }
 
-/** Chân trang: giới thiệu ngắn, 3 cột liên kết, tên công ty + hotline, ghi chú thương hiệu. */
-export function SiteFooter({ onLanding = true }: { onLanding?: boolean }) {
-  const s = (id: string) => sectionHref(id, onLanding);
-  const columns = [
-    {
-      id: "san-pham",
-      title: "Sản phẩm",
-      links: [
-        { href: s("cach-dung"), label: "Cách dùng" },
-        { href: s("voucher"), label: "Voucher tài trợ" },
-        { href: s("ma-cong-khai"), label: "Mã công khai" },
-        { href: s("diem-thuong"), label: "Điểm thưởng" },
-      ],
-    },
-    {
-      id: "doanh-nghiep",
-      title: "Doanh nghiệp",
-      links: [
-        { href: BUSINESS_SIGNUP_HREF, label: "Đăng ký doanh nghiệp" },
-        { href: BUSINESS_LOGIN_HREF, label: "Cổng doanh nghiệp" },
-        { href: s("doanh-nghiep"), label: "Cách tính phí" },
-      ],
-    },
-    {
-      id: "ho-tro",
-      title: "Hỗ trợ",
-      links: [
-        { href: s("cau-hoi"), label: "Câu hỏi thường gặp" },
-        { href: s("rieng-tu"), label: "Quyền riêng tư" },
-        { href: PRIVACY_HREF, label: "Chính sách dữ liệu" },
-        { href: TERMS_HREF, label: "Điều khoản sử dụng" },
-        { href: s("tai-app"), label: "Tải app" },
-      ],
-    },
-  ];
-  const providers = PROVIDER_ORDER.map((p) => PROVIDERS[p].name).join(", ");
-
+/**
+ * Chân trang v3.2: logo + giới thiệu (tagline, ghi chú độc lập), 3 cột liên kết theo biến thể,
+ * hàng cuối "© năm tên công ty" + Điều khoản, Quyền riêng tư. Dùng chung cho hai landing và trang pháp lý.
+ */
+export function SiteFooter({
+  variant = "nguoi-dat-xe",
+  onLanding = true,
+}: {
+  variant?: LandingVariant;
+  onLanding?: boolean;
+}) {
+  const columns = footColumns(variant, onLanding);
   return (
-    <footer className="bg-app-bg shadow-app-line-top">
-      <Wrap className="flex flex-col gap-8 pb-10 pt-14">
-        <div className="flex flex-wrap gap-20 max-[900px]:gap-10">
-          <div className="flex flex-[1_1_300px] flex-col gap-3.5">
+    <footer className="bg-app-bg pb-10 pt-16">
+      <Wrap className="flex flex-col gap-10">
+        <div className="flex flex-wrap gap-16">
+          <div className="flex min-w-[160px] max-w-[300px] flex-col gap-3">
             <span className="flex items-center gap-2.5">
-              <LogoMark size={32} />
-              <span className="text-[22px] font-extrabold tracking-[-0.5px]">{brand.name}</span>
+              <BrandLockup32 />
             </span>
-            <p className="m-0 max-w-[340px] text-[15px] leading-[1.6] text-app-ink-2">
-              Voucher đặt xe cho {providers}. Gắn voucher trước, so giá sau.
-            </p>
-            <p className="m-0 flex flex-col text-sm leading-[1.6] text-app-ink-2">
-              <span className="font-bold text-app-ink">{brand.company.legalName}</span>
-              <span>
-                Hotline{" "}
-                <a
-                  href={telHref(brand.company.hotline)}
-                  className="inline-flex min-h-11 items-center font-bold text-app-primary underline-offset-2 hover:underline"
-                >
-                  {brand.company.hotline}
-                </a>
-              </span>
+            <p className={`${T32.sub} text-app-ink-2`}>
+              {brand.tagline}. {brand.independenceNote}
             </p>
           </div>
-          {columns.map((c) => (
-            <nav key={c.id} aria-labelledby={`chan-trang-${c.id}`} className="flex flex-col">
-              <h3 id={`chan-trang-${c.id}`} className="mb-1.5 mt-0 text-sm font-extrabold text-app-ink">
-                {c.title}
-              </h3>
-              {c.links.map((l) => (
-                <NavAnchor key={l.label} href={l.href} className={linkClass}>
-                  {l.label}
-                </NavAnchor>
-              ))}
-            </nav>
-          ))}
+          {columns.map((c) => {
+            const body = (
+              <>
+                <p className={`${T32.label} mb-1 text-app-ink`}>{c.title}</p>
+                {c.links.map((l) => (
+                  <Anchor32 key={l.label} href={l.href} className={linkClass}>
+                    {l.label}
+                  </Anchor32>
+                ))}
+              </>
+            );
+            return c.nav ? (
+              <nav key={c.title} aria-label={c.title} className="flex min-w-[160px] flex-col">
+                {body}
+              </nav>
+            ) : (
+              <div key={c.title} className="flex min-w-[160px] flex-col">
+                {body}
+              </div>
+            );
+          })}
         </div>
-        <div className="flex justify-between gap-6 pt-6 text-[13px] leading-[1.5] text-app-muted shadow-app-line-top max-[900px]:flex-col">
-          <span>
-            © {new Date().getFullYear()} {brand.name}
-          </span>
-          <span>
-            {providers} là thương hiệu của các công ty tương ứng. {brand.name} không thuộc các hãng xe này.
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-lp-foot-line pt-6">
+          <p className={`${T32.sub} text-app-ink-2`}>
+            © {new Date().getFullYear()} {brand.company.legalName}
+          </p>
+          <nav aria-label="Pháp lý" className="flex gap-5">
+            <Anchor32 href={TERMS_HREF} className={`${T32.sub} flex min-h-11 items-center text-app-ink-2 hover:text-app-primary-deep`}>
+              Điều khoản
+            </Anchor32>
+            <Anchor32 href={PRIVACY_HREF} className={`${T32.sub} flex min-h-11 items-center text-app-ink-2 hover:text-app-primary-deep`}>
+              Quyền riêng tư
+            </Anchor32>
+          </nav>
         </div>
       </Wrap>
     </footer>

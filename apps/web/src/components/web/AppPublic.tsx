@@ -104,6 +104,17 @@ const OBJECT_3D_FILE = {
   book: 'o-book',
   cake: 'o-cake',
   park: 'p-park',
+  // Landing v3.2 (V32-Landing, V32-LandingDoanhNghiep)
+  coins: 'o-coins',
+  cheaper: 'o-cheaper',
+  bell: 'o-bell',
+  shop: 'o-shop',
+  check: 'o-check',
+  coupon: 'o-coupon',
+  lock: 'o-lock',
+  compass: 'o-compass',
+  pin: 'o-pin',
+  wallet: 'o-wallet',
 } as const;
 
 export type Object3DName = keyof typeof OBJECT_3D_FILE;

@@ -216,6 +216,24 @@ export interface ReviewPageView {
   emptyText: string;
 }
 
+/**
+ * Số mục đang chờ duyệt theo từng tab của QT 2 (chiến dịch kể cả quay lại chờ duyệt vì đổi địa chỉ, hồ sơ doanh nghiệp mới,
+ * banner quảng cáo, ảnh tại quán). Một nguồn cho số đỏ cạnh "Duyệt" ở thanh bên và việc "N mục chờ duyệt" ở Tổng quan.
+ */
+export interface ReviewPendingCounts {
+  campaigns: number;
+  /** Trong số chiến dịch chờ duyệt: số chiến dịch quay lại chờ duyệt vì quán đổi địa chỉ */
+  moved: number;
+  businesses: number;
+  banners: number;
+  shopPhotos: number;
+  total: number;
+  /** "4 chiến dịch, 1 doanh nghiệp mới, 1 banner, 1 ảnh tại quán" (bỏ loại bằng 0; "" khi không có gì) */
+  summary: string;
+  /** Tab đầu tiên còn mục chờ (đường dẫn mục Duyệt) */
+  href: string;
+}
+
 /* QT 3 · Kho mã công khai */
 
 export type CodeTab = 'tat-ca' | 'dang-hien' | 'tu-an' | 'het-han' | 'cho-kiem-tra';
@@ -1111,6 +1129,41 @@ export function createAdminService(db: Db) {
     },
 
     /* ───── QT 2 · Duyệt ───── */
+
+    /** Số mục chờ duyệt theo tab của QT 2 (chỉ đọc). Cùng điều kiện lọc với getReviewPage và tab "Ảnh tại quán". */
+    async getReviewPendingCounts(): Promise<ReviewPendingCounts> {
+      const [campaigns, businesses, banners, photos, events] = await Promise.all([
+        db.list('campaigns', { where: { status: 'pending' } }),
+        db.list('businesses'),
+        db.list('ad_banners', { where: { status: 'pending' } }),
+        db.list('shop_photos', { where: { status: 'pending' } }),
+        db.list('campaign_events'),
+      ]);
+      const bizIds = new Set(businesses.map((b) => b.id));
+      const camps = campaigns.filter((c) => bizIds.has(c.businessId));
+      const evs = eventsByCampaign(events);
+      const moved = camps.filter((c) => addressRereview(c, evs.get(c.id))).length;
+      const counts = {
+        campaigns: camps.length,
+        moved,
+        businesses: businesses.filter((b) => b.status === 'pending').length,
+        banners: banners.filter((a) => bizIds.has(a.businessId)).length,
+        shopPhotos: photos.length,
+      };
+      const parts: [number, string, string][] = [
+        [counts.campaigns, 'chiến dịch', '/quan-tri/duyet?tab=chien-dich'],
+        [counts.businesses, 'doanh nghiệp mới', '/quan-tri/duyet?tab=doanh-nghiep'],
+        [counts.banners, 'banner', '/quan-tri/duyet?tab=banner'],
+        [counts.shopPhotos, 'ảnh tại quán', '/quan-tri/duyet?tab=anh-tai-quan'],
+      ];
+      const open = parts.filter(([n]) => n > 0);
+      return {
+        ...counts,
+        total: counts.campaigns + counts.businesses + counts.banners + counts.shopPhotos,
+        summary: open.map(([n, label]) => `${formatNumber(n)} ${label}`).join(', '),
+        href: open[0]?.[2] ?? '/quan-tri/duyet',
+      };
+    },
 
     async getReviewPage(opts: { tab?: string; id?: string } = {}): Promise<ReviewPageView> {
       const n = now();

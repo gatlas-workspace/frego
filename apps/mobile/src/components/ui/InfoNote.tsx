@@ -3,7 +3,7 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import type { IconName } from '@frego/core';
 import { Icon } from './Icon';
 import { T } from './Text';
-import { colors, radius, shadow } from '@/theme/tokens';
+import { colors, iconSize, radius, shadow } from '@/theme/tokens';
 
 export type InfoNoteTone = 'tint' | 'neutral' | 'deal' | 'white' | 'good';
 
@@ -23,8 +23,13 @@ export interface InfoNoteProps {
   children?: ReactNode;
   /** Nhãn đọc cho cả khối (mặc định = tiêu đề + text). */
   accessibilityLabel?: string;
-  /** Đọc lại khi nội dung đổi (thay `role="status"` của thiết kế), VD "Đã thêm…", "Cảm ơn bạn!…". */
+  /** Đọc lại khi nội dung đổi (`role="status"` của thiết kế), VD "Đã thêm…", "Cảm ơn bạn!…". */
   live?: boolean;
+  /**
+   * Cỡ: `md` (mặc định) đệm 12/14, bo 16, icon 18, khoảng 10 ·
+   * `sm` ô xác nhận gọn `.cm-ok` (V32-ChiTietMa): đệm 10/12, bo 14, icon 16, khoảng 8, chữ 13/20 (`t-sub`).
+   */
+  size?: 'md' | 'sm';
   style?: StyleProp<ViewStyle>;
 }
 
@@ -37,31 +42,33 @@ const TONES: Record<InfoNoteTone, { bg: string; icon: string; title: string; tex
 };
 
 /** UiInfoNote: khối ghi chú có icon, bo 16. */
-export function InfoNote({ tone = 'tint', icon = 'pinok', title, text, children, live, accessibilityLabel, style }: InfoNoteProps) {
+export function InfoNote({ tone = 'tint', icon = 'pinok', title, text, children, live, size = 'md', accessibilityLabel, style }: InfoNoteProps) {
   const t = TONES[tone];
+  const sm = size === 'sm';
   // Có `children` (có thể chứa liên kết) thì không gộp khối thành một phần tử đọc, để liên kết bên trong vẫn bấm được.
   const merged = children == null;
   return (
     <View
       accessible={merged || !!accessibilityLabel}
       accessibilityLiveRegion={live ? 'polite' : undefined}
+      role={live ? 'status' : undefined}
       accessibilityLabel={accessibilityLabel ?? (merged ? (title ? `${title}. ${text ?? ''}` : text) : undefined)}
       style={[
         {
           flexDirection: 'row',
           alignItems: 'flex-start',
-          gap: 10,
-          paddingVertical: 12,
-          paddingHorizontal: 14,
-          borderRadius: radius.block,
+          gap: sm ? 8 : 10,
+          paddingVertical: sm ? 10 : 12,
+          paddingHorizontal: sm ? 12 : 14,
+          borderRadius: sm ? radius.buttonSm : radius.block,
           backgroundColor: t.bg,
         },
         tone === 'white' && { boxShadow: shadow.card },
         style,
       ]}
     >
-      <View style={{ marginTop: 1 }}>
-        <Icon name={icon} size={18} color={t.icon} strokeWidth={2} />
+      <View style={{ marginTop: sm ? 2 : 1 }}>
+        <Icon name={icon} size={sm ? iconSize.sm : 18} color={t.icon} strokeWidth={2} />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         {title ? (
@@ -70,7 +77,7 @@ export function InfoNote({ tone = 'tint', icon = 'pinok', title, text, children,
           </T>
         ) : null}
         {children ?? (
-          <T weight={title ? 400 : 600} size={13} lineHeight={19} color={t.text}>
+          <T weight={title ? 400 : 600} size={13} lineHeight={sm ? 20 : 19} color={t.text}>
             {text}
           </T>
         )}

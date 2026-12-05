@@ -8,6 +8,7 @@ import { Chip } from './Chip';
 import { Icon } from './Icon';
 import { T } from './Text';
 import { Toggle } from './Toggle';
+import { haptics } from '@/lib/haptics';
 import { useReducedMotion } from '@/components/motion';
 import { colors, iconSize, radius } from '@/theme/tokens';
 
@@ -36,6 +37,11 @@ export interface ListRowProps {
   avatarName?: string;
   /** Tiêu đề (`.t-card`). */
   title: string;
+  /**
+   * Hậu tố tiêu đề, cùng dòng, đậm 600 màu `ink2` (V32-QuyenDuLieu "Ghi khám phá · Khi mở app": truyền " · Khi mở app").
+   * Trình đọc màn hình đọc liền với tiêu đề.
+   */
+  titleSuffix?: string;
   /** Phần in đậm đứng trước tiêu đề, cho kết quả tìm kiếm: hl="Chợ Bến" title="Thành". */
   hl?: string;
   /** Dòng phụ (`.t-sub`). */
@@ -76,6 +82,12 @@ export interface ListRowProps {
   accessibilityLabel?: string;
   accessibilityHint?: string;
   disabled?: boolean;
+  /**
+   * Trạng thái mờ (V32-LichHen: hàng "Lưu vào", "Quyền truy cập Lịch" khi "Tự thêm vào lịch" tắt): tiêu đề, hậu tố,
+   * chữ bên phải và mũi tên màu `muted`, chip xong tông `neu`. Đổi màu chữ, không dùng opacity (giữ tương phản 4,5:1).
+   * Hàng vẫn bấm được nếu có `onPress`.
+   */
+  dimmed?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
@@ -97,6 +109,7 @@ export function ListRow(props: ListRowProps) {
     logo,
     avatarName,
     title,
+    titleSuffix,
     hl,
     sub,
     subTone = 'muted',
@@ -117,6 +130,7 @@ export function ListRow(props: ListRowProps) {
     accessibilityLabel,
     accessibilityHint,
     disabled,
+    dimmed,
     style,
     testID,
   } = props;
@@ -180,7 +194,14 @@ export function ListRow(props: ListRowProps) {
           </T>
         </T>
       ) : (
-        <T variant="card">{title}</T>
+        <T variant="card" color={dimmed ? colors.muted : undefined}>
+          {title}
+          {titleSuffix ? (
+            <T variant="card" weight={600} color={dimmed ? colors.muted : colors.ink2}>
+              {titleSuffix}
+            </T>
+          ) : null}
+        </T>
       )}
       {sub ? (
         <T
@@ -207,7 +228,7 @@ export function ListRow(props: ListRowProps) {
       </View>
     ) : null;
 
-  const doneChip = <Chip text={doneLabel} tone="good" icon="check" />;
+  const doneChip = <Chip text={doneLabel} tone={dimmed ? 'neu' : 'good'} icon="check" />;
   const trailEl =
     trail === 'chev' ? (
       <Icon name="chev" size={iconSize.md} color={colors.muted} />
@@ -265,11 +286,19 @@ export function ListRow(props: ListRowProps) {
     );
   }
   const isSwitch = trail === 'toggle';
-  const a11yParts = [hl ? `${hl} ${title}` : title, sub, meta, chip, trail === 'done' ? doneLabel : undefined].filter(Boolean);
+  // Hàng công tắc rung `selection` như `Toggle` đứng riêng; hàng điều hướng không rung.
+  const press =
+    isSwitch && onPress
+      ? () => {
+          haptics.selection();
+          onPress();
+        }
+      : onPress;
+  const a11yParts = [hl ? `${hl} ${title}` : `${title}${titleSuffix ?? ''}`, sub, meta, chip, trail === 'done' ? doneLabel : undefined].filter(Boolean);
   return (
     <Pressable
       testID={testID}
-      onPress={onPress}
+      onPress={press}
       disabled={disabled}
       onFocus={ring.onFocus}
       onBlur={ring.onBlur}

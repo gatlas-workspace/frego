@@ -21,14 +21,14 @@ import {
   type ExploreFilter,
   type ExploreRowTab,
 } from '@frego/core';
-import { BackButton, Button, FilterChip, StateView, T, Toast, useToast } from '@/components/ui';
+import { BackButton, Button, FilterChip, MapCard, StateView, T, Toast, useToast } from '@/components/ui';
 import { ConsentDialog } from '@/components/explore/ConsentDialog';
 import { useOpenedCells } from '@/components/explore/cellStore';
 import { ExploreMap } from '@/components/explore/ExploreMap';
 import { ExploreRowItem } from '@/components/explore/ExploreRowItem';
 import { ExploreSheet } from '@/components/explore/ExploreSheet';
 import { LocationCard } from '@/components/explore/LocationCard';
-import { DistanceBadge, MapCardButton, MapIconButton } from '@/components/explore/MapButtons';
+import { DistanceBadge, MapIconButton } from '@/components/explore/MapButtons';
 import type { ExploreMapHandle, ExploreSelected } from '@/components/explore/mapTypes';
 import { PlaceDetail } from '@/components/explore/PlaceDetail';
 import { EXPLORE_QK, Q1_CENTER, useExplore } from '@/components/explore/useExplore';
@@ -85,7 +85,6 @@ export default function KhamPhaScreen() {
   const [skipLocation, setSkipLocation] = useState(false);
   const [askConsent, setAskConsent] = useState(false);
   const [recentNew, setRecentNew] = useState<string[]>([]);
-  const [pop, setPop] = useState<{ ref: string; n: number }>({ ref: '', n: 0 });
   const [booking, setBooking] = useState(false);
   const [detailH, setDetailH] = useState(0);
 
@@ -156,7 +155,6 @@ export default function KhamPhaScreen() {
         toast.show(`Đã bỏ ${v.name} khỏi bản đồ của bạn`);
       } else {
         setRecentNew((r) => [v.ref, ...r.filter((x) => x !== v.ref)]);
-        setPop((p) => ({ ref: v.ref, n: p.n + 1 }));
         toast.show(`Đã thêm ${v.name} vào bản đồ của bạn · xem ở tab Gần đây`);
       }
     },
@@ -260,7 +258,7 @@ export default function KhamPhaScreen() {
       {showChrome ? (
         <View style={{ position: 'absolute', top, left: 16, right: 16, zIndex: 4, gap: 10 }}>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <MapCardButton
+            <MapCard
               kind="status"
               object="compass"
               title="Khám phá"
@@ -311,7 +309,7 @@ export default function KhamPhaScreen() {
             </View>
           ) : null}
           {zoomedOut ? (
-            <MapCardButton
+            <MapCard
               kind="peek"
               icon="search"
               title="Phóng gần hơn để xem quán và địa điểm"
@@ -330,7 +328,7 @@ export default function KhamPhaScreen() {
               live
             />
           ) : pinList.length ? (
-            <MapCardButton kind="peek" object="pin" title="Trong vòng 1 km" sub={summary.text} expanded={false} onPress={openNear} />
+            <MapCard kind="peek" object="pin" title="Trong vòng 1 km" sub={summary.text} expanded={false} onPress={openNear} />
           ) : null}
         </View>
       ) : null}
@@ -399,7 +397,6 @@ export default function KhamPhaScreen() {
                   row={r}
                   variant={tab}
                   isNew={tab === 'recent' && recentNew.includes(r.ref)}
-                  popKey={pop.ref === r.ref ? pop.n : undefined}
                   onPress={() => openPlace(r.ref)}
                   onToggleLike={tab === 'frequent' ? undefined : () => like.mutate({ ref: r.ref, liked: r.liked, name: r.name })}
                 />
@@ -437,7 +434,6 @@ export default function KhamPhaScreen() {
                 <PlaceDetail
                   detail={d}
                   titleId={detailTitleId}
-                  likePopKey={pop.ref === d.ref ? pop.n : undefined}
                   onToggleLike={() => like.mutate({ ref: d.ref, liked: d.liked, name: d.name })}
                   onShare={() => Share.share({ message: [d.name, d.address].filter(Boolean).join(' · ') }).catch(() => {})}
                   onLikers={() => router.push({ pathname: '/kham-pha/nguoi-thich', params: { ref: d.ref, name: d.name } })}

@@ -7,7 +7,8 @@
  * - Chiến dịch đang chạy thêm ở đây giảm tối đa 8.000đ (thấp hơn mọi chiến dịch gốc, nên không chen vào "Ưu đãi" trang chủ app).
  * - Mã công khai thêm ở đây không ở trạng thái "live".
  * Tổng sau khi nối với seed gốc và seed/web-business.ts: 31 doanh nghiệp (28 hoạt động, 1 chờ duyệt, 2 tạm khóa),
- * 46 chiến dịch (38 đang chạy, 3 chờ duyệt, 2 doanh nghiệp tạm dừng, 1 Frego dừng, 2 đã kết thúc/từ chối).
+ * 47 chiến dịch (38 đang chạy, 4 chờ duyệt trong đó 1 quay lại chờ duyệt vì đổi địa chỉ, 2 doanh nghiệp tạm dừng, 1 Frego dừng,
+ * 2 đã kết thúc/từ chối).
  */
 import type { Seed } from '../db/schema';
 import type {
@@ -204,12 +205,37 @@ const extraCampaigns: Campaign[] = [
   campRow({ id: 'cp-qt-sau-toi', businessId: 'biz-qt-com-nha-sau', name: 'Cơm tối công nhân', status: 'paused', providerId: 'be', vehicleClass: 'bike', amount: 5000, radiusM: 1000, budget: 1000000, used: 21, issued: 120 }),
   // Tiệm nail Xinh (tạm khóa): chiến dịch bị Frego dừng vì bị báo lỗi.
   campRow({ id: 'cp-qt-xinh-noel', businessId: 'biz-qt-nail-xinh', name: 'Ưu đãi Noel', status: 'paused', pausedBy: 'frego', providerId: 'grab', vehicleClass: 'bike', amount: 10000, radiusM: 500, budget: 3000000, used: 41, issued: 300, endsAt: vn('2026-12-25 23:59') }),
+  // WebQtDuyet "Đổi địa chỉ": chiến dịch đã duyệt (chạy từ 01/12) quay lại chờ duyệt ngày 21/11 vì quán đổi địa chỉ.
+  // Chờ duyệt nên không hiện trong app người dùng. Quán chưa có chiến dịch nào khác (đổi địa chỉ không để lại chiến dịch đang chạy).
+  campRow({
+    id: 'cp-qt-thaomoc-sang',
+    businessId: 'biz-qt-tra-thao-moc',
+    name: 'Bữa sáng gần trường',
+    status: 'pending',
+    providerId: 'grab',
+    vehicleClass: 'bike',
+    amount: 10000,
+    radiusM: 500,
+    budget: 1000000,
+    used: 0,
+    issued: 0,
+    hoursFrom: '06:00',
+    hoursTo: '10:00',
+    startsAt: vn('2026-12-01 00:00'),
+    endsAt: vn('2026-12-31 23:59'),
+    createdAt: vn('2026-11-15 10:00'),
+    approvedAt: vn('2026-11-16 09:00'),
+    submittedAt: vn('2026-11-21 15:20'),
+  }),
 ];
 
 const extraCampaignEvents: CampaignEvent[] = [
   { id: 'ce-qt-1', campaignId: 'cp-qt-xinh-noel', at: vn('2026-11-20 10:00'), text: 'Frego tạm dừng vì bị báo lỗi' },
   { id: 'ce-qt-2', campaignId: 'cp-qt-xinh-noel', at: vn('2026-10-30 09:00'), text: 'Frego duyệt, bắt đầu chạy từ 01/11' },
   { id: 'ce-qt-3', campaignId: 'cp-qt-sau-toi', at: vn('2026-11-18 21:00'), text: 'Doanh nghiệp tạm dừng' },
+  // Chữ đầu khớp BIZ_EV_ADDRESS_REREVIEW (services/business.ts): QT 2 nhận ra chiến dịch quay lại chờ duyệt vì đổi địa chỉ.
+  { id: 'ce-qt-4', campaignId: 'cp-qt-thaomoc-sang', at: vn('2026-11-16 09:00'), text: 'Frego duyệt, bắt đầu chạy từ 01/12' },
+  { id: 'ce-qt-5', campaignId: 'cp-qt-thaomoc-sang', at: vn('2026-11-21 15:20'), text: 'Quay lại chờ duyệt vì quán đổi địa chỉ' },
 ];
 
 /* ───────────── Người dùng, báo giá ───────────── */

@@ -23,6 +23,7 @@ import { copyText, openProviderApp, scheduleCodeUsed } from '@/components/screen
 import { Steps, Strong } from '@/components/screens/flow/Steps';
 import { TripMapBackdrop } from '@/components/screens/flow/TripMapBackdrop';
 import { useApi } from '@/lib/api';
+import { haptics } from '@/lib/haptics';
 import { usePush } from '@/lib/push';
 import { useTripFlow } from '@/lib/trip-flow';
 import { colors, elevation, iconSize, radius, space, srOnly } from '@/theme/tokens';
@@ -54,6 +55,7 @@ export default function OpenAppScreen() {
   const copyCode = async () => {
     if (!view.code) return;
     const ok = await copyText(view.code);
+    if (ok) haptics.success();
     setCopied(ok);
     setCopyFailed(!ok);
     if (copiedTimer.current) clearTimeout(copiedTimer.current);

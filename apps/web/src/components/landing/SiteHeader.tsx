@@ -1,17 +1,44 @@
 import Link from "next/link";
 import { brand } from "@frego/core";
-import { LogoMark, Wrap } from "./ui";
+import { Wrap } from "./ui";
+import { Anchor32, BrandLockup32, btn32Class, Chip32, E1, Ic32, T32 } from "./v32";
 
-const NAV = [
-  { id: "cach-dung", label: "Cách dùng" },
-  { id: "voucher", label: "Voucher" },
-  { id: "diem-thuong", label: "Điểm thưởng" },
-  { id: "cau-hoi", label: "Câu hỏi" },
-];
+/** Biến thể landing: trang người đặt xe (`/`) hay trang doanh nghiệp (`/cho-doanh-nghiep`). */
+export type LandingVariant = "nguoi-dat-xe" | "doanh-nghiep";
 
-/** Liên kết tới một mục của landing: cùng trang → "#id", trang khác → "/#id". */
+/** Trang chủ của từng biến thể. */
+export const LANDING_HOME: Record<LandingVariant, string> = {
+  "nguoi-dat-xe": "/",
+  "doanh-nghiep": "/cho-doanh-nghiep",
+};
+
+/** Đường dẫn cổng doanh nghiệp (proxy tự chuyển tới đăng nhập khi chưa có phiên). */
+export const BUSINESS_PORTAL_HREF = "/doanh-nghiep";
+export const BUSINESS_REGISTER_HREF = "/doanh-nghiep/dang-ky";
+
+const NAV: Record<LandingVariant, { id: string; label: string }[]> = {
+  "nguoi-dat-xe": [
+    { id: "cach-dung", label: "Cách dùng" },
+    { id: "quan-tang-ma", label: "Quán tặng mã" },
+    { id: "diem-thuong", label: "Điểm thưởng" },
+    { id: "cau-hoi", label: "Câu hỏi" },
+  ],
+  "doanh-nghiep": [
+    { id: "cach-hoat-dong", label: "Cách hoạt động" },
+    { id: "chi-phi", label: "Chi phí" },
+    { id: "bao-cao", label: "Báo cáo" },
+    { id: "cau-hoi", label: "Câu hỏi" },
+  ],
+};
+
+/** Liên kết tới một mục của landing người đặt xe: cùng trang → "#id", trang khác → "/#id". */
 export function sectionHref(id: string, onLanding: boolean) {
   return onLanding ? `#${id}` : `/#${id}`;
+}
+
+/** Liên kết tới một mục của landing theo biến thể: cùng trang → "#id", trang khác → "<trang chủ biến thể>#id". */
+export function landingSectionHref(variant: LandingVariant, id: string, onLanding: boolean) {
+  return onLanding ? `#${id}` : `${LANDING_HOME[variant]}#${id}`;
 }
 
 export function NavAnchor({ href, className, children }: { href: string; className: string; children: React.ReactNode }) {
@@ -29,52 +56,112 @@ export function NavAnchor({ href, className, children }: { href: string; classNa
   );
 }
 
+/** `.nav-link`: cao 44, chữ 15 đậm vừa, nền xám khi rê chuột. */
+const navLinkBase = "flex min-h-11 items-center whitespace-nowrap rounded-xl px-3 text-[15px] transition-colors hover:bg-app-bg hover:text-app-ink";
+const navLink = `${navLinkBase} font-semibold text-app-ink-2`;
+/** Mục cuối của menu điện thoại (Dùng ngay / Đăng ký): chữ tím đậm. */
+const navLinkAccent = `${navLinkBase} font-bold text-app-primary`;
+/** Link chữ tím đậm cạnh nút (Doanh nghiệp, Đăng nhập). */
+const metaLink = `${T32.meta} flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 font-bold text-app-primary hover:text-app-primary-deep`;
 
-/** Đầu trang: logo, menu mục, Cho doanh nghiệp, Đăng ký / Đăng nhập (mở app bản web). Dưới 900px menu xuống hàng riêng. */
-export function SiteHeader({ onLanding = true }: { onLanding?: boolean }) {
+/**
+ * Đầu trang v3.2 (dính trên cùng, viền đáy mảnh): logo, menu mục, link phụ, nút `.btn-2`.
+ * ≤1100px ẩn menu mục và nút phụ, hiện menu điện thoại bằng `<details>` (không cần JS). Bảng ghi 860px nhưng
+ * đầu trang tràn ngang ở 861–1073px (DN) và 861–943px (người đặt xe), nên gập sớm hơn ở mốc 1100 của bảng.
+ * `onLanding=false` (trang pháp lý): link mục thành "<trang chủ biến thể>#id".
+ */
+export function SiteHeader({
+  variant = "nguoi-dat-xe",
+  onLanding = true,
+}: {
+  variant?: LandingVariant;
+  onLanding?: boolean;
+}) {
+  const isBiz = variant === "doanh-nghiep";
+  const nav = NAV[variant].map((n) => ({ ...n, href: landingSectionHref(variant, n.id, onLanding) }));
+  const logoLabel = `${brand.name}${isBiz ? " Doanh nghiệp" : ""}, ${onLanding ? "về đầu trang" : "về trang chủ"}`;
+
   return (
-    <header id="dau-trang" className="bg-app-bg">
-      <Wrap className="flex min-h-[84px] flex-wrap items-center gap-x-10 max-[900px]:pb-2 max-[900px]:pt-3">
-        <NavAnchor
-          href={onLanding ? "#dau-trang" : "/"}
-          className="flex min-h-11 items-center gap-2.5 text-app-ink"
+    <header id="dau-trang" className="sticky top-0 z-10 border-b border-lp-hairline bg-app-surface">
+      <Wrap className="flex min-h-[76px] items-center gap-8 max-[640px]:gap-3">
+        <Anchor32
+          href={onLanding ? "#dau-trang" : LANDING_HOME[variant]}
+          ariaLabel={logoLabel}
+          className="flex min-h-11 flex-none items-center gap-2.5 text-app-ink"
         >
-          <LogoMark />
-          <span className="text-[23px] font-extrabold tracking-[-0.5px]">{brand.name}</span>
-          <span className="sr-only">{onLanding ? ", về đầu trang" : ", về trang chủ"}</span>
-        </NavAnchor>
+          <BrandLockup32 />
+          {isBiz && (
+            <Chip32 tone="deal" size="header" className="max-[420px]:hidden">
+              Doanh nghiệp
+            </Chip32>
+          )}
+        </Anchor32>
 
-        <nav
-          aria-label="Mục chính"
-          className="flex items-center gap-2 max-[900px]:order-3 max-[900px]:-ml-3 max-[900px]:w-full max-[900px]:flex-wrap"
-        >
-          {NAV.map((n) => (
-            <NavAnchor
-              key={n.id}
-              href={sectionHref(n.id, onLanding)}
-              className="flex min-h-11 items-center rounded-[10px] px-3 text-[15px] font-semibold text-app-ink-2 transition-colors hover:bg-app-alt hover:text-app-ink"
-            >
+        <nav aria-label="Mục chính" className="flex items-center gap-1 max-[1100px]:hidden">
+          {nav.map((n) => (
+            <Anchor32 key={n.id} href={n.href} className={navLink}>
               {n.label}
-            </NavAnchor>
+            </Anchor32>
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-3">
-          <NavAnchor
-            href={sectionHref("doanh-nghiep", onLanding)}
-            className="flex min-h-11 items-center whitespace-nowrap px-2.5 text-[15px] font-bold text-app-primary hover:text-app-primary-deep max-[640px]:hidden"
-          >
-            Cho doanh nghiệp
-          </NavAnchor>
-          {/* Dùng ngay trên trình duyệt: số điện thoại + mã OTP vừa là đăng ký vừa là đăng nhập. */}
-          <a
-            href={`${brand.web.appUrl}/dang-nhap`}
-            aria-label="Đăng ký hoặc đăng nhập để dùng Frego trên trình duyệt"
-            className="flex h-[46px] items-center whitespace-nowrap rounded-[14px] bg-app-primary px-[22px] text-[15px] font-extrabold text-white transition-colors hover:bg-app-primary-deep max-[640px]:h-11 max-[640px]:px-4 max-[640px]:text-sm"
-          >
-            <span className="max-[640px]:hidden">Đăng ký / Đăng nhập</span>
-            <span className="hidden max-[640px]:inline">Đăng nhập</span>
-          </a>
+        <div className="ml-auto flex items-center gap-2 max-[420px]:gap-1">
+          {isBiz ? (
+            <>
+              <Anchor32 href={LANDING_HOME["nguoi-dat-xe"]} className={`${navLink} max-[1100px]:hidden`}>
+                Người đặt xe
+              </Anchor32>
+              <Anchor32 href={BUSINESS_PORTAL_HREF} className={metaLink}>
+                Đăng nhập
+              </Anchor32>
+              <Anchor32 href={BUSINESS_REGISTER_HREF} className={`${btn32Class("soft", "sm")} max-[1100px]:hidden`}>
+                Đăng ký
+              </Anchor32>
+            </>
+          ) : (
+            <>
+              <Anchor32 href={LANDING_HOME["doanh-nghiep"]} className={`${metaLink} max-[420px]:px-2`}>
+                <Ic32 name="store" size={20} className="max-[374px]:hidden" />
+                Doanh nghiệp
+              </Anchor32>
+              <a href={brand.web.appUrl} className={`${btn32Class("soft", "sm")} max-[1100px]:hidden`}>
+                Dùng ngay
+              </a>
+            </>
+          )}
+
+          <details className="relative hidden max-[1100px]:block">
+            <summary
+              aria-label="Mở menu"
+              className="flex size-11 cursor-pointer list-none items-center justify-center rounded-[14px] text-app-ink [&::-webkit-details-marker]:hidden"
+            >
+              <Ic32 name="menu" size={24} />
+            </summary>
+            <nav
+              aria-label="Mục chính trên điện thoại"
+              className={`absolute right-0 top-[52px] z-[5] flex w-[240px] flex-col rounded-[20px] p-2 ${E1}`}
+            >
+              {nav.map((n) => (
+                <Anchor32 key={n.id} href={n.href} className={navLink}>
+                  {n.label}
+                </Anchor32>
+              ))}
+              {isBiz ? (
+                <>
+                  <Anchor32 href={LANDING_HOME["nguoi-dat-xe"]} className={navLink}>
+                    Người đặt xe
+                  </Anchor32>
+                  <Anchor32 href={BUSINESS_REGISTER_HREF} className={navLinkAccent}>
+                    Đăng ký
+                  </Anchor32>
+                </>
+              ) : (
+                <a href={brand.web.appUrl} className={navLinkAccent}>
+                  Dùng ngay
+                </a>
+              )}
+            </nav>
+          </details>
         </div>
       </Wrap>
     </header>

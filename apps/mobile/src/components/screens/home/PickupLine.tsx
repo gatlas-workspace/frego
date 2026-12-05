@@ -2,7 +2,7 @@
 import { router } from 'expo-router';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { PickupPoint } from '@frego/core';
-import { T } from '@/components/ui';
+import { T, TextLink } from '@/components/ui';
 import { pressScale } from '@/components/motion';
 import { colors, HIT } from '@/theme/tokens';
 
@@ -75,9 +75,7 @@ export function PickupLine({ label, value, mode = 'link', style }: PickupLinePro
     <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 }, style]}>
       {dot}
       {text}
-      <Pressable onPress={open} accessibilityRole="button" accessibilityLabel="Đổi điểm đón" style={({ pressed }) => pressScale(pressed)}>
-        {change}
-      </Pressable>
+      <TextLink label="Đổi" weight={700} onPress={open} accessibilityLabel="Đổi điểm đón" />
     </View>
   );
 }

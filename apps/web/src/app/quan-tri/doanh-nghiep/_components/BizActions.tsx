@@ -34,7 +34,6 @@ export function BizActions({ businessId, status, lockNote, reviewHref, canAct }:
       <input type="hidden" name="businessId" value={businessId} />
     </>
   );
-  const reminded = state?.ok && state.op === 'remind';
 
   return (
     <div className="flex flex-col gap-3">
@@ -87,14 +86,13 @@ export function BizActions({ businessId, status, lockNote, reviewHref, canAct }:
 
       {canAct && status === 'active' && !locking ? (
         <div className="flex flex-wrap gap-2">
-          {reminded ? null : (
-            <form action={action}>
-              {hidden('remind')}
-              <Button variant="secondary" size="sm" type="submit" disabled={pending}>
-                Nhắc nạp ví
-              </Button>
-            </form>
-          )}
+          {/* WebQtDoanhNghiep: nút vẫn hiện sau khi nhắc, kết quả hiện ở khung thông báo phía trên. */}
+          <form action={action}>
+            {hidden('remind')}
+            <Button variant="secondary" size="sm" type="submit" disabled={pending}>
+              Nhắc nạp ví
+            </Button>
+          </form>
           <Button variant="danger" size="sm" onClick={() => setLocking(true)}>
             Tạm khóa
           </Button>

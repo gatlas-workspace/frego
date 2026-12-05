@@ -21,6 +21,7 @@ import {
   formatNumber,
   formatPercent,
   formatRelative,
+  formatTime,
   formatVnd,
   initials,
   parseDateVn,
@@ -298,7 +299,7 @@ export interface BizOverviewView {
   wallet: BizWalletSummaryView;
   /**
    * Thanh cảnh báo đầu trang khi ví chỉ đủ dưới 1 tuần (WebDnTongQuan): "Ví còn 1.180.000đ, đủ khoảng 3 ngày."
-   * Chưa ghi lần Frego nhắc nạp (G19) nên không có vế "Frego đã nhắc nạp lúc …".
+   * Vế "Frego đã nhắc nạp lúc …" đọc riêng bằng getTopupReminder().
    */
   lowBalance: { text: string } | null;
   /** "15:00–17:00, từ thứ Sáu đến Chủ nhật" */
@@ -1257,6 +1258,18 @@ export function createBusinessService(db: Db, businessId: string) {
           .map((c) => rowOf(c, events)),
         canManage: manage,
       };
+    },
+
+    /**
+     * Vế "Frego đã nhắc nạp lúc 22/11 09:00." sau thanh cảnh báo ví (WebDnTongQuan). Chỉ đọc: lấy sự kiện nhắc nạp
+     * mới nhất (`campaign_events`, chữ có "nhắc nạp") của chiến dịch của quán trong 7 ngày qua; không có → null.
+     * Nút "Nhắc nạp ví" ở QT 5 chưa ghi vào `campaign_events` (G19) nên hiện chỉ có sự kiện trong dữ liệu mẫu DEMO.
+     */
+    async getTopupReminder(): Promise<{ at: string; text: string } | null> {
+      const list = await campaigns();
+      const since = db.now().getTime() - 7 * 86_400_000;
+      const e = (await eventsOf(list.map((c) => c.id))).find((x) => /nhắc nạp/i.test(x.text) && new Date(x.at).getTime() >= since);
+      return e ? { at: e.at, text: `Frego đã nhắc nạp lúc ${formatDayMonth(e.at)} ${formatTime(e.at)}.` } : null;
     },
 
     /* ───── DN 2 · Chiến dịch ───── */

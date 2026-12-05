@@ -1,8 +1,20 @@
 // Ghim cố định giữa màn chọn trên bản đồ (V32-ChonTrenBanDo, V32-ChonDiemDonBanDo): "ghim cuống vé" 64×60 bo 18,
 // dải tím cuống vé 165°, viền trắng 3, vật 3D ghim 40, đuôi tam giác trắng. Chọn điểm đón: thêm chấm vị trí dưới đuôi.
-import { View } from 'react-native';
+// Chuyển động (GUIDE: không lặp vô hạn): rơi vào chỗ một lần khi mở màn (`.drop`); nhấc/hạ 180ms khi kéo bản đồ;
+// chọn điểm đón: mỗi lần thả ghim, sóng xanh lan 2 nhịp rồi dừng (`.cd-wave`). Giảm chuyển động: không rơi, không sóng,
+// nhấc/hạ tức thì.
+import { useEffect, useRef } from 'react';
+import { Animated, Platform, View } from 'react-native';
 import { GradientFill, Object3D, type GradientSpec } from '@/components/ui';
-import { colors, gradient, shadow } from '@/theme/tokens';
+import { easeOut, isReducedMotion } from '@/components/motion';
+import { colors, gradient, motion, shadow } from '@/theme/tokens';
+import { Drop, Wave } from './markers';
+
+const NATIVE = Platform.OS !== 'web';
+/** Ghim nhấc lên khi kéo bản đồ. */
+const LIFT = 14;
+/** `.cd-wave`: chờ ghim rơi xong (500ms) rồi mới lan sóng. */
+const WAVE_DELAY = 500;
 
 /** Toạ độ đầu đuôi ghim trong khung 64×80 (trùng tâm bản đồ). */
 const TIP = { x: 32, y: 70 } as const;
@@ -16,29 +28,44 @@ export interface PickPinProps {
 
 /** Trang trí (vị trí được nói bằng chữ ở tấm dưới), không nhận chạm. */
 export function PickPin({ pickup, lifted }: PickPinProps) {
+  const lift = useRef(new Animated.Value(lifted ? 1 : 0)).current;
+  useEffect(() => {
+    if (isReducedMotion()) {
+      lift.setValue(lifted ? 1 : 0);
+      return;
+    }
+    const a = Animated.timing(lift, { toValue: lifted ? 1 : 0, duration: motion.fast, easing: easeOut, useNativeDriver: NATIVE });
+    a.start();
+    return () => a.stop();
+  }, [lifted, lift]);
+
   return (
-    <View
+    <Drop
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       aria-hidden
-      style={{ position: 'absolute', left: '50%', top: '50%', width: 64, height: 80, transform: [{ translateX: -TIP.x }, { translateY: -TIP.y }] }}
+      style={{ position: 'absolute', left: '50%', top: '50%', width: 64, height: 80, marginLeft: -TIP.x, marginTop: -TIP.y }}
     >
       {pickup && !lifted ? (
-        <View
-          style={{
-            position: 'absolute',
-            left: 24,
-            top: 64,
-            width: 16,
-            height: 16,
-            borderRadius: 8,
-            borderWidth: 4,
-            borderColor: colors.pickupDot,
-            backgroundColor: colors.white,
-            boxShadow: shadow.knob,
-          }}
-        />
+        <>
+          {/* Gắn lại mỗi lần thả ghim (khối này ẩn khi đang kéo) → sóng chạy đúng một lượt 2 nhịp. */}
+          <Wave size={20} color={colors.pickupDot} from={0.45} scaleTo={3} delay={WAVE_DELAY} style={{ left: 22, top: 62 }} />
+          <View
+            style={{
+              position: 'absolute',
+              left: 24,
+              top: 64,
+              width: 16,
+              height: 16,
+              borderRadius: 8,
+              borderWidth: 4,
+              borderColor: colors.pickupDot,
+              backgroundColor: colors.white,
+              boxShadow: shadow.knob,
+            }}
+          />
+        </>
       ) : (
         <View
           style={{
@@ -53,22 +80,33 @@ export function PickPin({ pickup, lifted }: PickPinProps) {
           }}
         />
       )}
-      <View style={{ position: 'absolute', left: 0, top: 0, width: 64, height: 72, transform: [{ translateY: lifted ? -14 : 0 }] }}>
-        <View
-          style={{
-            width: 64,
-            height: 60,
-            borderRadius: 18,
-            borderWidth: 3,
-            borderColor: colors.white,
-            overflow: 'hidden',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxShadow: shadow.floatButton,
-          }}
-        >
-          <GradientFill spec={gradient.stubBrand as GradientSpec} />
-          <Object3D name="pin" size="row" />
+      <Animated.View
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width: 64,
+          height: 72,
+          transform: [{ translateY: lift.interpolate({ inputRange: [0, 1], outputRange: [0, -LIFT] }) }],
+        }}
+      >
+        {/* Bóng ở lớp ngoài, cắt góc ở lớp trong (iOS: overflow hidden cắt mất bóng). Kéo bản đồ: bóng xa, nhạt hơn. */}
+        <View style={{ width: 64, height: 60, borderRadius: 18, boxShadow: lifted ? shadow.pickPinLifted : shadow.pickPin }}>
+          <View
+            style={{
+              width: 64,
+              height: 60,
+              borderRadius: 18,
+              borderWidth: 3,
+              borderColor: colors.white,
+              overflow: 'hidden',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <GradientFill spec={gradient.stubBrand as GradientSpec} />
+            <Object3D name="pin" size="row" />
+          </View>
         </View>
         <View
           style={{
@@ -85,7 +123,7 @@ export function PickPin({ pickup, lifted }: PickPinProps) {
             borderTopColor: colors.white,
           }}
         />
-      </View>
-    </View>
+      </Animated.View>
+    </Drop>
   );
 }

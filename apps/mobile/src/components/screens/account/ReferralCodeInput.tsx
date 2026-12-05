@@ -2,10 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { POINTS_RULES } from '@frego/core';
-import { Field, T } from '@/components/ui';
+import { Field, ObjectNote, T } from '@/components/ui';
 import { useApi } from '@/lib/api';
 import { colors } from '@/theme/tokens';
-import { ObjectNote } from './ObjectNote';
 
 /** Chuẩn hóa mã: chữ in hoa, bỏ ký tự lạ, tối đa 10. */
 export const cleanReferralCode = (t: string) => t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);

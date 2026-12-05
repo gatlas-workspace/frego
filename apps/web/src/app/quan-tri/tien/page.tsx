@@ -2,7 +2,7 @@
 // "Chạy trừ ví" (Chỉ Kế toán) và "Chạy lại dòng lỗi" cần lệnh tin cậy mới (G01, M3): nút khoá (PendingAction), không đổi số tiền.
 // Khớp nạp tiền theo vai Kế toán (RoleGate, fail-closed; ma trận quyền chờ P15).
 import type { Metadata } from 'next';
-import type { AdminRole } from '@frego/core';
+import { formatNumber, type AdminRole } from '@frego/core';
 import {
   Callout,
   Hint,
@@ -12,7 +12,6 @@ import {
   PageHeader,
   StatCard,
   StatGroup,
-  Status,
   Table,
   Tabs,
   Topbar,
@@ -81,7 +80,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
 
   const dedCols: TableColumn[] = [
     { label: 'Doanh nghiệp', w: 'minmax(0,1fr)' },
-    { label: `Mã dùng ${v.deductions.usedDayText}`, align: 'right', w: '140px' },
+    { label: `Mã dùng ${v.deductions.usedDayText}`, align: 'right', w: '150px' },
     { label: 'Giá trị giảm', align: 'right', w: '130px', type: 'money' },
     { label: 'Phí dịch vụ', align: 'right', w: '120px' },
     { label: 'Tổng trừ', align: 'right', w: '120px', type: 'money' },
@@ -164,21 +163,26 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
           {tab === 'deduct' ? (
             <>
               <div aria-label="Lần chạy trừ ví" role="group" className="mt-3 flex flex-col gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="m-0 flex flex-wrap items-center gap-1.5 text-[14px]" role="status">
+                {/* WebQtThanhToan: khung viền mảnh, chấm màu + "Lần chạy dd/mm 00:05 · N doanh nghiệp · tổng · N lỗi". */}
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-frame bg-sidebar py-2.5 pr-3 pl-3.5 shadow-frame">
+                  <p className="m-0 flex min-w-0 flex-1 items-center gap-2.5 text-[14px] leading-[1.45]" role="status">
                     {run ? (
                       <>
-                        <Status text={run.errorCount ? `${run.errorCount} lỗi` : 'Không lỗi'} tone={run.errorCount ? 'red' : 'green'} />
-                        <b className="font-semibold">{run.runText}</b>
-                        <span className="text-ink-2">
-                          · {run.businessCountText} · {run.totalText}
+                        <span aria-hidden="true" className={`size-2 flex-none rounded-full ${run.errorCount ? 'bg-bad' : 'bg-good'}`} />
+                        <span className="min-w-0">
+                          <b className="font-semibold">{run.runText}</b>
+                          <span className="text-ink-2">
+                            {' '}
+                            · {run.businessCountText} · {run.totalText} ·{' '}
+                          </span>
+                          <b className={`font-semibold ${run.errorCount ? 'text-bad' : 'text-good'}`}>{formatNumber(run.errorCount)} lỗi</b>
                         </span>
                       </>
                     ) : (
                       <span className="text-ink-2">Chưa có lần chạy trừ ví nào.</span>
                     )}
                   </p>
-                  <span className="flex flex-wrap items-start gap-2">
+                  <span className="flex flex-none flex-wrap items-start gap-2">
                     {run?.errorCount ? <PendingAction label="Chạy lại dòng lỗi" id="qt7-chay-lai" notePlacement="below" note="Chờ nối hệ thống" /> : null}
                     <RoleGate role={role} allow={ACCOUNTING} id="qt7-ketoan" lockedLabel="Chạy trừ ví">
                       <PendingAction label="Chạy trừ ví" id="qt7-chay-tru-vi" variant="primary" notePlacement="below" note="Chờ nối hệ thống" />

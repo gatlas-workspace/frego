@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Platform, Pressable, type StyleProp, type ViewStyle } from 'react-native';
 import { focusRingStyle, pressFeedback, useFocusRing } from './Button';
+import { RadioMark } from './RadioMark';
 import { useReducedMotion } from '@/components/motion';
 import { colors, HIT, radius, sel } from '@/theme/tokens';
 
@@ -23,6 +24,12 @@ export interface SelectableProps {
   wide?: boolean;
   /** Viền đứt `handle` khi chưa chọn (hàng hãng chưa có giá ở V32-SoGia). */
   dashed?: boolean;
+  /**
+   * Chấm radio 24 ở cuối hàng (`RadioMark`, `.rb-radio` của V32-RuBanChonNoi): chưa chọn vòng `muted`, đã chọn
+   * tròn `primary` chấm trắng. Mặc định không có: ô xe và hàng hãng (V32-TrangChu, V32-SoGia, V32-ThanhPhan)
+   * chỉ đổi viền + nền theo `sel-on`/`sel-off`. Chỉ dùng với hàng ngang (`style` không đổi `flexDirection`).
+   */
+  radio?: boolean;
   disabled?: boolean;
   /**
    * Nhãn đọc cho cả ô (nên truyền khi nội dung có hình, giá, chip), VD "Be, FREGO20, khoảng 7.000 đồng, giảm 20.000 đồng".
@@ -46,6 +53,7 @@ export function Selectable({
   role = 'radio',
   wide,
   dashed,
+  radio,
   disabled,
   accessibilityLabel,
   accessibilityHint,
@@ -82,6 +90,7 @@ export function Selectable({
       ]}
     >
       {children}
+      {radio ? <RadioMark selected={selected} /> : null}
     </Pressable>
   );
 }

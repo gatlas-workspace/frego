@@ -9,6 +9,7 @@ import { Price } from '@/components/ui/Price';
 import { focusRingStyle, pressFeedback, useFocusRing } from '@/components/ui/Button';
 import { Pop, useReducedMotion } from '@/components/motion';
 import { copyText } from '@/components/screens/flow/openProviderApp';
+import { haptics } from '@/lib/haptics';
 import { button, chip, colors, iconSize, price, priceWeight, radius, space, typeScale } from '@/theme/tokens';
 
 export interface VoucherHeroProps {
@@ -142,7 +143,11 @@ export function VoucherHero({
           <Code code={code} color={colors.white} align="left" />
         </View>
         <Pressable
-          onPress={async () => setCopied(await copyText(code))}
+          onPress={async () => {
+            const ok = await copyText(code);
+            if (ok) haptics.success();
+            setCopied(ok);
+          }}
           onFocus={ring.onFocus}
           onBlur={ring.onBlur}
           accessibilityRole="button"

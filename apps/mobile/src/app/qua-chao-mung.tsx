@@ -1,5 +1,6 @@
 // V32-QuaChaoMung · Khoảnh khắc quà chào mừng sau khi người mới đăng nhập: quà FREGO20 đã vào Ví, pháo giấy một lần.
-// "Tiếp tục" → V32-ThongTin; mở từ hộp V32-YeuCauDangNhap (có `returnTo`) thì quay về đúng màn đó.
+// "Tiếp tục" → V32-ThongTin (luôn qua bước này, kể cả khi mở từ hộp V32-YeuCauDangNhap); `returnTo` được chuyển tiếp để
+// xong luồng bắt đầu (ThongTin → QuyenRiengTu) thì quay về đúng màn đó.
 import { useQuery } from '@tanstack/react-query';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { ScrollView, View } from 'react-native';
@@ -69,7 +70,7 @@ export default function QuaChaoMungScreen() {
         </View>
       </ScrollView>
       <BottomBar flat>
-        <Button label="Tiếp tục" onPress={() => resetTo(returnTo ?? '/thong-tin')} />
+        <Button label="Tiếp tục" onPress={() => resetTo(returnTo ? { pathname: '/thong-tin', params: { returnTo } } : '/thong-tin')} />
       </BottomBar>
     </View>
   );

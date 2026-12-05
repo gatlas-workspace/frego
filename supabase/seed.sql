@@ -156,7 +156,7 @@ insert into public.business_members (id, business_id, user_id, email, role, invi
   ('bm-2', 'biz-cafe-may', null, 'ketoan@caphemay.vn', 'accountant', '2026-09-06T02:00:00.000Z')
 on conflict (id) do update set business_id = excluded.business_id, user_id = excluded.user_id, email = excluded.email, role = excluded.role, invited_at = excluded.invited_at;
 
--- campaigns (46)
+-- campaigns (47)
 insert into public.campaigns (status, reject_reason, paused_by, ad_view_count, radius_m, hours_from, hours_to, only_open_hours, daily_cap, budget, spent, issued_count, used_count, starts_at, ends_at, image_url, submitted_at, approved_at, created_at, id, business_id, name, provider_id, vehicle_class, amount) values
   ('active', null, null, 86, 500, '13:00', '19:00', true, 40, 10000000, 7176000, 980, 312, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-30T03:00:00.000Z', '2026-10-31T02:00:00.000Z', '2026-10-30T02:30:00.000Z', 'cp-may-chieu', 'biz-cafe-may', 'Khách chiều quanh Chợ Bến Thành', 'grab', 'car4', 20000),
   ('paused', null, 'business', 0, 500, '07:00', '22:00', true, 30, 3000000, 962000, 260, 74, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-30T03:00:00.000Z', '2026-10-31T02:00:00.000Z', '2026-10-30T02:30:00.000Z', 'cp-may-xe-may', 'biz-cafe-may', 'Xe máy cuối tuần', 'be', 'bike', 10000),
@@ -203,12 +203,13 @@ insert into public.campaigns (status, reject_reason, paused_by, ad_view_count, r
   ('active', null, null, 0, 600, '07:00', '22:00', true, 30, 2000000, 165000, 90, 15, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-bosua-dat', 'biz-qt-banh-bo-sua', 'Đặt bánh cuối tuần', 'gsm', 'car4', 8000),
   ('active', null, null, 0, 1000, '07:00', '22:00', true, 30, 1500000, 429000, 180, 39, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-sau-trua', 'biz-qt-com-nha-sau', 'Cơm trưa Nhà Bè', 'grab', 'bike', 8000),
   ('paused', null, 'business', 0, 1000, '07:00', '22:00', true, 30, 1000000, 168000, 120, 21, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-sau-toi', 'biz-qt-com-nha-sau', 'Cơm tối công nhân', 'be', 'bike', 5000),
-  ('paused', null, 'frego', 0, 500, '07:00', '22:00', true, 30, 3000000, 533000, 300, 41, '2026-10-31T17:00:00.000Z', '2026-12-25T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-xinh-noel', 'biz-qt-nail-xinh', 'Ưu đãi Noel', 'grab', 'bike', 10000)
+  ('paused', null, 'frego', 0, 500, '07:00', '22:00', true, 30, 3000000, 533000, 300, 41, '2026-10-31T17:00:00.000Z', '2026-12-25T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-xinh-noel', 'biz-qt-nail-xinh', 'Ưu đãi Noel', 'grab', 'bike', 10000),
+  ('pending', null, null, 0, 500, '06:00', '10:00', true, 30, 1000000, 0, 0, 0, '2026-11-30T17:00:00.000Z', '2026-12-31T16:59:00.000Z', null, '2026-11-21T08:20:00.000Z', '2026-11-16T02:00:00.000Z', '2026-11-15T03:00:00.000Z', 'cp-qt-thaomoc-sang', 'biz-qt-tra-thao-moc', 'Bữa sáng gần trường', 'grab', 'bike', 10000)
 on conflict (id) do update set status = excluded.status, reject_reason = excluded.reject_reason, paused_by = excluded.paused_by, ad_view_count = excluded.ad_view_count, radius_m = excluded.radius_m, hours_from = excluded.hours_from, hours_to = excluded.hours_to, only_open_hours = excluded.only_open_hours, daily_cap = excluded.daily_cap, budget = excluded.budget, spent = excluded.spent, issued_count = excluded.issued_count, used_count = excluded.used_count, starts_at = excluded.starts_at, ends_at = excluded.ends_at, image_url = excluded.image_url, submitted_at = excluded.submitted_at, approved_at = excluded.approved_at, created_at = excluded.created_at, business_id = excluded.business_id, name = excluded.name, provider_id = excluded.provider_id, vehicle_class = excluded.vehicle_class, amount = excluded.amount;
 
--- campaign_events (17)
+-- campaign_events (19)
 insert into public.campaign_events (id, campaign_id, at, text) values
-  ('ce-1', 'cp-may-chieu', '2026-11-22T01:00:00.000Z', 'Ví còn dưới 1.500.000đ, Frego đã gửi email nhắc nạp'),
+  ('ce-1', 'cp-may-chieu', '2026-11-22T02:00:00.000Z', 'Frego nhắc nạp ví · số dư đủ khoảng 3 ngày.'),
   ('ce-2', 'cp-may-chieu', '2026-11-14T15:00:00.000Z', 'Ngày nhiều mã được dùng nhất: 21 mã'),
   ('ce-3', 'cp-may-chieu', '2026-11-06T03:00:00.000Z', 'Tăng ngân sách từ 8.000.000đ lên 10.000.000đ'),
   ('ce-4', 'cp-may-chieu', '2026-10-31T02:00:00.000Z', 'Frego duyệt, bắt đầu chạy từ 01/11'),
@@ -224,7 +225,9 @@ insert into public.campaign_events (id, campaign_id, at, text) values
   ('ce-may-t10-3', 'cp-may-thang-10', '2026-10-31T16:59:00.000Z', 'Kết thúc, 129 mã được dùng'),
   ('ce-qt-1', 'cp-qt-xinh-noel', '2026-11-20T03:00:00.000Z', 'Frego tạm dừng vì bị báo lỗi'),
   ('ce-qt-2', 'cp-qt-xinh-noel', '2026-10-30T02:00:00.000Z', 'Frego duyệt, bắt đầu chạy từ 01/11'),
-  ('ce-qt-3', 'cp-qt-sau-toi', '2026-11-18T14:00:00.000Z', 'Doanh nghiệp tạm dừng')
+  ('ce-qt-3', 'cp-qt-sau-toi', '2026-11-18T14:00:00.000Z', 'Doanh nghiệp tạm dừng'),
+  ('ce-qt-4', 'cp-qt-thaomoc-sang', '2026-11-16T02:00:00.000Z', 'Frego duyệt, bắt đầu chạy từ 01/12'),
+  ('ce-qt-5', 'cp-qt-thaomoc-sang', '2026-11-21T08:20:00.000Z', 'Quay lại chờ duyệt vì quán đổi địa chỉ')
 on conflict (id) do update set campaign_id = excluded.campaign_id, at = excluded.at, text = excluded.text;
 
 -- frego_codes (5)
@@ -359,10 +362,11 @@ insert into public.audit_logs (id, actor_name, actor_role, action, created_at) v
   ('al-ops-bg-1118', 'Vận hành Frego', 'ops', 'Sửa bảng giá Be xe máy TP.HCM: cập nhật theo 1.410 báo giá', '2026-11-18T02:00:00.000Z')
 on conflict (id) do update set actor_name = excluded.actor_name, actor_role = excluded.actor_role, action = excluded.action, created_at = excluded.created_at;
 
--- broadcasts (2)
+-- broadcasts (3)
 insert into public.broadcasts (id, title, body, audience, scheduled_at, status, recipients, created_at) values
   ('bc-gsm-25', 'Green SM giảm 25% cả tuần', 'Green SM tự giảm 25% mọi chuyến, không cần mã, đến hết 28/02/2027.', 'promo', '2026-11-20T10:30:00.000Z', 'sent', 1880, '2026-11-19T03:00:00.000Z'),
-  ('bc-grab-cuoi-tuan', 'Grab giảm 20% cuối tuần', 'Mã GRABCUOITUAN cho GrabCar từ 100.000đ, đến hết Chủ nhật.', 'promo', '2026-11-28T10:30:00.000Z', 'draft', 0, '2026-11-22T09:10:00.000Z')
+  ('bc-grab-cuoi-tuan', 'Grab giảm 20% cuối tuần', 'Mã GRABCUOITUAN cho GrabCar từ 100.000đ, đến hết Chủ nhật.', 'promo', '2026-11-28T10:30:00.000Z', 'draft', 0, '2026-11-22T09:10:00.000Z'),
+  ('bc-v32-be-cuoi-tuan', 'Cuối tuần đi Be −10.000đ', 'Be giảm 10.000đ chuyến xe máy thứ Bảy và Chủ nhật.', 'promo', '2026-11-22T02:00:00.000Z', 'scheduled', 1880, '2026-11-21T08:00:00.000Z')
 on conflict (id) do update set title = excluded.title, body = excluded.body, audience = excluded.audience, scheduled_at = excluded.scheduled_at, status = excluded.status, recipients = excluded.recipients, created_at = excluded.created_at;
 
 -- stats (254)

@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { formatVndSpoken, MINUS, serviceShortLabel, type Object3DKey, type ProviderId, type VehicleClass } from '@frego/core';
 import { Pop, useReducedMotion } from '@/components/motion';
+import { haptics } from '@/lib/haptics';
 import { button, colors, elevation, gradient, iconSize, motion, price, priceWeight, sel, shadow, ticket } from '@/theme/tokens';
 import { Button, focusRingStyle, pressFeedback, useFocusRing } from './Button';
 import { Chip } from './Chip';
@@ -38,10 +39,10 @@ export interface TicketAction {
 }
 
 export interface TicketAttach {
-  /** Đã gắn: viền 2 `primary`, nét ngăn cuống liền, nút "Đã gắn" có dấu tích. */
+  /** Đã chọn: viền 2 `primary`, nét ngăn cuống liền, nút "Chọn" nền tím nhạt có dấu tích (quyết định 29). */
   attached: boolean;
   onToggle: () => void;
-  /** Tên mã đọc trong nhãn nút ("Gắn FREGO20" / "Đã gắn FREGO20, bấm để bỏ gắn"). Mặc định `title`. */
+  /** Tên mã đọc trong nhãn nút ("Chọn FREGO20", trạng thái chọn đọc qua `selected`). Mặc định `title`. */
   name?: string;
 }
 
@@ -90,11 +91,16 @@ export interface TicketProps {
   address?: string | null;
   /** Thêm icon ghim 16 trước địa chỉ (V32-ViVoucher). Mặc định tắt như V32-ThanhPhan. */
   addressIcon?: boolean;
+  /**
+   * Chữ phụ gọn 12/17 (dòng "Dùng cho …", dòng phụ, địa chỉ; ghim địa chỉ 14), như vé trong V32-ViVoucher
+   * (`.t-sub` `font-size:12px;line-height:17px`). Mặc định `.t-sub` 13 với dòng 19 của vé.
+   */
+  compactSub?: boolean;
   /** Chip cuối vé bên trái (hạn dùng): `{ text: 'HSD 27/12/2026' }` (neu) hoặc `{ text: 'Còn 3 ngày', tone: 'deal' }`. */
   status?: TicketChip;
   /** Nút cuối vé bên phải: `.btn-2` cỡ nhỏ. */
   action?: TicketAction;
-  /** Nút Gắn / Đã gắn (bước gắn voucher). Không dùng cùng `action`. */
+  /** Nút "Chọn" bật/tắt (bước gắn voucher, quyết định 29). Không dùng cùng `action`. */
   attach?: TicketAttach;
   /** Nội dung thêm trong thân vé, trước hàng cuối. */
   children?: ReactNode;
@@ -114,7 +120,7 @@ export interface TicketProps {
 /** Cuống xám (hết hạn, đã dùng): chỉ ghép từ token màu có sẵn. */
 const STUB_MUTED: GradientSpec = { colors: [colors.bg, colors.line], locations: [0, 1], angle: gradient.stubDeal.angle };
 
-/** Bề rộng tối thiểu nút Gắn / Đã gắn để chữ đổi không làm xô vé (V32-GanVoucher `min-width:104px`). */
+/** Bề rộng tối thiểu nút "Chọn" để dấu tích hiện/ẩn không làm xô vé (V32-GanVoucher `min-width:104px`). */
 const ATTACH_MIN_WIDTH = 104;
 
 function stubLook(tone: TicketTone, inactive: boolean) {
@@ -147,6 +153,7 @@ export function Ticket(props: TicketProps) {
     sub,
     address,
     addressIcon = false,
+    compactSub = false,
     status,
     action,
     attach,
@@ -280,13 +287,16 @@ export function Ticket(props: TicketProps) {
     footerRight = (
       <View style={{ minWidth: ATTACH_MIN_WIDTH }}>
         <Button
-          label={attached ? 'Đã gắn' : 'Gắn'}
+          label="Chọn"
           variant={attached ? 'secondary' : 'outline'}
           size="xs"
           icon={attached ? 'check' : undefined}
           pressed={attached}
-          onPress={attach.onToggle}
-          accessibilityLabel={attached ? `Đã gắn ${name}, bấm để bỏ gắn` : `Gắn ${name}`}
+          onPress={() => {
+            haptics.selection();
+            attach.onToggle();
+          }}
+          accessibilityLabel={`Chọn ${name}`}
         />
       </View>
     );
@@ -323,6 +333,9 @@ export function Ticket(props: TicketProps) {
       );
   }
   const hasFooter = !!(status || footerRight);
+  const subSize = compactSub
+    ? { size: TICKET_SUB_COMPACT.size, lineHeight: TICKET_SUB_COMPACT.lineHeight }
+    : { lineHeight: TICKET_LINE.sub };
 
   const body = (
     <View
@@ -344,27 +357,27 @@ export function Ticket(props: TicketProps) {
         </T>
       </View>
       {service ? (
-        <T variant="sub" lineHeight={TICKET_LINE.sub}>
+        <T variant="sub" {...subSize}>
           {`Dùng cho ${service}`}
         </T>
       ) : null}
       {subs.map((s, i) => (
-        <T key={i} variant="sub" lineHeight={TICKET_LINE.sub}>
+        <T key={i} variant="sub" {...subSize}>
           {s}
         </T>
       ))}
       {address ? (
         addressIcon ? (
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4 }}>
-            <View style={{ marginTop: 2 }}>
-              <Icon name="pin" size={iconSize.sm} color={colors.ink2} />
+            <View style={{ marginTop: compactSub ? 1 : 2 }}>
+              <Icon name="pin" size={compactSub ? TICKET_SUB_COMPACT.icon : iconSize.sm} color={colors.ink2} />
             </View>
-            <T variant="sub" lineHeight={TICKET_LINE.sub} style={{ flex: 1, minWidth: 0 }}>
+            <T variant="sub" {...subSize} style={{ flex: 1, minWidth: 0 }}>
               {address}
             </T>
           </View>
         ) : (
-          <T variant="sub" lineHeight={TICKET_LINE.sub}>
+          <T variant="sub" {...subSize}>
             {address}
           </T>
         )
@@ -434,3 +447,5 @@ export function Ticket(props: TicketProps) {
 
 /** Thẻ vé giữ cỡ gọn của v3.1 (góp ý 05/12/2026 trên các bảng V32: `.tk .t-card` 20, `.tk .t-sub` 19). */
 const TICKET_LINE = { card: 20, sub: 19 } as const;
+/** Chữ phụ gọn trên vé (`compactSub`, V32-ViVoucher): 12/17, ghim 14. */
+const TICKET_SUB_COMPACT = { size: 12, lineHeight: 17, icon: 14 } as const;

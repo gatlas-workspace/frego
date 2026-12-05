@@ -14,6 +14,8 @@ type Bank = { bankName: string; accountNumber: string; accountName: string; bran
  * - chuyển khoản tay: tên ngân hàng, số tài khoản, chủ tài khoản, số tiền, nội dung RIÊNG của lần nạp này (mỗi dòng có
  *   nút Chép, chạy được trong trình duyệt Zalo/Facebook) → "Tôi đã chuyển khoản".
  * Không còn mã QR minh họa (quét không được, dễ gây hiểu lầm trên điện thoại).
+ * Chủ sản phẩm chốt 06/12/2026: DN 5 tạm giữ QR / chuyển khoản như hiện tại; thanh toán thẻ qua VNPay sẽ bổ sung sau
+ * (chưa làm, không thêm nút giả).
  */
 export function TopupPanel({
   options,

@@ -1,11 +1,13 @@
 // 5j3 · V32-RuBanDaGui: người rủ xem hẹn đã gửi (ai đồng ý, ai chưa trả lời), quán đang tặng, Chỉ đường / Đặt xe.
-// Chờ M9 (lệnh tin cậy chưa có), nên ẨN: "Nhắc lại", "Mời thêm bạn", "Hủy hẹn" và dòng "Đã thêm vào lịch" (chưa có expo-calendar).
+// Chờ M9 (lệnh tin cậy chưa có), nên ẨN: "Nhắc lại", "Mời thêm bạn", "Hủy hẹn".
+// Dòng "Đã thêm vào lịch · nhắc lúc …" (FLOW5J_LICH mục C) hiện khi hẹn đã có trong lịch máy ("Tự thêm vào lịch" ở 4j).
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import type { MeetupView } from '@frego/core';
 import { ListCard, Object3D, T, Toast, useToast } from '@/components/ui';
 import { colors, radius, space } from '@/theme/tokens';
-import { DirectionsPair, MeetupDealTicket, MeetupFrame, MeetupSection, MemberRow, PrivacyNote } from './MeetupParts';
+import { CalendarAddedLine, DirectionsPair, MeetupDealTicket, MeetupFrame, MeetupSection, MemberRow, PrivacyNote } from './MeetupParts';
+import { useMeetupOnDevice } from './useMeetupDevice';
 import { ManualCopyBox, ShareRoundButton, useShareInvite } from './ShareInvite';
 
 function backToMap() {
@@ -16,6 +18,7 @@ function backToMap() {
 export function HostView({ meetup: m }: { meetup: MeetupView }) {
   const toast = useToast();
   const { share, manual } = useShareInvite(m);
+  const device = useMeetupOnDevice(m);
   const onShare = async () => {
     const r = await share();
     if (r === 'copied') toast.show('Đã chép liên kết mời');
@@ -41,6 +44,12 @@ export function HostView({ meetup: m }: { meetup: MeetupView }) {
           <T variant="sub" align="center">
             {m.place.address}
           </T>
+          {device.inCalendar ? (
+            <CalendarAddedLine
+              text={device.remindShort ? `Đã thêm vào lịch · ${device.remindShort}` : 'Đã thêm vào lịch'}
+              onPress={() => router.push('/lich-hen')}
+            />
+          ) : null}
         </View>
 
         {m.note ? (

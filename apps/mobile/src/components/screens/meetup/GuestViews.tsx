@@ -1,12 +1,14 @@
 // 5j4 · V32-RuBanNhan (lời mời chưa trả lời) và 5j5 · V32-RuBanDongY (đã đồng ý).
-// Chờ M9 (lệnh trả lời hẹn chưa có), nên ẨN: cặp nút "Từ chối" / "Đồng ý", "Đổi ý", hàng "Đã tự thêm vào lịch" (chưa có expo-calendar).
+// Chờ M9 (lệnh trả lời hẹn chưa có), nên ẨN: cặp nút "Từ chối" / "Đồng ý", "Đổi ý: từ chối".
+// 5j5: hàng "Đã tự thêm vào lịch" (FLOW5J_LICH mục B) hiện khi hẹn đã có trong lịch máy ("Tự thêm vào lịch" ở 4j).
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import type { MeetupView } from '@frego/core';
 import { Avatar, AvatarStack, Card, Icon, Object3D, T } from '@/components/ui';
 import { Pop } from '@/components/motion';
 import { colors, elevation, iconSize, radius, space } from '@/theme/tokens';
-import { DirectionsPair, MeetupDealTicket, MeetupFrame, MeetupSection, PrivacyNote } from './MeetupParts';
+import { CalendarStatusRow, DirectionsPair, MeetupDealTicket, MeetupFrame, MeetupSection, PrivacyNote } from './MeetupParts';
+import { useMeetupOnDevice } from './useMeetupDevice';
 
 function backTo(path: '/thong-bao' | '/') {
   if (router.canGoBack()) router.back();
@@ -104,6 +106,7 @@ export function InviteView({ meetup: m }: { meetup: MeetupView }) {
 }
 
 export function AcceptedView({ meetup: m }: { meetup: MeetupView }) {
+  const device = useMeetupOnDevice(m);
   return (
     <MeetupFrame backLabel={`Quay lại lời mời của ${m.hostName}`} onBack={() => backTo('/')} glow contentStyle={{ paddingTop: space[4], gap: space[4] }}>
       <View style={{ alignItems: 'center', gap: space[1] }}>
@@ -135,6 +138,10 @@ export function AcceptedView({ meetup: m }: { meetup: MeetupView }) {
       </Card>
 
       <DirectionsPair meetup={m} />
+
+      {device.inCalendar ? (
+        <CalendarStatusRow title="Đã tự thêm vào lịch" sub={device.remindText} onChange={() => router.push('/lich-hen')} />
+      ) : null}
 
       <PrivacyNote text={`${m.hostName} chỉ thấy bạn đồng ý hay từ chối. Frego không chia sẻ vị trí của bạn.`} />
     </MeetupFrame>

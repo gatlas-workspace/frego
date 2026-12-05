@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import type { IconName, Object3DKey } from '@frego/core';
-import { Icon, Object3D, T } from '@/components/ui';
-import { colors, iconSize, radius } from '@/theme/tokens';
+import { Icon, ObjectNote as UiObjectNote, T } from '@/components/ui';
+import { colors, iconSize } from '@/theme/tokens';
 
 /** Danh sách chấm tròn tím 6, chữ t-body (mục "Vì sao bạn được tặng", V32-ChiTietVoucher). */
 export function BulletList({ items }: { items: string[] }) {
@@ -64,25 +64,10 @@ export function CheckList({ items }: { items: ReactNode[] }) {
   );
 }
 
-/** Ghi chú nền xám bo 16 có vật 3D 40 trong ô tím 48 (V32-ChiTietMa "Hạn dùng: chưa rõ ngày kết thúc…"). */
+/**
+ * Ghi chú nền xám bo 16 có vật 3D 40 trong ô tím 48 (V32-ChiTietMa "Hạn dùng: chưa rõ ngày kết thúc…").
+ * Nay là `ObjectNote tone="alt"` của thư viện; giữ tên để chỗ cũ còn trỏ tới khỏi gãy.
+ */
 export function ObjectNote({ object, text }: { object: Object3DKey; text: string }) {
-  return (
-    <View
-      style={{
-        paddingVertical: 10,
-        paddingLeft: 10,
-        paddingRight: 12,
-        borderRadius: radius.row,
-        backgroundColor: colors.surfaceAlt,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-      }}
-    >
-      <Object3D name={object} size="row" tile="brand" />
-      <T variant="sub" style={{ flex: 1, minWidth: 0 }}>
-        {text}
-      </T>
-    </View>
-  );
+  return <UiObjectNote tone="alt" object={object} text={text} />;
 }

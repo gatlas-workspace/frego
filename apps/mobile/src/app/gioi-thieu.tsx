@@ -5,13 +5,13 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Share, View } from 'react-native';
 import { brand, type ReferralFriendView } from '@frego/core';
-import { Avatar, BottomBar, Button, Chip, Code, Field, Hero, Object3D, ScreenHeader, Sheet, StateView, T, type ChipTone } from '@/components/ui';
+import { Avatar, BottomBar, Button, Chip, Code, Field, Hero, Object3D, ObjectNote, ScreenHeader, Sheet, StateView, T, type ChipTone } from '@/components/ui';
 import { Pop, Shake } from '@/components/motion';
-import { ObjectNote } from '@/components/screens/account/ObjectNote';
 import { cleanReferralCode } from '@/components/screens/account/ReferralCodeInput';
 import { panel } from '@/components/screens/account/styles';
 import { copyText } from '@/components/screens/flow/openProviderApp';
 import { refreshAll, useApi } from '@/lib/api';
+import { haptics } from '@/lib/haptics';
 import { colors, elevation, radius, space } from '@/theme/tokens';
 
 const STATUS: Record<ReferralFriendView['status'], { text: (f: ReferralFriendView) => string; tone: ChipTone }> = {
@@ -21,6 +21,13 @@ const STATUS: Record<ReferralFriendView['status'], { text: (f: ReferralFriendVie
   expired: { text: () => 'Hết hạn', tone: 'neu' },
   rejected: { text: () => 'Không hợp lệ', tone: 'neu' },
 };
+
+/** Chép chữ; chép được thì rung báo xong (`haptics.success`). */
+async function copyWithHaptic(text: string): Promise<boolean> {
+  const ok = await copyText(text);
+  if (ok) haptics.success();
+  return ok;
+}
 
 /** Ô số điểm trên thẻ tím: nền trắng 14% (như HeroChip), nhãn trắng, số `p-card`. */
 function RewardTile({ label, points }: { label: string; points: number }) {
@@ -86,7 +93,7 @@ export default function GioiThieuScreen() {
       await Share.share({ message });
       setSheet(null);
     } catch {
-      setMsgCopied(await copyText(message));
+      setMsgCopied(await copyWithHaptic(message));
     }
   };
 
@@ -158,7 +165,7 @@ export default function GioiThieuScreen() {
                     size="sm"
                     icon="copy"
                     accessibilityLabel={`Chép mã ${r.code}`}
-                    onPress={async () => setCopied(await copyText(r.code))}
+                    onPress={async () => setCopied(await copyWithHaptic(r.code))}
                   />
                 )}
               </View>
@@ -356,7 +363,7 @@ export default function GioiThieuScreen() {
               label={msgCopied ? 'Đã chép tin nhắn' : 'Chép tin nhắn'}
               variant="secondary"
               icon={msgCopied ? 'check' : 'copy'}
-              onPress={async () => setMsgCopied(await copyText(message))}
+              onPress={async () => setMsgCopied(await copyWithHaptic(message))}
             />
           </View>
         }

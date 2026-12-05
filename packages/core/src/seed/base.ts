@@ -635,7 +635,7 @@ export const campaigns: Campaign[] = [
 ];
 
 export const campaignEvents: CampaignEvent[] = [
-  { id: 'ce-1', campaignId: 'cp-may-chieu', at: vn('2026-11-22 08:00'), text: 'Ví còn dưới 1.500.000đ, Frego đã gửi email nhắc nạp' },
+  { id: 'ce-1', campaignId: 'cp-may-chieu', at: vn('2026-11-22 09:00'), text: 'Frego nhắc nạp ví · số dư đủ khoảng 3 ngày.' },
   { id: 'ce-2', campaignId: 'cp-may-chieu', at: vn('2026-11-14 22:00'), text: 'Ngày nhiều mã được dùng nhất: 21 mã' },
   { id: 'ce-3', campaignId: 'cp-may-chieu', at: vn('2026-11-06 10:00'), text: 'Tăng ngân sách từ 8.000.000đ lên 10.000.000đ' },
   { id: 'ce-4', campaignId: 'cp-may-chieu', at: vn('2026-10-31 09:00'), text: 'Frego duyệt, bắt đầu chạy từ 01/11' },

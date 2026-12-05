@@ -266,6 +266,16 @@ export const shadow = {
   navFab: '0 8px 18px -6px rgba(61,59,212,0.6)',
   /** v3.2 toast nền `ink` (V32-GanVoucher, V32-RuBanDaGui) */
   toast: '0 12px 24px -12px rgba(20,21,43,0.55)',
+  /** v3.2 ghim cuống vé quán trên bản đồ chuyến (V32-BanDoChuyen `.bd-pf`) */
+  mapPin: '0 6px 14px -6px rgba(20,21,43,0.40)',
+  /** v3.2 ghim quán đang chọn (V32-BanDoChuyen `.bd-pin[aria-pressed=true] .bd-pf`): bóng màu `dealInk` */
+  mapPinOn: '0 8px 18px -6px rgba(154,52,18,0.55)',
+  /** v3.2 ghim giữa màn chọn trên bản đồ (V32-ChonDiemDonBanDo, V32-ChonTrenBanDo `.bd-pw` drop-shadow) */
+  pickPin: '0 8px 9px rgba(20,21,43,0.30)',
+  /** v3.2 ghim đang nhấc khi kéo bản đồ (V32-ChonDiemDonBanDo `pinShadow` lúc kéo) */
+  pickPinLifted: '0 18px 12px rgba(20,21,43,0.26)',
+  /** v3.2 vé mini trên thẻ tím Chào mừng (V32-ChaoMung `.cm-mt`) */
+  miniTicket: '0 1px 2px rgba(20,21,43,0.08), 0 12px 22px -12px rgba(20,21,43,0.45)',
 } as const;
 
 export type FontWeight = 400 | 500 | 600 | 700 | 800;

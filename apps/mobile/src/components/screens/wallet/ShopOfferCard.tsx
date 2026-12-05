@@ -80,6 +80,8 @@ export function ShopOfferCard({ offer: o, counter }: ShopOfferCardProps) {
         </View>
       ) : null}
       <T variant="sub">{o.whenText}</T>
+      {/* Câu hướng dẫn nhập mã (V32-ViVoucher, cập nhật 06/12/2026): chỉ khi có mã tại quầy. */}
+      {counter ? <T variant="sub">Nhân viên nhập mã này trên Frego để xác nhận. Mỗi mã dùng một lần, hết hạn cuối ngày.</T> : null}
       <Button
         label="Chỉ đường tới quán"
         variant="secondary"

@@ -15,7 +15,7 @@ import {
   type TableColumn,
   type TableRow,
 } from '@/components/web';
-import { PROMO_BROADCASTS_PER_WEEK, brand } from '@frego/core';
+import { PROMO_BROADCASTS_PER_WEEK, brand, formatNumber } from '@frego/core';
 import { adminOpsService } from '@/lib/server/data';
 import { Composer } from './_components/Composer';
 import { cancelBroadcastAction } from './actions';
@@ -44,6 +44,10 @@ export default async function NotificationsPage() {
   const now = svc.db.now().toISOString();
 
   const quiet = `${brand.quietHours.from}–${brand.quietHours.to}`;
+  // WebQtThongBao: tuần đã dùng hết lượt thì nhãn ghi "Tuần này đủ 2 tin" (vàng), còn lượt thì giữ nhãn của service.
+  const weekly = v.weekly.remaining === 0 ? { text: `Tuần này đủ ${v.weekly.limit} tin`, tone: 'amber' as const } : v.weekly.label;
+  // WebQtThongBao: ô "Gửi cho" ghi "Ước tính khoảng N người" (N = số người đang bật tin ưu đãi chung).
+  const audience = { ...v.audience, countText: `Ước tính khoảng ${formatNumber(v.audience.count)} người` };
   const composedRows: TableRow[] = v.composed.map((b) => ({
     key: b.id,
     cells: [
@@ -97,9 +101,9 @@ export default async function NotificationsPage() {
             as="aside"
             title="Soạn tin ưu đãi chung"
             id="tb-soan"
-            action={<Status text={v.weekly.label.text} tone={v.weekly.label.tone} />}
+            action={<Status text={weekly.text} tone={weekly.tone} />}
           >
-            <Composer draft={v.draft} audience={v.audience} now={now} />
+            <Composer draft={v.draft} audience={audience} now={now} />
           </Panel>
         </Columns>
       </PageBody>

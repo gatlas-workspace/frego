@@ -42,6 +42,10 @@ export { Avatar, avatarInitials, type AvatarProps, type AvatarSize, type AvatarT
 export { AvatarStack, type AvatarStackProps } from './AvatarStack';
 export { BackButton, type BackButtonProps } from './BackButton';
 export { IconButton, type IconButtonProps, type IconButtonVariant } from './IconButton';
+export { TextLink, type TextLinkProps } from './TextLink';
+export { MapCard, type MapCardProps } from './MapCard';
+export { MapSquareButton, type MapSquareButtonProps } from './MapSquareButton';
+export { ZoomButtons, type ZoomButtonsProps } from './ZoomButtons';
 export { RadioMark, type RadioMarkProps } from './RadioMark';
 export { Halo, type HaloProps } from './Halo';
 export { Toggle, type ToggleProps } from './Toggle';
@@ -65,6 +69,7 @@ export { SearchField, type SearchFieldProps } from './SearchField';
 export { SectionTitle, type SectionTitleProps } from './SectionTitle';
 export { ListRow, type ListRowProps, type ListRowLead, type ListRowTrail } from './ListRow';
 export { InfoNote, type InfoNoteProps, type InfoNoteTone } from './InfoNote';
+export { ObjectNote, type ObjectNoteProps, type ObjectNoteTone } from './ObjectNote';
 export { Shortcut, type ShortcutProps } from './Shortcut';
 export { NavBar, type NavKey, type NavBarProps } from './NavBar';
 export { Banner, type BannerProps } from './Banner';

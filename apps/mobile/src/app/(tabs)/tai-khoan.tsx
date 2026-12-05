@@ -1,18 +1,20 @@
 // V32-TaiKhoan · Tài khoản (đã đăng nhập) và V32-TaiKhoanKhach (khách): hồ sơ, điểm, tiết kiệm, giới thiệu, các mục, liên hệ.
 import { useQuery } from '@tanstack/react-query';
-import { router, type Href } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect, type Href } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Platform, RefreshControl, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { brand, POINTS_RULES, type IconName, type MeView } from '@frego/core';
+import { brand, MEETUP_REMIND_MARKS, POINTS_RULES, type IconName, type MeView } from '@frego/core';
 import { Avatar, Button, Hero, Icon, InfoNote, ListCard, ListRow, Object3D, Price, Sheet, StateView, T } from '@/components/ui';
 import { ContactSection } from '@/components/screens/account/ContactSection';
 import { GuestAccount } from '@/components/screens/account/GuestAccount';
 import { TERMS_URL, openUrl } from '@/components/screens/account/links';
 import { panel } from '@/components/screens/account/styles';
 import { usePullRefresh } from '@/components/screens/account/usePullRefresh';
+import { useMeetupCalendar } from '@/components/screens/meetup/useMeetupDevice';
+import { useReminderPrefs } from '@/components/screens/meetup/useReminderPrefs';
 import { useApi } from '@/lib/api';
-import { colors, layout, price, space } from '@/theme/tokens';
+import { colors, layout, price, radius, space } from '@/theme/tokens';
 
 interface MenuRow {
   icon: IconName;
@@ -40,8 +42,12 @@ function menuRows(me: MeView): MenuRow[] {
       sub: me.notifOnCount > 0 ? `${me.notifOnCount} loại tin đang bật` : 'Đang tắt mọi loại tin',
       href: '/cai-dat-thong-bao',
     },
-    // Bảng có dòng phụ "Tự thêm · nhắc trước 30 phút, 1 ngày": chưa có dữ liệu cài đặt nhắc lịch trong core → bỏ dòng phụ.
-    { icon: 'calendar', title: 'Lịch hẹn và nhắc', href: '/lich-hen' },
+  ];
+}
+
+/** Hàng sau "Lịch hẹn và nhắc" (V32-TaiKhoan, FLOW5J_LICH mục D). */
+function menuRowsAfterCalendar(me: MeView): MenuRow[] {
+  return [
     {
       icon: 'shield',
       title: 'Quyền dữ liệu',
@@ -49,6 +55,30 @@ function menuRows(me: MeView): MenuRow[] {
       href: '/quyen-du-lieu',
     },
   ];
+}
+
+/**
+ * Hàng "Lịch hẹn và nhắc" (V32-TaiKhoan, FLOW5J_LICH mục D): dòng phụ "Tự thêm · nhắc trước 30 phút, 1 ngày".
+ * "Tự thêm" chỉ ghi khi công tắc "Tự thêm vào lịch" đang bật thật (có quyền Lịch, `useMeetupCalendar().on`); tắt thì chỉ
+ * ghi phần nhắc. Mốc nhắc đọc từ cài đặt đã lưu trên máy (`useReminderPrefs`, cùng nguồn với V32-LichHen). Tab Tài khoản
+ * không bị gỡ khi rời đi, nên đọc lại cài đặt nhắc mỗi lần quay về; trạng thái lịch dùng chung bộ nhớ đệm với V32-LichHen.
+ */
+function CalendarRow() {
+  const { prefs, loaded, reload } = useReminderPrefs();
+  const cal = useMeetupCalendar();
+  useFocusEffect(
+    useCallback(() => {
+      reload();
+    }, [reload]),
+  );
+  const marks = MEETUP_REMIND_MARKS.filter((m) => prefs.marks.includes(m.key)).map((m) => m.label);
+  const remind = marks.length ? `nhắc trước ${marks.join(', ')}` : 'không nhắc trước giờ hẹn';
+  const sub = cal.on ? `Tự thêm · ${remind}` : remind.charAt(0).toUpperCase() + remind.slice(1);
+  // Chưa đọc xong cài đặt trên máy thì giữ chỗ dòng phụ (không nháy mốc mặc định rồi mới đổi sang mốc đã lưu).
+  const ready = loaded && !cal.loading;
+  return (
+    <ListRow icon="calendar" leadTone="neu" title="Lịch hẹn và nhắc" sub={ready ? sub : ' '} trail="chev" onPress={() => router.push('/lich-hen')} />
+  );
 }
 
 export default function TaiKhoanScreen() {
@@ -111,6 +141,20 @@ export default function TaiKhoanScreen() {
 
   const data = me.data;
   const name = data?.profile.displayName || 'Bạn';
+  // Chưa dùng mã nào thì không ghi "nhờ 0 voucher" (cùng câu khối trống tab Đã dùng, V32-ViTrong).
+  const savedSub = data ? (data.profile.savedCount > 0 ? data.savedSub : 'Chưa dùng mã nào') : '';
+  const menuRow = (r: MenuRow) => (
+    <ListRow
+      key={r.title}
+      icon={r.icon}
+      leadTone="neu"
+      title={r.title}
+      sub={r.sub}
+      subTone={r.deal ? 'deal' : 'muted'}
+      trail="chev"
+      onPress={() => router.push(r.href)}
+    />
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -154,9 +198,6 @@ export default function TaiKhoanScreen() {
                 style={{ flex: 1, minWidth: 0 }}
                 contentStyle={{ minHeight: 124, paddingVertical: 14, paddingHorizontal: 16, gap: 2 }}
               >
-                <View style={{ position: 'absolute', top: 10, right: 10 }}>
-                  <Object3D name="coins" size="row" />
-                </View>
                 <T variant="label" color={colors.onHero}>
                   Điểm thưởng
                 </T>
@@ -169,10 +210,14 @@ export default function TaiKhoanScreen() {
                   </T>
                   <Icon name="chev" size={16} color={colors.white} />
                 </View>
+                {/* Đồng xu 40 nổi góc trên phải, vẽ sau chữ để nằm trên cùng như bảng. */}
+                <View pointerEvents="none" style={{ position: 'absolute', top: 10, right: 10 }}>
+                  <Object3D name="coins" size="row" />
+                </View>
               </Hero>
               <View
                 accessible
-                accessibilityLabel={`Đã tiết kiệm ${data.savedText}, ${data.savedSub}`}
+                accessibilityLabel={`Đã tiết kiệm ${data.savedText}, ${savedSub}`}
                 style={[panel, { flex: 1, minWidth: 0, minHeight: 124, paddingVertical: 14, paddingHorizontal: 16, gap: 2 }]}
               >
                 <T variant="label" color={colors.muted}>
@@ -180,7 +225,7 @@ export default function TaiKhoanScreen() {
                 </T>
                 <Price amount={data.profile.savedAmount} size="mid" color={colors.dealInk} />
                 <T variant="sub" color={colors.muted} style={{ marginTop: 'auto' }}>
-                  {data.savedSub}
+                  {savedSub}
                 </T>
               </View>
             </View>
@@ -197,18 +242,9 @@ export default function TaiKhoanScreen() {
             </ListCard>
 
             <ListCard divider="full" accessibilityLabel="Mục tài khoản" tone="e0">
-              {menuRows(data).map((r) => (
-                <ListRow
-                  key={r.title}
-                  icon={r.icon}
-                  leadTone="neu"
-                  title={r.title}
-                  sub={r.sub}
-                  subTone={r.deal ? 'deal' : 'muted'}
-                  trail="chev"
-                  onPress={() => router.push(r.href)}
-                />
-              ))}
+              {menuRows(data).map(menuRow)}
+              <CalendarRow />
+              {menuRowsAfterCalendar(data).map(menuRow)}
               <ListRow
                 icon="receipt"
                 leadTone="neu"
@@ -226,7 +262,7 @@ export default function TaiKhoanScreen() {
               <Button label="Đăng xuất" variant="surface" onPress={() => setConfirm('logout')} disabled={signingOut} />
               <View style={{ flexDirection: 'row', gap: space[2] }}>
                 <Button label="Tải dữ liệu của tôi" variant="text" size="sm" icon="download" onPress={exportData} style={{ flex: 1 }} />
-                <Button label="Xóa tài khoản" variant="text" size="sm" onPress={() => setConfirm('delete')} style={{ flex: 1 }} />
+                <Button label="Xóa tài khoản" variant="textNeutral" size="sm" onPress={() => setConfirm('delete')} style={{ flex: 1 }} />
               </View>
               <View accessibilityLiveRegion="polite">
                 {exportNote ? <InfoNote icon="info" text={exportNote} style={{ marginTop: 4 }} /> : null}
@@ -272,7 +308,7 @@ export default function TaiKhoanScreen() {
         title="Xóa tài khoản vĩnh viễn?"
         footer={
           <View style={{ gap: space[2] }}>
-            <Button label="Xóa vĩnh viễn" onPress={removeAccount} loading={deleting} />
+            <Button label="Xóa vĩnh viễn" variant="danger" onPress={removeAccount} loading={deleting} />
             <Button label="Giữ tài khoản" variant="secondary" onPress={closeConfirm} disabled={deleting} />
           </View>
         }
@@ -284,7 +320,7 @@ export default function TaiKhoanScreen() {
           </T>
           :
         </T>
-        <View role="list" style={{ gap: 6 }}>
+        <View role="list" style={{ paddingVertical: 4, paddingHorizontal: 14, borderRadius: radius.row, backgroundColor: colors.bg }}>
           {[
             'Hồ sơ của bạn',
             data ? (
@@ -301,15 +337,21 @@ export default function TaiKhoanScreen() {
             'Lịch sử so giá',
             'Mọi liên kết ví, thẻ, ứng dụng',
           ].map((item, i) => (
-            <View key={i} role="listitem" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View aria-hidden style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.muted }} />
-              <T variant="body" color={colors.ink2} style={{ flex: 1, minWidth: 0 }}>
+            <View
+              key={i}
+              role="listitem"
+              style={[{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 10 }, i > 0 ? { borderTopWidth: 1, borderTopColor: colors.line } : null]}
+            >
+              <View aria-hidden style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.errInk }} />
+              <T variant="body" style={{ flex: 1, minWidth: 0 }}>
                 {item}
               </T>
             </View>
           ))}
         </View>
-        <T variant="sub">Muốn giữ bản sao, bấm "Tải dữ liệu của tôi" trước.</T>
+        <T variant="sub" color={colors.muted}>
+          Muốn giữ bản sao, bấm "Tải dữ liệu của tôi" trước.
+        </T>
         {actionError ? <StateView kind="error" message={actionError} /> : null}
       </Sheet>
     </View>

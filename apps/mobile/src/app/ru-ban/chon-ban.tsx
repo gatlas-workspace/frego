@@ -1,15 +1,20 @@
 // 5j2 · V32-RuBanChonBan: bước 2/2 chọn giờ và bạn bè cho nơi đã chọn ở 5j1.
 // Chờ M9 (lệnh tạo hẹn, liên kết /r chưa có) và P6 (danh bạ), nên ẨN: nút "Gửi lời mời cho n bạn" và mục
 // "Mời người chưa dùng Frego" (Zalo, Messenger, Chép liên kết: liên kết chỉ có sau khi tạo hẹn).
-// Danh sách bạn là dữ liệu mẫu DEMO; app không xin quyền danh bạ.
+// "Từ danh bạ của bạn": chưa cấp quyền Danh bạ thì hiện thẻ xin quyền (Frego chỉ đọc trên máy, lib/device/contacts);
+// đã cấp thì hiện danh sách bạn. KHÔNG giả lập việc ghép danh bạ với tài khoản Frego: việc đó cần máy chủ và đồng ý
+// riêng (P6, cột `consents.contacts` chưa có, M9). Danh sách hiện là dữ liệu mẫu DEMO; bản Supabase trả rỗng.
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { formatDate, stripDiacritics, weekdayName } from '@frego/core';
 import { Button, Card, CheckRow, Field, FilterChip, ListCard, Object3D, SearchField, StateView, T } from '@/components/ui';
-import { MeetupFrame, MeetupSection, PrivacyNote } from '@/components/screens/meetup/MeetupParts';
+import { DevicePermissionNote, MeetupFrame, MeetupSection, PrivacyNote } from '@/components/screens/meetup/MeetupParts';
 import { useMeetupFriends, useMeetupPlaces, useMeetupService } from '@/components/screens/meetup/useMeetup';
+import { useContactsAccess } from '@/lib/device/useDeviceAccess';
 import { useApi } from '@/lib/api';
+import { openDeviceSettings } from '@/lib/device/access';
+import { haptics } from '@/lib/haptics';
 import { colors, elevation, radius, space } from '@/theme/tokens';
 
 const TIMES = ['Bây giờ', '15:00', '17:00', '19:00', 'Giờ khác'] as const;
@@ -22,6 +27,7 @@ export default function RuBanChonBanScreen() {
   const svc = useMeetupService();
   const places = useMeetupPlaces();
   const friends = useMeetupFriends();
+  const contacts = useContactsAccess();
   const [time, setTime] = useState<(typeof TIMES)[number]>('15:00');
   const [otherTime, setOtherTime] = useState('15:30');
   const [query, setQuery] = useState('');
@@ -38,6 +44,8 @@ export default function RuBanChonBanScreen() {
   const n = list.filter((f) => selected[f.id]).length;
   const place = (places.data ?? []).find((o) => o.key === noi) ?? places.data?.[0] ?? null;
   const today = svc.now();
+  // Web không có danh bạ: hiện thẳng danh sách như trước.
+  const contactsReady = contacts.access === 'granted' || contacts.access === 'unsupported';
 
   if (status === 'signedOut') return <Redirect href="/chao-mung" />;
 
@@ -76,7 +84,16 @@ export default function RuBanChonBanScreen() {
       <MeetupSection title={`Giờ hẹn · ${weekdayName(today)}, ${formatDate(today)}`}>
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
           {TIMES.map((t) => (
-            <FilterChip key={t} role="radio" label={t} selected={time === t} onPress={() => setTime(t)} />
+            <FilterChip
+              key={t}
+              role="radio"
+              label={t}
+              selected={time === t}
+              onPress={() => {
+                if (time !== t) haptics.selection();
+                setTime(t);
+              }}
+            />
           ))}
         </View>
         {time === 'Giờ khác' ? (
@@ -92,7 +109,20 @@ export default function RuBanChonBanScreen() {
         ) : null}
       </MeetupSection>
 
-      {list.length || friends.isLoading ? (
+      {contacts.access && !contactsReady ? (
+        <MeetupSection title="Bạn trên Frego">
+          <T variant="sub" style={{ paddingHorizontal: space[1], marginTop: -6 }}>
+            Từ danh bạ của bạn
+          </T>
+          <DevicePermissionNote
+            tone="tint"
+            title="Tìm bạn trong danh bạ"
+            text="Frego chỉ đọc danh bạ trên điện thoại này để tìm bạn đang dùng Frego. Danh bạ không được tải lên khi bạn chưa đồng ý."
+            actionLabel={contacts.access === 'blocked' ? 'Mở Cài đặt điện thoại' : 'Cho phép đọc danh bạ'}
+            onAction={contacts.access === 'blocked' ? openDeviceSettings : () => contacts.ask()}
+          />
+        </MeetupSection>
+      ) : contactsReady && (list.length || friends.isLoading) ? (
         <View style={{ gap: space[2] }}>
           <View style={{ paddingHorizontal: space[1], gap: 2 }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space[3] }}>
@@ -123,7 +153,10 @@ export default function RuBanChonBanScreen() {
                   title={f.name}
                   avatarName={f.name}
                   checked={!!selected[f.id]}
-                  onChange={(next) => setSel({ ...selected, [f.id]: next })}
+                  onChange={(next) => {
+                    haptics.selection();
+                    setSel({ ...selected, [f.id]: next });
+                  }}
                 />
               ))}
             </ListCard>
@@ -133,7 +166,7 @@ export default function RuBanChonBanScreen() {
             </View>
           )}
         </View>
-      ) : friends.isError ? (
+      ) : contactsReady && friends.isError ? (
         <StateView kind="error" message="Chưa tải được bạn bè. Kiểm tra kết nối rồi thử lại." onRetry={() => friends.refetch()} />
       ) : null}
 

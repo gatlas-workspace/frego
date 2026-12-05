@@ -5,9 +5,9 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { brand, type Consents } from '@frego/core';
-import { Button, InfoNote, ListRow, Object3D, ScreenHeader, StateView, T, Toast, useToast } from '@/components/ui';
+import { Button, Icon, InfoNote, ListRow, Object3D, ScreenHeader, StateView, T, Toast, useToast } from '@/components/ui';
 import { useApi } from '@/lib/api';
-import { colors, space } from '@/theme/tokens';
+import { colors, iconSize, space } from '@/theme/tokens';
 import { ConsentList, consentPatch } from './ConsentList';
 import { POLICY_URL, openUrl } from './links';
 import { panel } from './styles';
@@ -55,14 +55,15 @@ export function DataRightsScreen() {
                 set(patch);
               }}
             >
-              {/* Hàng link sang bản đồ hành trình khám phá (V32-KhamPhaHanhTrinh, đợt 4 chưa có route riêng: tạm mở tab Khám phá). */}
+              {/* Hàng link sang bản đồ hành trình khám phá (V32-KhamPhaHanhTrinh, route `/kham-pha/hanh-trinh`); chế độ ghi theo công tắc ở trên. */}
               <ListRow
                 lead="none"
-                title="Ghi khám phá · Khi mở app"
+                title="Ghi khám phá"
+                titleSuffix={` · ${c.exploreTracking ? 'Khi mở app' : 'Tắt'}`}
                 sub="Chỉ lưu các ô khoảng 150 m trên máy bạn"
                 subWrap
                 trail="chev"
-                onPress={() => router.push('/kham-pha')}
+                onPress={() => router.push('/kham-pha/hanh-trinh')}
                 style={{ minHeight: 76 }}
               />
             </ConsentList>
@@ -81,9 +82,14 @@ export function DataRightsScreen() {
         ) : (
           <StateView kind="loading" label="Đang tải quyền dữ liệu" />
         )}
-        <T variant="sub" style={{ paddingHorizontal: 4 }}>
-          Tắt hết các mục này, bạn vẫn so giá được bằng cách gõ điểm đón.
-        </T>
+        <View style={{ paddingHorizontal: 4, flexDirection: 'row', alignItems: 'flex-start', gap: space[2] }}>
+          <View style={{ marginTop: 2 }}>
+            <Icon name="info" size={iconSize.sm} color={colors.ink2} />
+          </View>
+          <T variant="sub" style={{ flex: 1, minWidth: 0 }}>
+            Tắt hết các mục này, bạn vẫn so giá được bằng cách gõ điểm đón.
+          </T>
+        </View>
         <Button
           label="Đọc chính sách dữ liệu"
           variant="text"

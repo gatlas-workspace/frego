@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { haptics } from '@/lib/haptics';
 import { colors, shadow } from '@/theme/tokens';
 
 export interface ToggleProps {
@@ -58,7 +59,10 @@ export function Toggle({ checked, onChange, accessibilityLabel, disabled, style 
   }
   return (
     <Pressable
-      onPress={() => onChange(!checked)}
+      onPress={() => {
+        haptics.selection();
+        onChange(!checked);
+      }}
       disabled={disabled}
       accessibilityRole="switch"
       accessibilityLabel={accessibilityLabel}

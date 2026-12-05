@@ -17,6 +17,8 @@ const r = (x: number, y: number, width: number, height: number, rx?: number): Ic
 });
 
 export const webIcons = {
+  /** Loa: quảng cáo, ưu đãi (WebSidebar) */
+  megaphone: [p('M4 10v4a1 1 0 0 0 1 1h2.5L15 19V5L7.5 9H5a1 1 0 0 0-1 1Z'), p('M7.5 15l1 4.5h2.2l-.8-3.6'), p('M18.5 9.5a3.5 3.5 0 0 1 0 5')],
   /** Lọc */
   filter: [p('M4 6.5h16M7 12h10M10 17.5h4')],
   /** Sắp xếp */

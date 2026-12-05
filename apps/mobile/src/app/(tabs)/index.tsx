@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { brand, formatVndSpoken, serviceShortLabel, type DealView, type VehicleClass } from '@frego/core';
-import { FilterChip, Icon, ListCard, ListRow, Object3D, Selectable, StateView, T, Ticket } from '@/components/ui';
+import { FilterChip, Icon, ListCard, ListRow, Object3D, Selectable, StateView, T, TextLink, Ticket } from '@/components/ui';
 import { pressScale } from '@/components/motion';
 import { useStartTrip } from '@/components/screens/flow/useStartTrip';
 import { DEAL_CARD_W, DealCard } from '@/components/screens/home/DealCard';
@@ -14,7 +14,7 @@ import { PickupLine, pickupLines } from '@/components/screens/home/PickupLine';
 import { useApi } from '@/lib/api';
 import { usePickup } from '@/lib/pickup';
 import { useTripFlow } from '@/lib/trip-flow';
-import { colors, elevation, HIT, iconSize, layout, radius } from '@/theme/tokens';
+import { colors, elevation, iconSize, layout, radius } from '@/theme/tokens';
 
 const DEAL_GAP = 12;
 /** Ô loại xe theo bảng (vật xe 3D tím Frego 52). */
@@ -200,11 +200,7 @@ export default function HomeScreen() {
             <T variant="sec" accessibilityRole="header" style={{ flex: 1 }}>
               Đi tới quán này, được tặng mã
             </T>
-            <Pressable onPress={() => router.push('/kham-pha')} accessibilityRole="link" style={({ pressed }) => [{ minHeight: HIT, justifyContent: 'center' }, pressScale(pressed)]}>
-              <T variant="meta" weight={700} color={colors.primary}>
-                Xem hết
-              </T>
-            </Pressable>
+            <TextLink label="Xem hết" weight={700} onPress={() => router.push('/kham-pha')} />
           </View>
           <FlatList
             horizontal

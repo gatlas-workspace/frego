@@ -1,4 +1,5 @@
-// Bộ chuyển động dùng chung, chỉ dùng Animated có sẵn của React Native (không Reanimated, không expo-haptics).
+// Bộ chuyển động dùng chung, chỉ dùng Animated có sẵn của React Native (không Reanimated). Rung máy đi qua
+// `@/lib/haptics` (không gọi thẳng expo-haptics); hiện chỉ `Shake` rung `warning`.
 // v3.2 (bảng "Chuyển động" của V32-ThanhPhan, GC-06, GC-10):
 //   - Đường cong `motion.easeOut` = cubic-bezier(.23,1,.32,1); không ease-in, không lặp vô hạn, không shimmer,
 //     không stagger danh sách khi vào màn.
@@ -20,6 +21,7 @@ import {
   type ViewProps,
   type ViewStyle,
 } from 'react-native';
+import { haptics } from '@/lib/haptics';
 import { colors, motion, press } from '@/theme/tokens';
 
 /* ───────── Giảm chuyển động: đọc một lần, mọi thành phần dùng chung ───────── */
@@ -270,7 +272,8 @@ export interface ShakeProps {
 
 /**
  * Rung ngang báo sai (mã không hợp lệ, OTP sai): 0 → −6 → 6 → −6 → 0 trong 240ms, mỗi đoạn `motion.easeOut`
- * (khóa 17%/50%/83% của `*Shake` trên canvas). Giảm chuyển động: không rung (thông báo lỗi vẫn hiện).
+ * (khóa 17%/50%/83% của `*Shake` trên canvas), kèm rung máy `haptics.warning`. Giảm chuyển động: không lắc
+ * (thông báo lỗi vẫn hiện, máy vẫn rung).
  */
 export function Shake({ trigger, distance = 6, children, style }: ShakeProps) {
   const x = useRef(new Animated.Value(0)).current;
@@ -279,6 +282,9 @@ export function Shake({ trigger, distance = 6, children, style }: ShakeProps) {
     true,
     (reduce) => {
       x.setValue(0);
+      // Rung máy báo sai đi cùng mỗi lần lắc (lần gắn đầu không chạy vì `skipMount`). Rung máy không phải chuyển
+      // động trên màn nên vẫn rung khi bật "Giảm chuyển động".
+      haptics.warning();
       if (reduce) return null;
       const total = motion.toast;
       const step = (to: number, part: number) =>

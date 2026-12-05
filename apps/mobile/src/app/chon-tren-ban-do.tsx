@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { LatLng } from '@frego/core';
-import { ZoomButtons } from '@/components/map/MapControls';
+import { ZoomButtons } from '@/components/ui/ZoomButtons';
 import { PickMap } from '@/components/map/PickMap';
 import { PickPin } from '@/components/map/PickPin';
 import type { PickMapHandle } from '@/components/map/pick-types';

@@ -32,4 +32,8 @@ Khi promote: đổi dòng cuối thành `promoted: <file vùng>.md, yyyy-mm-dd`,
 
 ## Các mục
 
-Chưa có mục. (Mục đầu tiên thêm ngay dưới dòng này; khi thêm thì xóa dòng "Chưa có mục" này.)
+### `expo install` / `pnpm add` lỗi ENOENT `*_tmp_*` · 2026-12-06 10:00 · B
+- Triệu chứng: `$env:EXPO_OFFLINE=1; npx expo install <gói>` báo `spawn pnpm ENOENT` (máy không có pnpm trên PATH). Chạy tay `npx -y pnpm@10.28.0 --filter mobile add <gói>@<bản expo chọn>` thì báo `ERR_PNPM_ENOENT ... node_modules\eslint-module-utils_tmp_<số>/node_modules`, `package.json` không đổi.
+- Nguyên nhân: dev server Metro (8081) và Next (3000) đang mở file trong `node_modules`, pnpm trên Windows không đổi tên thư mục tạm được.
+- Fix/bài học: lấy số bản từ dòng `> pnpm add ...` mà `expo install` in ra, dừng mọi dev server (preview_stop), rồi chạy `npx -y pnpm@10.28.0 --filter mobile add <gói>@<bản>`. Lần cài này pnpm cũng dọn 193 gói thừa; chạy lại typecheck và test sau khi cài.
+- promoted: chưa

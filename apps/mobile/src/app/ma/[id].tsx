@@ -6,8 +6,8 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Linking, Platform, ScrollView, View } from 'react-native';
 import { PROVIDERS, type IconName, type ProviderId } from '@frego/core';
-import { BottomBar, Button, ListRow, StateView, T } from '@/components/ui';
-import { IconList, ObjectNote } from '@/components/screens/wallet/DetailList';
+import { BottomBar, Button, ListRow, ObjectNote, StateView, T } from '@/components/ui';
+import { IconList } from '@/components/screens/wallet/DetailList';
 import { Panel } from '@/components/screens/wallet/Panel';
 import { ProgressBar } from '@/components/screens/wallet/ProgressBar';
 import { PublicCodeHero } from '@/components/screens/wallet/PublicCodeHero';
@@ -15,6 +15,7 @@ import { ButtonStatus, GoodNote } from '@/components/screens/wallet/StatusRow';
 import { publicCodeUnavailable, UnavailableCode } from '@/components/screens/wallet/UnavailableCode';
 import { WalletHeader } from '@/components/screens/wallet/WalletHeader';
 import { refreshAll, useApi } from '@/lib/api';
+import { haptics } from '@/lib/haptics';
 import { colors, layout } from '@/theme/tokens';
 
 const backToWallet = () => router.dismissTo('/vi');
@@ -108,6 +109,7 @@ export default function PublicCodeScreen() {
 
   const onOpen = async () => {
     const ok = await copyCode(c.code);
+    if (ok) haptics.success();
     setOpened(ok ? 'copied' : 'manual');
     await openProviderApp(c.providerId);
   };
@@ -131,7 +133,7 @@ export default function PublicCodeScreen() {
             </T>
           </View>
           {d.conditions.length ? <IconList items={d.conditions.map((text) => ({ text, icon: conditionIcon(text) }))} /> : null}
-          <ObjectNote object="hourglass" text={d.expiryNote} />
+          <ObjectNote tone="alt" object="hourglass" text={d.expiryNote} />
         </Panel>
 
         <Panel>

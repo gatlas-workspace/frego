@@ -85,7 +85,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             </Panel>
             <Panel title="Lịch sử" id="ct-ls" gap={6}>
               {v.history.length ? (
-                <Timeline label="Lịch sử chiến dịch" items={v.history} />
+                <Timeline
+                  label="Lịch sử chiến dịch"
+                  items={v.history.map((h) =>
+                    // Bảng: dòng "Frego nhắc nạp ví …" có link "Nạp ví" ở cuối.
+                    /nhắc nạp/i.test(h.text) ? { ...h, link: { href: '/doanh-nghiep/vi', label: 'Nạp ví' } } : h,
+                  )}
+                />
               ) : (
                 <Hint className="mt-0!">Chưa có thay đổi nào.</Hint>
               )}

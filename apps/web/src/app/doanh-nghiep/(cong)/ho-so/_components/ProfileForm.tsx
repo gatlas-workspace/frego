@@ -108,16 +108,17 @@ export function ProfileForm({ view, members }: { view: BizProfileView; members: 
       ) : null}
       {state.status === 'error' ? <Callout tone="red" icon="x" role="alert" text={state.message} /> : null}
       {locked ? <Callout tone="amber" text="Chỉ chủ cửa hàng sửa được hồ sơ. Bạn vẫn xem được thông tin." /> : null}
-      <Columns template="minmax(0,1.2fr) minmax(0,1fr)">
+      {/* Bảng: hai cột bằng nhau (trái: Cửa hàng, Giờ mở cửa; phải: Vị trí, Xuất hóa đơn, Thành viên, Email). */}
+      <Columns template="minmax(0,1fr) minmax(0,1fr)">
         <div className="flex min-w-0 flex-col gap-5">
           <Panel title="Cửa hàng" id="hs-ch">
             <FilePick
               leading={
                 logoSrc ? (
                   // eslint-disable-next-line @next/next/no-img-element -- ảnh xem trước (blob/data URL), next/image không dùng được
-                  <img src={logoSrc} alt="" aria-hidden="true" className="size-12 flex-none rounded-tile object-cover" />
+                  <img src={logoSrc} alt="" aria-hidden="true" className="size-10 flex-none rounded-tile object-cover" />
                 ) : (
-                  <BizMark category={view.category} size={48} />
+                  <BizMark category={view.category} size={40} />
                 )
               }
               name={<span className="font-medium">{view.logo.title}</span>}

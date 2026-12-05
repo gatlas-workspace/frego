@@ -78,7 +78,10 @@ export function pressFeedback(pressed: boolean, kind: 'button' | 'row', _reduced
  * - `surfaceBrand` như `surface` nhưng chữ và icon `primary` (V32-LienKet "Thêm thẻ ngân hàng khác").
  * - `danger` nền `bad` chữ trắng (4,6:1), chỉ cho xác nhận xoá vĩnh viễn.
  * - `good` nền `goodBg` chữ `goodInk` (6,8:1): trạng thái đã xong trên nút (V32-MoApp "Đã chép").
+ * - `deal` nền `dealInk` chữ trắng: nút trong thẻ cảnh báo cam (V32-CaiDatThongBao `tatTrenMay` "Mở Cài đặt điện thoại").
+ *   Không tính là nút tím đặc của màn.
  * - `text` nút chữ `primary` không nền (`.t-meta` 700, VD "Tải dữ liệu của tôi").
+ * - `textNeutral` như `text` nhưng chữ `ink2` (V32-TaiKhoan "Xóa tài khoản").
  * - `dashed` viền đứt `handle`, nền `bg`, chữ `primary` (ô thêm ảnh).
  * - `ghost`, `white`: tên v3, xem ghi chú từng tên.
  */
@@ -91,7 +94,9 @@ export type ButtonVariant =
   | 'surfaceBrand'
   | 'danger'
   | 'good'
+  | 'deal'
   | 'text'
+  | 'textNeutral'
   | 'dashed'
   /** @deprecated v3.2 không còn nút xám; vẽ như `secondary` (`.btn-2`). */
   | 'ghost'
@@ -103,7 +108,7 @@ export type ButtonVariant =
  * - `lg` 56, chữ 16: nút chính đáy màn, nút xác nhận trong tấm trượt, cặp Chỉ đường / Đặt xe (quyết định 26).
  * - `md` 48, chữ 15: `.btn` chuẩn của bảng V32-ThanhPhan.
  * - `sm` 44, chữ 14, bo 14: `.btn-sm` (nút trong thẻ, trong hàng).
- * - `xs` 44, đệm 12: `.btn-sm` hẹp (VD "Đã gắn" trên thân vé).
+ * - `xs` 44, đệm 12: `.btn-sm` hẹp (VD nút "Chọn" trên thân vé).
  * Mặc định `lg` (giữ như v3; phần lớn nút `.btn` trên các màn V32 cao 56).
  */
 export type ButtonSize = 'lg' | 'md' | 'sm' | 'xs';
@@ -145,7 +150,7 @@ export interface ButtonProps {
   /** Nhãn cho trình đọc màn hình (mặc định = chữ + nhãn nhỏ). */
   accessibilityLabel?: string;
   accessibilityHint?: string;
-  /** Nút bật/tắt (VD "Đã gắn"): trình đọc màn hình đọc trạng thái nhấn (`aria-pressed` trên web). */
+  /** Nút bật/tắt (VD "Chọn" trên vé): trình đọc màn hình đọc trạng thái chọn (`aria-pressed` trên web). */
   pressed?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -170,7 +175,7 @@ interface Look {
 
 function look(variant: ButtonVariant, pressed: boolean, disabled: boolean): Look {
   if (disabled) {
-    const transparent = variant === 'text';
+    const transparent = variant === 'text' || variant === 'textNeutral';
     return {
       box: { backgroundColor: transparent ? 'transparent' : button.disabled.backgroundColor },
       fg: button.disabled.color,
@@ -241,12 +246,26 @@ function look(variant: ButtonVariant, pressed: boolean, disabled: boolean): Look
         badgeBg: colors.surface,
         badgeFg: colors.goodInk,
       };
+    case 'deal':
+      return {
+        box: { backgroundColor: colors.dealInk, opacity: pressed ? 0.9 : 1 },
+        fg: colors.white,
+        badgeBg: colors.surface,
+        badgeFg: colors.dealInk,
+      };
     case 'text':
       return {
         box: { backgroundColor: pressed ? colors.primarySoft : 'transparent' },
         fg: pressed ? colors.primaryDeep : colors.primary,
         badgeBg: colors.primarySoft,
         badgeFg: colors.primary,
+      };
+    case 'textNeutral':
+      return {
+        box: { backgroundColor: pressed ? colors.surfaceAlt : 'transparent' },
+        fg: pressed ? colors.ink : colors.ink2,
+        badgeBg: colors.surfaceAlt,
+        badgeFg: colors.ink2,
       };
     case 'dashed':
       return {

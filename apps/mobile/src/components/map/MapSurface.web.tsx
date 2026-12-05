@@ -1,109 +1,54 @@
 import 'leaflet/dist/leaflet.css';
 import './map.css';
 import L from 'leaflet';
-import { useEffect, useImperativeHandle, useMemo, useState, type CSSProperties } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Circle, MapContainer, Marker, Polyline, useMap, useMapEvents } from 'react-leaflet';
+import { useEffect, useImperativeHandle, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Circle, MapContainer, Polyline, useMap, useMapEvents } from 'react-leaflet';
+import { formatMeters, type LatLng } from '@frego/core';
+import { focusRingStyle, useFocusRing } from '@/components/ui';
 import { BaseLayer, MapCleanup } from './BaseLayer.web';
-import { clusterPins, icons, type IconName, type LatLng, type PinGroup, type SponsorPinView } from '@frego/core';
-import { CATEGORY } from '@/components/ui/BrandLogo';
-import { CLUSTER_RADIUS_PX, fitPoints, type MapSurfaceHandle, type MapSurfaceProps } from './types';
-import { colors, fontFamily, HIT, shadow } from '@/theme/tokens';
+import { PointMarker, pointAnchorY, RingTag, SponsorTicketPin, TICKET, ticketAnchorY } from './markers';
+import { fitPoints, ringTop, ZONE_ALPHA, type MapSurfaceProps } from './types';
+import { colors } from '@/theme/tokens';
 
 /** Lề canh khung: hai bên đủ cho nửa nhãn điểm đi/đến (nhãn nằm giữa trên chấm). */
 const EDGE = 32;
 const SIDE = 64;
+/** Phía trên chừa thêm cho ghim cuống vé (mũi ghim ở đúng quán, thân ghim cao 53 phía trên). */
+const PIN_TOP = 56;
 const MAX_FIT_ZOOM = 16;
 
 const ll = (p: LatLng): [number, number] => [p.lat, p.lng];
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
-/** Icon nét chung (@frego/core/icons) thành chuỗi SVG cho divIcon. */
-function iconSvg(name: IconName, size: number, color: string) {
-  const body = icons[name]
-    .map((s) =>
-      s.kind === 'path'
-        ? `<path d="${s.d}"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/>`
-        : s.kind === 'circle'
-          ? `<circle cx="${s.cx}" cy="${s.cy}" r="${s.r}"/>`
-          : `<rect x="${s.x}" y="${s.y}" width="${s.width}" height="${s.height}"${s.rx ? ` rx="${s.rx}"` : ''}/>`,
-    )
-    .join('');
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
-}
-
-const labelHtml = (text: string) =>
-  `<div style="padding:6px 10px;border-radius:10px;background:${colors.surface};box-shadow:${shadow.mapLabel};font:700 12px/14px ${fontFamily[700]},sans-serif;color:${colors.ink};white-space:nowrap">${esc(text)}</div>`;
-
-/** Điểm đi (chấm xanh "Vị trí của bạn" như thongtincty) / điểm đến (chấm màu chính): nhãn phía trên, tâm chấm đúng tọa độ. */
-function pointIcon(text: string, kind: 'origin' | 'dest') {
-  const d = kind === 'origin' ? 18 : 26;
-  const dot =
-    kind === 'origin'
-      ? `<div style="width:${d}px;height:${d}px;box-sizing:border-box;border-radius:9999px;background:${colors.mapUser};border:3px solid ${colors.white};box-shadow:${shadow.mapLabel}"></div>`
-      : `<div style="width:${d}px;height:${d}px;box-sizing:border-box;border-radius:9999px;background:${colors.primary};border:4px solid ${colors.white};box-shadow:${shadow.mapLabel}"></div>`;
-  return L.divIcon({
-    className: '',
-    html: `<div style="position:absolute;left:50%;bottom:${-d / 2}px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px">${labelHtml(text)}${dot}</div>`,
-    iconSize: [0, 0],
-    iconAnchor: [0, 0],
-  });
-}
-
-/** Ghim quán kiểu thongtincty: tròn 44px, viền trắng 3px, bóng nhẹ; có logo thì hiện logo, không thì icon ngành. */
-function sponsorIcon(pin: SponsorPinView, selected: boolean) {
-  const cat = CATEGORY[pin.category];
-  const inner = pin.logoUrl
-    ? `<img src="${esc(pin.logoUrl)}" alt="" style="width:100%;height:100%;object-fit:contain;background:${colors.white}" loading="lazy"/>`
-    : `<div style="width:100%;height:100%;background:${cat.bg};display:flex;align-items:center;justify-content:center">${iconSvg(cat.icon, 20, colors.white)}</div>`;
-  return L.divIcon({
-    className: 'frego-pin',
-    html: `<div style="width:${HIT}px;height:${HIT}px;box-sizing:border-box;border-radius:9999px;overflow:hidden;border:3px solid ${selected ? colors.primary : colors.white};background:${colors.white};box-shadow:0 2px 8px rgba(20,21,43,0.22);cursor:pointer">${inner}</div>`,
-    iconSize: [HIT, HIT],
-    iconAnchor: [HIT / 2, HIT / 2],
-  });
-}
-
-/** Bong bóng cụm kiểu leaflet.markercluster (xanh lá, 40px trong vùng chạm 44px). */
-function clusterIcon(count: number) {
-  return L.divIcon({
-    className: 'frego-pin',
-    html: `<div style="width:${HIT}px;height:${HIT}px;display:flex;align-items:center;justify-content:center;cursor:pointer"><div style="width:40px;height:40px;border-radius:9999px;background:${colors.mapClusterOuter};display:flex;align-items:center;justify-content:center"><div style="width:30px;height:30px;border-radius:9999px;background:${colors.mapClusterInner};display:flex;align-items:center;justify-content:center;font:700 13px/1 ${fontFamily[700]},sans-serif;color:${colors.ink}">${count}</div></div></div>`,
-    iconSize: [HIT, HIT],
-    iconAnchor: [HIT / 2, HIT / 2],
-  });
-}
 
 function fitAll(map: L.Map, points: LatLng[], bottomInset: number) {
   map.invalidateSize();
   map.fitBounds(L.latLngBounds(points.map(ll)), {
-    // Phía trên chừa chỗ cho nhãn điểm đi/đến (≈ 34px trên chấm).
-    paddingTopLeft: [SIDE, EDGE + 24],
+    paddingTopLeft: [SIDE, EDGE + PIN_TOP],
     paddingBottomRight: [SIDE, EDGE + bottomInset],
     maxZoom: MAX_FIT_ZOOM,
     animate: true,
   });
 }
 
-/** Lớp trong MapContainer: canh khung, theo dõi zoom, nối nút điều khiển bên ngoài. */
+/** Lớp trong MapContainer: canh khung, báo kéo/phóng để vẽ lại lớp ghim, nối nút điều khiển bên ngoài. */
 function Controller({
   handleRef,
   points,
   bottomInset,
   fitKey,
-  onZoom,
+  onMove,
   onSelect,
 }: {
   handleRef: MapSurfaceProps['ref'];
   points: LatLng[];
   bottomInset: number;
   fitKey: string;
-  onZoom: (z: number) => void;
+  onMove: () => void;
   onSelect: (id: string | null) => void;
 }) {
   const map = useMap();
   const key = points.map((p) => `${p.lat},${p.lng}`).join('|');
-  useMapEvents({ zoomend: () => onZoom(map.getZoom()), click: () => onSelect(null) });
+  useMapEvents({ move: onMove, zoom: onMove, moveend: onMove, resize: onMove, click: () => onSelect(null) });
   useImperativeHandle(
     handleRef,
     () => ({ zoomIn: () => map.zoomIn(1), zoomOut: () => map.zoomOut(1), recenter: () => fitAll(map, points, bottomInset) }),
@@ -118,7 +63,11 @@ function Controller({
   return null;
 }
 
-/** Bản web của bản đồ thật: Leaflet + nền OpenStreetMap, giao diện theo bản đồ thongtincty. */
+/**
+ * Bản web của bản đồ thật: Leaflet + nền Positron (BaseLayer). Vòng, vùng, đường vẽ bằng Leaflet; ghim, nhãn là khối
+ * React Native Web đặt trên bản đồ (cùng hình với bản app, `markers.tsx`), toạ độ đổi ra điểm ảnh mỗi lần kéo.
+ * Ghim quán là nút thật (Tab được, có nhãn đọc). Theo bảng V32-BanDoChuyen: không gom cụm.
+ */
 export function MapSurface({
   ref,
   origin,
@@ -133,20 +82,25 @@ export function MapSurface({
   interactive = true,
   attributionBottom,
 }: MapSurfaceProps) {
-  const [zoom, setZoom] = useState(14);
+  const [map, setMap] = useState<L.Map | null>(null);
+  const [, setTick] = useState(0);
   const points = fitPoints({ origin, dest, route, sponsors, nearbyRadiusM });
   const line = useMemo(() => route.coords.map(ll), [route]);
   const selected = sponsors.find((s) => s.businessId === selectedId) ?? null;
-  const originIcon = useMemo(() => pointIcon(origin.label, 'origin'), [origin.label]);
-  const destIcon = useMemo(() => pointIcon(dest.label, 'dest'), [dest.label]);
-  const groups: PinGroup<SponsorPinView>[] = useMemo(
-    () => clusterPins(sponsors, zoom, CLUSTER_RADIUS_PX, (s) => s.businessId),
-    [sponsors, zoom],
+  // Ghim đang chọn vẽ sau cùng (nằm trên).
+  const ordered = useMemo(
+    () => [...sponsors].sort((a, b) => Number(a.businessId === selectedId) - Number(b.businessId === selectedId)),
+    [sponsors, selectedId],
   );
+  const at = (p: LatLng) => (map ? map.latLngToContainerPoint(ll(p)) : null);
+  const ringAt = at(ringTop(dest, nearbyRadiusM));
+  const originAt = at(origin);
+  const destAt = at(dest);
 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.mapBg }]}>
       <MapContainer
+        ref={setMap}
         center={ll(dest)}
         zoom={14}
         // Canh khung ôm sát hơn (mặc định làm tròn xuống bậc nguyên, tuyến ngắn trông rất nhỏ).
@@ -163,71 +117,109 @@ export function MapSurface({
       >
         <BaseLayer attributionBottom={attributionBottom} />
         <MapCleanup />
-        <Controller handleRef={ref} points={points} bottomInset={bottomInset} fitKey={fitKey} onZoom={setZoom} onSelect={onSelect} />
-        {/* Vòng tham chiếu 1 km quanh điểm đến (như thongtincty): chỉ để ước lượng khoảng cách, không lọc quán */}
-        <Circle
-          center={ll(dest)}
-          radius={nearbyRadiusM}
-          pathOptions={{ color: colors.mapNearbyStroke, weight: 2, fillColor: colors.mapNearbyFill, fillOpacity: 1 }}
-          interactive={false}
-        />
+        <Controller handleRef={ref} points={points} bottomInset={bottomInset} fitKey={fitKey} onMove={() => setTick((t) => t + 1)} onSelect={onSelect} />
+        {/* Vòng 1 km quanh điểm đến: nét đứt màu chính, không tô (chỉ để ước lượng khoảng cách, không lọc quán) */}
+        <Circle center={ll(dest)} radius={nearbyRadiusM} pathOptions={{ color: colors.primary, weight: 2, dashArray: '6 6', fill: false }} interactive={false} />
         {selected ? (
           <Circle
             center={ll(selected)}
             radius={selected.radiusM}
-            pathOptions={{ color: colors.mapZoneStroke, weight: 2, dashArray: '6 6', fillColor: colors.mapZoneFill, fillOpacity: 1 }}
+            pathOptions={{
+              color: colors.badge,
+              opacity: ZONE_ALPHA.stroke,
+              weight: ZONE_ALPHA.width,
+              fillColor: colors.badge,
+              fillOpacity: ZONE_ALPHA.fill,
+            }}
             interactive={false}
           />
         ) : null}
         {route.source === 'road' ? (
           <>
-            {/* Đường theo phố: viền trắng + nét màu chính (kiểu app gọi xe) */}
-            <Polyline positions={line} pathOptions={{ color: colors.white, weight: 9, lineCap: 'round', lineJoin: 'round' }} interactive={false} />
+            {/* Đường theo phố: viền trắng 10 + nét màu chính 5 */}
+            <Polyline positions={line} pathOptions={{ color: colors.white, weight: 10, lineCap: 'round', lineJoin: 'round' }} interactive={false} />
             <Polyline positions={line} pathOptions={{ color: colors.primary, weight: 5, lineCap: 'round', lineJoin: 'round' }} interactive={false} />
           </>
         ) : (
           <Polyline positions={line} pathOptions={{ color: colors.primary, weight: 4, dashArray: '10 8' }} interactive={false} />
         )}
-        <Marker position={ll(origin)} icon={originIcon} interactive={false} keyboard={false} />
-        <Marker position={ll(dest)} icon={destIcon} interactive={false} keyboard={false} />
-        {groups.map((g) =>
-          g.kind === 'single' ? (
-            <Marker
-              key={`pin:${g.key}:${g.key === selectedId}`}
-              position={ll(g)}
-              icon={sponsorIcon(g.item, g.key === selectedId)}
-              title={g.item.a11yLabel}
-              alt={g.item.a11yLabel}
-              zIndexOffset={g.key === selectedId ? 1000 : 500}
-              eventHandlers={{ click: () => onSelect(g.key) }}
-            />
-          ) : (
-            <ClusterMarker key={`cluster:${g.key}`} group={g} />
-          ),
-        )}
       </MapContainer>
+      {/* Lớp phủ ghim: không chặn kéo bản đồ ở chỗ trống (box-none); nằm trên các lớp Leaflet (z 400). */}
+      <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 500, overflow: 'hidden' }]}>
+        {ringAt ? (
+          <Placed p={ringAt} anchorY={0.5}>
+            <RingTag text={formatMeters(nearbyRadiusM)} />
+          </Placed>
+        ) : null}
+        {originAt ? (
+          <Placed p={originAt} anchorY={pointAnchorY('origin')}>
+            <PointMarker text={origin.label} kind="origin" />
+          </Placed>
+        ) : null}
+        {destAt ? (
+          <Placed p={destAt} anchorY={pointAnchorY('dest')}>
+            <PointMarker text={dest.label} kind="dest" />
+          </Placed>
+        ) : null}
+        {ordered.map((pin) => {
+          const pt = at(pin);
+          if (!pt) return null;
+          const on = pin.businessId === selectedId;
+          return (
+            <Placed key={pin.businessId} p={pt} anchorY={ticketAnchorY(on)} pressable={interactive}>
+              <SponsorTicketPin
+                pin={pin}
+                selected={on}
+                wrapBody={
+                  interactive
+                    ? (body) => (
+                        <PinButton label={pin.a11yLabel} selected={on} onPress={() => onSelect(pin.businessId)}>
+                          {body}
+                        </PinButton>
+                      )
+                    : undefined
+                }
+              />
+            </Placed>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
-/** Chạm cụm → phóng to tới vừa các quán trong cụm (như leaflet.markercluster). */
-function ClusterMarker({ group }: { group: Extract<PinGroup<SponsorPinView>, { kind: 'cluster' }> }) {
-  const map = useMap();
-  const label = `${group.items.length} quán tài trợ: ${group.items.map((p) => p.name).join(', ')}. Phóng to để xem`;
+/** Đặt một khối tại điểm ảnh `p`, neo giữa theo chiều ngang và theo tỉ lệ `anchorY` theo chiều dọc. Mặc định là trang trí. */
+function Placed({ p, anchorY, pressable, children }: { p: { x: number; y: number }; anchorY: number; pressable?: boolean; children: ReactNode }) {
   return (
-    <Marker
-      position={ll(group)}
-      icon={clusterIcon(group.items.length)}
-      title={label}
-      alt={label}
-      zIndexOffset={600}
-      eventHandlers={{
-        click: () => {
-          const bounds = L.latLngBounds(group.items.map(ll));
-          // Hai quán gần như cùng chỗ: phóng tới mức đủ tách (ghim 44px), tối đa zoom 19.
-          map.flyToBounds(bounds, { padding: [HIT * 2, HIT * 2], maxZoom: 19 });
-        },
+    <View
+      aria-hidden={pressable ? undefined : true}
+      pointerEvents={pressable ? 'box-none' : 'none'}
+      style={{
+        position: 'absolute',
+        left: p.x,
+        top: p.y,
+        transform: [{ translateX: '-50%' }, { translateY: `${-anchorY * 100}%` as `${number}%` }],
       }}
-    />
+    >
+      {children}
+    </View>
+  );
+}
+
+/** Ghim quán bấm được (`button.bd-pin[aria-pressed]`): chỉ ôm thân + đuôi ghim (chấm quán, sóng nằm ngoài); chạm để mở thẻ quán. */
+function PinButton({ label, selected, onPress, children }: { label: string; selected: boolean; onPress: () => void; children: ReactNode }) {
+  const ring = useFocusRing();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      aria-pressed={selected}
+      onPress={onPress}
+      onFocus={ring.onFocus}
+      onBlur={ring.onBlur}
+      style={[{ alignItems: 'center', borderRadius: TICKET.radius }, focusRingStyle(ring.visible)]}
+    >
+      {children}
+    </Pressable>
   );
 }

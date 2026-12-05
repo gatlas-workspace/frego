@@ -466,7 +466,7 @@ export default function ComponentGallery() {
                 <Panel title="Lịch sử" id="g-ls" gap={6}>
                   <Timeline
                     items={[
-                      { time: '22/11', text: 'Ví còn dưới 1.500.000đ, Frego đã gửi email nhắc nạp' },
+                      { time: '22/11', text: 'Frego nhắc nạp ví · số dư đủ khoảng 3 ngày.' },
                       { time: '14/11', text: 'Ngày nhiều mã được dùng nhất: 21 mã' },
                       { time: '06/11', text: 'Tăng ngân sách từ 8.000.000đ lên 10.000.000đ' },
                     ]}

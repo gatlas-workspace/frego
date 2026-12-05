@@ -1,13 +1,13 @@
 import { memo } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { PROVIDERS, SERVICES, type AttachItemView, type ServiceKey } from '@frego/core';
-import { Icon, T, VehicleBox } from '@/components/ui';
-import { pressScale } from '@/components/motion';
+import { Button, T, VehicleBox } from '@/components/ui';
+import { haptics } from '@/lib/haptics';
 import { colors, radius } from '@/theme/tokens';
 
 const TAG_TEXT: Record<AttachItemView['tag'], string> = { sponsor: 'Quán tài trợ', frego: 'Frego', public: 'Công khai' };
 
-/** Một mã trong nhóm: cột số tiền + nguồn, tên + điều kiện, nút Gắn/Đã gắn. */
+/** Một mã trong nhóm: cột số tiền + nguồn, tên + điều kiện, nút "Chọn" bật/tắt. */
 const CodeRow = memo(function CodeRow({ it, first, onToggle }: { it: AttachItemView; first: boolean; onToggle: (it: AttachItemView) => void }) {
   return (
     <View style={{ minHeight: 72, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: colors.line }}>
@@ -27,33 +27,21 @@ const CodeRow = memo(function CodeRow({ it, first, onToggle }: { it: AttachItemV
           {[it.conditionLine, it.metaText].filter(Boolean).join(' · ')}
         </T>
       </View>
-      <Pressable
-        onPress={() => onToggle(it)}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: it.attached }}
-        accessibilityLabel={`${it.attached ? 'Bỏ gắn' : 'Gắn'} ${it.name} ${it.amountText}`}
-        style={({ pressed }) => [
-          {
-            minWidth: 84,
-            minHeight: 44,
-            paddingHorizontal: 12,
-            borderRadius: 12,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 4,
-            backgroundColor: it.attached ? colors.primary : colors.surface,
-            borderWidth: it.attached ? 0 : 1.5,
-            borderColor: colors.handle,
-          },
-          pressScale(pressed),
-        ]}
-      >
-        {it.attached ? <Icon name="check" size={16} color={colors.white} strokeWidth={2.6} /> : null}
-        <T weight={800} size={14} lineHeight={18} color={it.attached ? colors.white : colors.ink}>
-          {it.attached ? 'Đã gắn' : 'Gắn'}
-        </T>
-      </Pressable>
+      <View style={{ minWidth: 104 }}>
+        {/* Quyết định 29: nút ghi "Chọn" cho cả hai trạng thái, phân biệt bằng kiểu nút (như `Ticket`). */}
+        <Button
+          label="Chọn"
+          variant={it.attached ? 'secondary' : 'outline'}
+          size="xs"
+          icon={it.attached ? 'check' : undefined}
+          pressed={it.attached}
+          onPress={() => {
+            haptics.selection();
+            onToggle(it);
+          }}
+          accessibilityLabel={`Chọn ${it.name}`}
+        />
+      </View>
     </View>
   );
 });

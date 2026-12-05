@@ -103,7 +103,8 @@ export default async function Page() {
         <Columns template="minmax(0,1.4fr) minmax(0,1fr)" align="stretch">
           <Panel title="Khách đi từ đâu" id="bc-khu-vuc" description="Gộp theo quận nơi đón khách, không có địa chỉ cụ thể" gap={14}>
             {v.districts.length ? (
-              <div className="grid grid-cols-1 gap-x-7 gap-y-3.5 @min-[560px]:grid-cols-2">
+              // Bảng: 3 cột quận khi khung đủ rộng (trang ≥ 1000px); khung hẹp 2 cột, điện thoại 1 cột.
+              <div className="grid grid-cols-1 gap-x-7 gap-y-3.5 @min-[560px]:grid-cols-2 @min-[1000px]:grid-cols-3">
                 {v.districts.map((m) => (
                   <Meter key={m.key} label={m.label} value={m.valueText} percent={m.percent} tone="blue" />
                 ))}

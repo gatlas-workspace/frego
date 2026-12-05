@@ -1,11 +1,30 @@
 // Phần dùng chung của nhóm màn Rủ bạn (5j1–5j5) và Lịch hẹn (4j). Chỉ ghép từ components/ui.
 import type { ReactNode } from 'react';
-import { Linking, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Linking, Pressable, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MeetupDealView, MeetupMemberView, MeetupView } from '@frego/core';
-import { Avatar, BackButton, Button, Chip, GradientFill, Icon, RadioMark as UiRadioMark, StateView, T, Ticket, type GradientSpec } from '@/components/ui';
+import {
+  Avatar,
+  BackButton,
+  Button,
+  Card,
+  Chip,
+  focusRingStyle,
+  GradientFill,
+  Icon,
+  InfoNote,
+  Object3D,
+  pressFeedback,
+  RadioMark as UiRadioMark,
+  StateView,
+  T,
+  Ticket,
+  useFocusRing,
+  type GradientSpec,
+} from '@/components/ui';
+import { useReducedMotion } from '@/components/motion';
 import { useStartTrip } from '@/components/screens/flow/useStartTrip';
-import { colors, iconSize, layout, space } from '@/theme/tokens';
+import { colors, elevation, iconSize, layout, radius, space } from '@/theme/tokens';
 
 /** Nền tím nhạt phía trên của 5j5 (dải `stubBrandFrom` → `bg` ở 40%, như bảng). */
 export const MEETUP_GLOW: GradientSpec = { colors: [colors.stubBrandFrom, colors.bg], locations: [0, 0.4], angle: 180 };
@@ -198,4 +217,127 @@ export function MemberRow({ member }: { member: MeetupMemberView }) {
 /** Vòng chọn của hàng nơi (5j1): nay dùng `RadioMark` của thư viện (giữ tên để màn đang trỏ tới khỏi đổi). */
 export function RadioMark({ selected }: { selected: boolean }) {
   return <UiRadioMark selected={selected} />;
+}
+
+/* ───────────────────────── Lịch và nhắc trên máy (FLOW5J_LICH) ───────────────────────── */
+
+/** Thẻ hẹn sắp tới ở 4j (`.e1 .lh-appt`): vật 40 trong ô cam 48, tên · giờ, ngày · người đi cùng, chip "Đã thêm vào lịch". */
+export function UpcomingMeetupCard({ m, sub, inCalendar, onPress }: { m: MeetupView; sub: string; inCalendar: boolean; onPress: () => void }) {
+  return (
+    <Card
+      tone="e1"
+      padding={space[3]}
+      gap={space[3]}
+      onPress={onPress}
+      accessibilityLabel={[`${m.place.name} · ${m.timeText}`, sub, inCalendar ? 'Đã thêm vào lịch' : null].filter(Boolean).join(', ')}
+      style={{ flexDirection: 'row', alignItems: 'center' }}
+    >
+      <Object3D name={m.place.object3d} size="row" tile="deal" />
+      <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-start', gap: 4 }}>
+        <T variant="card">{`${m.place.name} · ${m.timeText}`}</T>
+        <T variant="sub">{sub}</T>
+        {inCalendar ? <Chip text="Đã thêm vào lịch" tone="good" size="sm" icon="calendar" style={{ marginTop: 4 }} /> : null}
+      </View>
+      <Icon name="chev" size={iconSize.md} color={colors.muted} />
+    </Card>
+  );
+}
+
+/** Dòng t-sub xanh dưới địa chỉ ở 5j3: "Đã thêm vào lịch · nhắc lúc 14:30", cả dòng mở 4j; vùng chạm 44 nhưng nhìn gọn. */
+export function CalendarAddedLine({ text, onPress }: { text: string; onPress: () => void }) {
+  const reduced = useReducedMotion();
+  const ring = useFocusRing();
+  return (
+    <Pressable
+      onPress={onPress}
+      onFocus={ring.onFocus}
+      onBlur={ring.onBlur}
+      accessibilityRole="link"
+      accessibilityLabel={`${text}. Đổi lịch nhắc`}
+      style={({ pressed }) => [
+        {
+          alignSelf: 'center',
+          minHeight: 44,
+          marginTop: -10,
+          marginBottom: -12,
+          paddingHorizontal: 10,
+          borderRadius: radius.buttonSm,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
+        },
+        pressFeedback(pressed, 'row', reduced),
+        focusRingStyle(ring.visible),
+      ]}
+    >
+      <Icon name="calendar" size={iconSize.sm} color={colors.goodInk} />
+      <T variant="sub" weight={600} color={colors.goodInk}>
+        {text}
+      </T>
+    </Pressable>
+  );
+}
+
+/** Hàng trạng thái lịch ở 5j5 (`.e0 .rb-cal`): icon lịch trong vòng xanh 36, "Đã tự thêm vào lịch", nút "Đổi" mở 4j. */
+export function CalendarStatusRow({ title, sub, onChange }: { title: string; sub: string; onChange?: () => void }) {
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      style={[
+        elevation.e0,
+        {
+          borderRadius: radius.row,
+          paddingVertical: space[3],
+          paddingLeft: 14,
+          paddingRight: onChange ? space[1] : 14,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space[3],
+        },
+      ]}
+    >
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.goodBg, alignItems: 'center', justifyContent: 'center' }}
+      >
+        <Icon name="calendar" size={iconSize.md} color={colors.goodInk} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }} accessible accessibilityLabel={`${title}. ${sub}`}>
+        <T variant="card">{title}</T>
+        <T variant="sub">{sub}</T>
+      </View>
+      {onChange ? <Button label="Đổi" variant="text" size="sm" block={false} accessibilityLabel="Đổi lịch nhắc" onPress={onChange} /> : null}
+    </View>
+  );
+}
+
+/**
+ * Thẻ quyền trên máy chưa bật (Lịch, Danh bạ, Thông báo): câu giải thích + nút thường (không phải nút tím đặc).
+ * `blocked` (đã từ chối, không hỏi lại được) thì nút mở Cài đặt điện thoại.
+ */
+export function DevicePermissionNote({
+  title,
+  text,
+  actionLabel,
+  onAction,
+  tone = 'deal',
+}: {
+  title?: string;
+  text: string;
+  actionLabel: string;
+  onAction: () => void;
+  /** `deal` (cam): quyền đang tắt làm tính năng không chạy. `tint` (tím nhạt): lời mời cho phép lần đầu. */
+  tone?: 'deal' | 'tint';
+}) {
+  return (
+    <InfoNote tone={tone} icon={tone === 'deal' ? 'info' : 'lock'} title={title} live>
+      <View style={{ gap: space[3] }}>
+        <T variant="sub" color={tone === 'deal' ? colors.dealInk : colors.primaryDeep}>
+          {text}
+        </T>
+        <Button label={actionLabel} variant="surface" size="sm" onPress={onAction} />
+      </View>
+    </InfoNote>
+  );
 }

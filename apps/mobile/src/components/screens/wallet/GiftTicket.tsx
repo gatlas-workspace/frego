@@ -71,6 +71,7 @@ export const GiftTicket = memo(function GiftTicket({ gift: g, onPress }: { gift:
       sub={sub}
       address={sponsor ? g.address : null}
       addressIcon
+      compactSub
       status={status}
       action={{ label: action }}
       onPress={() => onPress(g)}

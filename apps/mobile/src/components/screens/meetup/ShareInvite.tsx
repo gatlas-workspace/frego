@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { Share, View } from 'react-native';
 import type { MeetupView } from '@frego/core';
 import { IconButton, T } from '@/components/ui';
+import { haptics } from '@/lib/haptics';
 import { colors, radius, space } from '@/theme/tokens';
 
 export type ShareResult = 'shared' | 'copied' | 'manual' | 'dismissed';
@@ -24,7 +25,10 @@ export function useShareInvite(m: Pick<MeetupView, 'place' | 'whenText' | 'note'
     } catch {
       try {
         const ok = await Clipboard.setStringAsync(m.inviteUrl);
-        if (ok) return 'copied';
+        if (ok) {
+          haptics.success();
+          return 'copied';
+        }
       } catch {
         // rơi xuống hộp chữ
       }

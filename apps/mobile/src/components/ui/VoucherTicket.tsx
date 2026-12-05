@@ -34,13 +34,13 @@ export interface VoucherTicketProps {
   /**
    * Kiểu (design `mode`):
    * - link: cả vé bấm được, cuối vé có hình nút `action` (Ví voucher)
-   * - attach: nút Gắn / Đã gắn (bước gắn voucher); không ghi "Dùng cho …" vì nhóm đã ghi hãng, loại xe
+   * - attach: nút "Chọn" bật/tắt (bước gắn voucher, quyết định 29); không ghi "Dùng cho …" vì nhóm đã ghi hãng, loại xe
    * - static: chỉ hiển thị
    */
   mode?: 'link' | 'attach' | 'static';
   /** Đã gắn (design `attached`) khi mode = attach. */
   attached?: boolean;
-  /** Bấm Gắn / Đã gắn (design `onToggle`). */
+  /** Bấm nút "Chọn" (design `onToggle`). */
   onToggle?: () => void;
   /** Chữ hành động khi mode = link (design `action`), VD "Xem mã ›", "Dùng ›". */
   action?: string;

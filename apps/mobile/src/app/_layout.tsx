@@ -55,6 +55,11 @@ export default function RootLayout() {
               <Stack.Screen name="chuyen/quang-cao" options={{ presentation: 'fullScreenModal' }} />
               <Stack.Screen name="chuyen/mo-app" options={{ presentation: 'fullScreenModal' }} />
               <Stack.Screen name="bao-gia/[tripId]" options={{ presentation: 'fullScreenModal' }} />
+              {/* Tấm "Rủ bạn cùng đến" nổi trên màn trước (V32-RuBanChonNoi): nền trong suốt, mờ dần khi mở. */}
+              <Stack.Screen
+                name="ru-ban/index"
+                options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }}
+              />
             </Stack>
             <PushHost />
           </PushProvider>

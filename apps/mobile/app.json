@@ -33,6 +33,9 @@
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.RECORD_AUDIO"
+      ],
+      "blockedPermissions": [
+        "android.permission.WRITE_CONTACTS"
       ]
     },
     "web": {
@@ -64,6 +67,25 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Frego dùng vị trí khi bạn đang mở app để điền điểm đón và tính quãng đường."
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Frego thêm hẹn rủ bạn vào lịch của bạn (nơi, giờ, người đi cùng). Frego không đọc các sự kiện khác trong lịch.",
+          "remindersPermission": false
+        }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Frego đọc danh bạ trên điện thoại để tìm bạn bè đang dùng Frego khi bạn rủ đi cùng. Danh bạ không được tải lên khi bạn chưa đồng ý."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
         }
       ]
     ],

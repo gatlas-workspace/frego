@@ -116,7 +116,7 @@ export default async function BusinessesPage({ searchParams }: { searchParams: P
                   .filter((f) => !HIDDEN_FACTS.includes(f.label))
                   .flatMap((f) => {
                     const row = (
-                      <KeyValue key={f.label} label={f.label} labelWidth={120}>
+                      <KeyValue key={f.label} label={f.label} labelWidth={136}>
                         {f.value}
                       </KeyValue>
                     );
@@ -124,7 +124,7 @@ export default async function BusinessesPage({ searchParams }: { searchParams: P
                     // WebQtDoanhNghiep: "Loại trên bản đồ" + "Sửa loại" (Chỉ Vận hành). Đổi loại cần lệnh mới (G14, chờ chốt 6 ngành P11).
                     return [
                       row,
-                      <KeyValue key="loai" label="Loại trên bản đồ" labelWidth={120}>
+                      <KeyValue key="loai" label="Loại trên bản đồ" labelWidth={136}>
                         <span className="flex flex-col items-start gap-1.5">
                           {d.categoryText}
                           <RoleGate role={role} allow={OPS} id="qt5-vanhanh" notePlacement="below" lockedLabel="Sửa loại" lockedSize="sm">

@@ -7,15 +7,14 @@
  */
 import { Pressable, View } from 'react-native';
 import type { ExploreDealTicket, ExplorePlaceDetail } from '@frego/core';
-import { Button, Chip, focusRingStyle, Icon, Object3D, T, Ticket, useFocusRing } from '@/components/ui';
-import { Pop, pressScale } from '@/components/motion';
-import { colors, HIT, iconSize, radius } from '@/theme/tokens';
+import { Button, Chip, focusRingStyle, Icon, IconButton, Object3D, T, Ticket, useFocusRing } from '@/components/ui';
+import { pressScale } from '@/components/motion';
+import { colors, HIT, iconSize } from '@/theme/tokens';
 
 export interface PlaceDetailProps {
   detail: ExplorePlaceDetail;
   titleId: string;
   onToggleLike: () => void;
-  likePopKey?: number;
   onShare: () => void;
   onLikers: () => void;
   onDirections: () => void;
@@ -23,40 +22,6 @@ export interface PlaceDetailProps {
   booking: boolean;
   /** Bấm vé mã của quán gần đó → mở tấm quán. */
   onOpenShop: (ref: string) => void;
-}
-
-function SquareIconButton({ icon, label, onPress, on, pressed, popKey }: { icon: 'heart' | 'share'; label: string; onPress: () => void; on?: boolean; pressed?: boolean; popKey?: number }) {
-  const ring = useFocusRing();
-  return (
-    <Pressable
-      onPress={onPress}
-      onFocus={ring.onFocus}
-      onBlur={ring.onBlur}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={pressed === undefined ? undefined : { selected: pressed }}
-      aria-pressed={pressed}
-      style={({ pressed: p }) => [
-        {
-          width: HIT,
-          height: HIT,
-          borderRadius: radius.chip,
-          alignItems: 'center',
-          justifyContent: 'center',
-          // Đã thích: không viền (`.kq-ic` không `.e0`); còn lại thẻ `.e0` viền 1 `line`.
-          borderWidth: on ? 0 : 1,
-          borderColor: colors.line,
-          backgroundColor: colors.surface,
-        },
-        pressScale(p),
-        focusRingStyle(ring.visible),
-      ]}
-    >
-      <Pop from={0.85} duration={160} trigger={popKey} skipMount fade={false}>
-        <Icon name={icon} size={iconSize.lg} color={on ? colors.bad : colors.ink} filled={on} />
-      </Pop>
-    </Pressable>
-  );
 }
 
 function DealTicket({ t, title, sub, onPress, a11y }: { t: ExploreDealTicket; title: string; sub: string; onPress?: () => void; a11y?: string }) {
@@ -89,7 +54,7 @@ function DealTicket({ t, title, sub, onPress, a11y }: { t: ExploreDealTicket; ti
   );
 }
 
-export function PlaceDetail({ detail: d, titleId, onToggleLike, likePopKey, onShare, onLikers, onDirections, onBook, booking, onOpenShop }: PlaceDetailProps) {
+export function PlaceDetail({ detail: d, titleId, onToggleLike, onShare, onLikers, onDirections, onBook, booking, onOpenShop }: PlaceDetailProps) {
   const likesRing = useFocusRing();
   const open = d.openText.startsWith('Đang mở');
   return (
@@ -109,15 +74,9 @@ export function PlaceDetail({ detail: d, titleId, onToggleLike, likePopKey, onSh
           ) : null}
         </View>
         <View style={{ flexDirection: 'row', gap: 6 }}>
-          <SquareIconButton
-            icon="heart"
-            on={d.liked}
-            pressed={d.liked}
-            popKey={likePopKey}
-            label={d.liked ? `Bỏ thích ${d.name}` : `Thích ${d.name}`}
-            onPress={onToggleLike}
-          />
-          <SquareIconButton icon="share" label={`Chia sẻ ${d.name}`} onPress={onShare} />
+          {/* `.kq-ic`: 44 bo 14, icon 20; đã thích thì nền `badSoft`, tim đặc `bad`, không viền. */}
+          <IconButton like={d.liked} likeTarget={d.name} onPress={onToggleLike} variant="e0" shape="rounded" iconSize={iconSize.md} />
+          <IconButton icon="share" accessibilityLabel={`Chia sẻ ${d.name}`} onPress={onShare} variant="e0" shape="rounded" iconSize={iconSize.md} />
         </View>
       </View>
 

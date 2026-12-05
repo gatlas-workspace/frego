@@ -1,4 +1,5 @@
-// V32-QuyenRiengTu · Bạn chọn chia sẻ gì với Frego (luồng bắt đầu, sau V32-ThongTin). Tiếp tục → Trang chủ.
+// V32-QuyenRiengTu · Bạn chọn chia sẻ gì với Frego (luồng bắt đầu, sau V32-ThongTin). Tiếp tục → Trang chủ, hoặc `returnTo`
+// (màn đã mở hộp V32-YeuCauDangNhap, chuyển tiếp từ V32-QuaChaoMung qua V32-ThongTin).
 // Đường dẫn cũ `/quyen-rieng-tu?tu=tai-khoan` (mở từ Tài khoản, Ví, Chi tiết voucher, Cài đặt thông báo) nay là V32-QuyenDuLieu ở
 // `/quyen-du-lieu`; giữ để các link cũ vẫn chạy.
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
@@ -10,6 +11,7 @@ import { ConsentList, consentPatch } from '@/components/screens/account/ConsentL
 import { DataRightsScreen } from '@/components/screens/account/DataRightsScreen';
 import { POLICY_URL, openUrl } from '@/components/screens/account/links';
 import { resetTo } from '@/components/screens/account/navigation';
+import { safeReturnTo } from '@/components/screens/account/styles';
 import { useSettings } from '@/components/screens/account/useSettings';
 import { TextWordmark } from '@/components/screens/account/WelcomeArt';
 import { useApi } from '@/lib/api';
@@ -25,6 +27,8 @@ function ConsentOnboarding() {
   const insets = useSafeAreaInsets();
   const { status, svc } = useApi();
   const { query, set, saveError } = useSettings<Consents>('consents', () => svc.getConsents(), (patch) => svc.updateConsents(patch));
+  const params = useLocalSearchParams<{ returnTo?: string }>();
+  const returnTo = safeReturnTo(params.returnTo);
 
   if (status === 'signedOut') return <Redirect href="/chao-mung" />;
 
@@ -82,7 +86,7 @@ function ConsentOnboarding() {
         />
       </ScrollView>
       <BottomBar flat>
-        <Button label="Tiếp tục" onPress={() => resetTo('/')} />
+        <Button label="Tiếp tục" onPress={() => resetTo(returnTo ?? '/')} />
       </BottomBar>
     </View>
   );

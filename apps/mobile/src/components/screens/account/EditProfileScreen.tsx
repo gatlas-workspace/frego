@@ -5,11 +5,10 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import { brand, formatDate, type MeView, type VehicleClass } from '@frego/core';
-import { BottomBar, Button, Field, ScreenHeader, StateView, T } from '@/components/ui';
+import { BottomBar, Button, Field, ObjectNote, ScreenHeader, StateView, T } from '@/components/ui';
 import { refreshAll, useApi } from '@/lib/api';
 import { colors, space } from '@/theme/tokens';
 import { AvatarPicker, AvatarSheet } from './AvatarPicker';
-import { ObjectNote } from './ObjectNote';
 import { InterestChips, VehiclePrefTiles } from './ProfileChoices';
 import { checkBirthday, maskBirthday, useAvatarPick } from './profile-form';
 

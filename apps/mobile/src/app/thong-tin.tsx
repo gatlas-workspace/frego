@@ -1,5 +1,5 @@
 // V32-ThongTin · Cho Frego biết thêm về bạn (luồng bắt đầu): ảnh, tên gọi, ngày sinh, sở thích, loại xe, mã giới thiệu.
-// Không bắt buộc, có "Bỏ qua, điền sau". Xong → V32-QuyenRiengTu.
+// Không bắt buộc, có "Bỏ qua, điền sau". Xong → V32-QuyenRiengTu (chuyển tiếp `returnTo` nếu có, xem V32-QuaChaoMung).
 // Đường dẫn cũ `/thong-tin?tu=tai-khoan` (sửa từ Tài khoản) nay là V32-SuaThongTin ở `/sua-thong-tin`; giữ để link cũ vẫn chạy.
 import { useQuery } from '@tanstack/react-query';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
@@ -7,18 +7,23 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { brand, formatDate, type MeView, type VehicleClass } from '@frego/core';
-import { BottomBar, Button, Field, StateView, T } from '@/components/ui';
+import { BottomBar, Button, Field, ObjectNote, StateView, T } from '@/components/ui';
 import { AvatarPicker, AvatarSheet } from '@/components/screens/account/AvatarPicker';
 import { EditProfileScreen } from '@/components/screens/account/EditProfileScreen';
-import { ObjectNote } from '@/components/screens/account/ObjectNote';
 import { InterestChips, VehiclePrefTiles } from '@/components/screens/account/ProfileChoices';
 import { checkBirthday, maskBirthday, useAvatarPick } from '@/components/screens/account/profile-form';
+import { safeReturnTo } from '@/components/screens/account/styles';
 import { ReferralCodeInput, useReferralCheck } from '@/components/screens/account/ReferralCodeInput';
 import { refreshAll, useApi } from '@/lib/api';
 import { colors, layout, space } from '@/theme/tokens';
 
 const TITLE = `Cho ${brand.name} biết thêm về bạn`;
-const next = () => router.push('/quyen-rieng-tu');
+/** Sang V32-QuyenRiengTu, giữ `returnTo` (đường dẫn quay về sau khi xong luồng bắt đầu). */
+function useNext() {
+  const params = useLocalSearchParams<{ returnTo?: string }>();
+  const returnTo = safeReturnTo(params.returnTo);
+  return () => router.push(returnTo ? { pathname: '/quyen-rieng-tu', params: { returnTo } } : '/quyen-rieng-tu');
+}
 
 export default function ThongTinScreen() {
   const { tu } = useLocalSearchParams<{ tu?: string }>();
@@ -31,6 +36,7 @@ function OnboardingProfile() {
   const { status, svc } = useApi();
   const me = useQuery({ queryKey: ['me'], queryFn: () => svc.getMe(), enabled: status === 'signedIn' });
   const topPad = Math.max(insets.top + 12, layout.topInset);
+  const next = useNext();
 
   if (status === 'signedOut') return <Redirect href="/chao-mung" />;
 
@@ -56,6 +62,7 @@ function OnboardingProfile() {
 
 function ProfileForm({ me, topPad }: { me: MeView; topPad: number }) {
   const { svc } = useApi();
+  const next = useNext();
   const p = me.profile;
   const [avatar, setAvatar] = useState<string | null>(p.avatarUrl);
   const [name, setName] = useState(p.displayName);

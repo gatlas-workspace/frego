@@ -1,13 +1,16 @@
 // 5j1 · V32-RuBanChonNoi: tấm "Rủ bạn cùng đến" trên bản đồ, bước 1/2 chọn nơi. Không có nút X (góp ý 04/12/2026):
 // đóng bằng tay nắm hoặc bấm nền tối. Nút "Tiếp: chọn bạn" chỉ chuyển màn (không ghi gì).
+// Bảng vẽ tấm nổi trên màn trước (bản đồ Khám phá): route này mở dạng `transparentModal` (khai báo ở app/_layout.tsx,
+// kèm `contentStyle` trong suốt), nên tấm không vẽ nền bản đồ giả nữa; nền là màn trước + lớp phủ tối.
 import { Redirect, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { stripDiacritics, type MeetupPlaceOption } from '@frego/core';
-import { Button, Chip, MapRoute, Object3D, RadioMark, SearchField, Selectable, Sheet, StateView, T } from '@/components/ui';
+import { Button, Chip, Object3D, SearchField, Selectable, Sheet, StateView, T } from '@/components/ui';
 import { MeetupSection, PrivacyNote } from '@/components/screens/meetup/MeetupParts';
 import { useMeetupPlaces } from '@/components/screens/meetup/useMeetup';
 import { useApi } from '@/lib/api';
+import { haptics } from '@/lib/haptics';
 import { space } from '@/theme/tokens';
 
 const fold = (s: string) => stripDiacritics(s).toLowerCase().trim();
@@ -21,6 +24,7 @@ function PlaceRow({ o, selected, onPick }: { o: MeetupPlaceOption; selected: boo
   return (
     <Selectable
       wide
+      radio
       selected={selected}
       onPress={onPick}
       accessibilityLabel={[o.place.name, o.sub, o.deal?.chipText].filter(Boolean).join(', ')}
@@ -36,7 +40,6 @@ function PlaceRow({ o, selected, onPick }: { o: MeetupPlaceOption; selected: boo
         </T>
         {o.deal ? <Chip text={o.deal.chipText} tone="deal" size="sm" style={{ marginTop: 4 }} /> : null}
       </View>
-      <RadioMark selected={selected} />
     </Selectable>
   );
 }
@@ -63,7 +66,15 @@ export default function RuBanChonNoiScreen() {
       <MeetupSection title={title}>
         <View accessibilityRole="radiogroup" accessibilityLabel={title} style={{ gap: space[2] }}>
           {rows.map((o) => (
-            <PlaceRow key={o.key} o={o} selected={picked?.key === o.key} onPick={() => setPick(o.key)} />
+            <PlaceRow
+              key={o.key}
+              o={o}
+              selected={picked?.key === o.key}
+              onPick={() => {
+                if (picked?.key !== o.key) haptics.selection();
+                setPick(o.key);
+              }}
+            />
           ))}
         </View>
       </MeetupSection>
@@ -73,7 +84,6 @@ export default function RuBanChonNoiScreen() {
   return (
     <Sheet
       kind="screen"
-      backdrop={<MapRoute height="100%" labels={false} />}
       onClose={close}
       closeLabel="Đóng, về bản đồ"
       showClose={false}

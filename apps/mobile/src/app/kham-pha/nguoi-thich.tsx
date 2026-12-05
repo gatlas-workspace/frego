@@ -5,12 +5,11 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, View } from 'react-native';
-import { Avatar, Card, focusRingStyle, Icon, ListCard, Object3D, StateView, T, useFocusRing } from '@/components/ui';
-import { pressScale } from '@/components/motion';
+import { ScrollView, View } from 'react-native';
+import { Avatar, Card, ListCard, Object3D, StateView, T, TextLink } from '@/components/ui';
 import { ExploreHeader } from '@/components/explore/ExploreHeader';
 import { EXPLORE_QK, useExplore } from '@/components/explore/useExplore';
-import { colors, HIT, iconSize } from '@/theme/tokens';
+import { colors } from '@/theme/tokens';
 
 function LikerRow({ name, first }: { name: string; first: boolean }) {
   return (
@@ -41,7 +40,6 @@ export default function ExploreLikersScreen() {
   const placeName = name ?? '';
   const likers = useQuery({ queryKey: [EXPLORE_QK, 'likers', ref], queryFn: () => ex.likers(ref!), enabled: !!ref });
   const settings = useQuery({ queryKey: [EXPLORE_QK, 'settings'], queryFn: () => ex.settings() });
-  const linkRing = useFocusRing();
 
   const d = likers.data;
   const empty = !!d && d.names.length === 0 && !d.othersText && !d.likedByMe;
@@ -99,23 +97,13 @@ export default function ExploreLikersScreen() {
               <T variant="card" accessibilityRole="header">
                 Tên bạn đang ẩn với người khác
               </T>
-              <Pressable
+              <TextLink
+                label="Bật hiện tên"
+                chevron
                 onPress={() => router.push('/kham-pha/hanh-trinh')}
-                onFocus={linkRing.onFocus}
-                onBlur={linkRing.onBlur}
-                accessibilityRole="link"
                 accessibilityLabel="Bật hiện tên ở Bản đồ khám phá"
-                style={({ pressed }) => [
-                  { alignSelf: 'flex-start', minHeight: HIT, minWidth: HIT, flexDirection: 'row', alignItems: 'center', gap: 4 },
-                  pressScale(pressed),
-                  focusRingStyle(linkRing.visible),
-                ]}
-              >
-                <T variant="meta" color={colors.primary}>
-                  Bật hiện tên
-                </T>
-                <Icon name="chev" size={iconSize.sm} color={colors.primary} />
-              </Pressable>
+                style={{ alignSelf: 'flex-start' }}
+              />
             </View>
           </Card>
         ) : null}

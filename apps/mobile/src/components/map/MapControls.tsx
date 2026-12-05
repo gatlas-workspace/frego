@@ -1,31 +1,10 @@
-import { Pressable, View } from 'react-native';
-import type { IconName } from '@frego/core';
-import { Icon, T } from '@/components/ui';
-import { colors, elevation, HIT, radius, shadow } from '@/theme/tokens';
+import { View } from 'react-native';
+import { T } from '@/components/ui';
+import { MapSquareButton } from '@/components/ui/MapSquareButton';
+import { colors, shadow } from '@/theme/tokens';
 
-function SquareButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => ({ width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
-    >
-      <Icon name={icon} size={20} color={colors.ink2} />
-    </Pressable>
-  );
-}
-
-/** Nút +/− (góc trên phải): khối `.e1` rộng 44 bo 16 (V32-ChonTrenBanDo, V32-ChonDiemDonBanDo). */
-export function ZoomButtons({ onZoomIn, onZoomOut }: { onZoomIn: () => void; onZoomOut: () => void }) {
-  return (
-    <View style={[elevation.e1, { width: HIT, borderRadius: radius.row, overflow: 'hidden' }]}>
-      <SquareButton icon="plus" label="Phóng to bản đồ" onPress={onZoomIn} />
-      <View style={{ height: 1, backgroundColor: colors.line }} />
-      <SquareButton icon="minus" label="Thu nhỏ bản đồ" onPress={onZoomOut} />
-    </View>
-  );
-}
+/** Nút +/− nay ở thư viện (`components/ui/ZoomButtons`); giữ lối cũ cho nơi đang import từ đây. */
+export { ZoomButtons } from '@/components/ui/ZoomButtons';
 
 /** Ô đếm quán có voucher dùng được + nút canh lại bản đồ (góc dưới phải, như ô "Doanh nghiệp 79 / 1.111" của thongtincty). */
 export function SponsorCounter({ count, onRecenter }: { count: number; onRecenter: () => void }) {
@@ -52,7 +31,7 @@ export function SponsorCounter({ count, onRecenter }: { count: number; onRecente
         </T>
       </View>
       <View style={{ width: 1, alignSelf: 'stretch', marginVertical: 10, marginLeft: 12, backgroundColor: colors.line }} />
-      <SquareButton icon="locate" label="Canh lại bản đồ theo chuyến" onPress={onRecenter} />
+      <MapSquareButton icon="locate" accessibilityLabel="Canh lại bản đồ theo chuyến" onPress={onRecenter} />
     </View>
   );
 }

@@ -6,9 +6,9 @@
  */
 import { Pressable, View } from 'react-native';
 import type { ExploreRow } from '@frego/core';
-import { Chip, focusRingStyle, Icon, Object3D, T, useFocusRing } from '@/components/ui';
-import { Pop, pressScale } from '@/components/motion';
-import { colors, HIT, iconSize, radius } from '@/theme/tokens';
+import { Chip, focusRingStyle, Icon, IconButton, Object3D, T, useFocusRing } from '@/components/ui';
+import { pressScale } from '@/components/motion';
+import { colors, iconSize, radius } from '@/theme/tokens';
 import { HeartBadge } from './pins';
 
 export type ExploreRowVariant = 'suggest' | 'recent' | 'frequent' | 'list';
@@ -17,12 +17,10 @@ export interface ExploreRowItemProps {
   row: ExploreRow;
   variant: ExploreRowVariant;
   onPress: () => void;
-  /** Thả tim / bỏ tim (tab Đề xuất, Gần đây). */
+  /** Thả tim / bỏ tim (tab Đề xuất, Gần đây). Tim bật 0.85 → 1 trong 160 ms khi vừa thích (`IconButton like`). */
   onToggleLike?: () => void;
   /** Nhãn "Mới" (vừa thêm ở phiên này, tab Gần đây). */
   isNew?: boolean;
-  /** Vừa thả tim: icon bật 0.85 → 1 trong 160 ms. */
-  popKey?: number;
 }
 
 function Tile({ row }: { row: ExploreRow }) {
@@ -34,9 +32,8 @@ function Tile({ row }: { row: ExploreRow }) {
   );
 }
 
-export function ExploreRowItem({ row, variant, onPress, onToggleLike, isNew, popKey }: ExploreRowItemProps) {
+export function ExploreRowItem({ row, variant, onPress, onToggleLike, isNew }: ExploreRowItemProps) {
   const ring = useFocusRing();
-  const heartRing = useFocusRing();
   if (variant === 'list') {
     return (
       <Pressable
@@ -128,24 +125,13 @@ export function ExploreRowItem({ row, variant, onPress, onToggleLike, isNew, pop
           {row.countText}
         </T>
       ) : onToggleLike ? (
-        <Pressable
+        <IconButton
+          like={row.liked}
           onPress={onToggleLike}
-          onFocus={heartRing.onFocus}
-          onBlur={heartRing.onBlur}
-          accessibilityRole="button"
+          variant="plain"
+          iconColor={colors.muted}
           accessibilityLabel={row.liked ? `Bỏ ${row.name} khỏi bản đồ của bạn` : `Thêm ${row.name} vào bản đồ của bạn`}
-          accessibilityState={{ selected: row.liked }}
-          aria-pressed={row.liked}
-          style={({ pressed }) => [
-            { width: HIT, height: HIT, borderRadius: HIT / 2, alignItems: 'center', justifyContent: 'center' },
-            pressScale(pressed),
-            focusRingStyle(heartRing.visible),
-          ]}
-        >
-          <Pop from={0.85} duration={160} trigger={popKey} skipMount fade={false}>
-            <Icon name="heart" size={iconSize.lg} color={row.liked ? colors.bad : colors.muted} />
-          </Pop>
-        </Pressable>
+        />
       ) : null}
     </View>
   );

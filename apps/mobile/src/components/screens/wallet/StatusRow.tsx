@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { AccessibilityInfo, Platform, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { Object3DKey } from '@frego/core';
-import { Icon, Object3D, T } from '@/components/ui';
+import { Icon, InfoNote, Object3D, T } from '@/components/ui';
 import { Celebrate } from '@/components/motion';
 import { colors, HIT, iconSize, radius } from '@/theme/tokens';
 
@@ -79,34 +79,13 @@ export function StatusRow({ text, actionLabel, onAction, object = 'gift', celebr
   );
 }
 
-/** Ô xác nhận xanh `.cm-ok` (V32-ChiTietMa: "Hợp với bạn…", "Cảm ơn bạn…"): nền `goodBg`, chữ t-sub 600 `goodInk`, dấu tích 16. */
+/**
+ * Ô xác nhận xanh `.cm-ok` (V32-ChiTietMa: "Hợp với bạn…", "Cảm ơn bạn…"): nay là `InfoNote tone="good" size="sm"`
+ * của thư viện (nền `goodBg`, chữ 600 `goodInk`, dấu tích 16). Giữ thêm lời đọc một lần trên iOS khi `live`.
+ */
 export function GoodNote({ text, live, style }: { text: string; live?: boolean; style?: StyleProp<ViewStyle> }) {
   useAnnounce(live ? text : '');
-  return (
-    <View
-      role={live ? 'status' : undefined}
-      accessibilityLiveRegion={live ? 'polite' : undefined}
-      style={[
-        {
-          paddingVertical: 10,
-          paddingHorizontal: 12,
-          borderRadius: radius.buttonSm,
-          backgroundColor: colors.goodBg,
-          flexDirection: 'row',
-          alignItems: 'flex-start',
-          gap: 8,
-        },
-        style,
-      ]}
-    >
-      <View style={{ marginTop: 2 }}>
-        <Icon name="check" size={iconSize.sm} color={colors.goodInk} />
-      </View>
-      <T variant="sub" weight={600} color={colors.goodInk} style={{ flex: 1, minWidth: 0 }}>
-        {text}
-      </T>
-    </View>
-  );
+  return <InfoNote tone="good" size="sm" icon="check" text={text} live={live} style={style} />;
 }
 
 /** Khối trạng thái cao 56 thay cho nút chính sau khi bấm (VD "Đã chép mã, đang mở Grab"): nền `primarySoft`, chữ 16/700 `primary`. */
