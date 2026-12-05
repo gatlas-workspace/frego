@@ -1,0 +1,9 @@
+{
+  "useMarkdownLinks": true,
+  "newLinkFormat": "relative",
+  "alwaysUpdateLinks": false,
+  "userIgnoreFilters": [
+    "logo-de-xuat/",
+    "design/v32/check31.py"
+  ]
+}

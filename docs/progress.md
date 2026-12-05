@@ -1,6 +1,6 @@
 # Tiến độ
 
-Cập nhật: 04/12/2026
+Cập nhật: 05/12/2026 · Trạng thái mới nhất: mục cuối file. Mục "Bước tiếp theo" ở dòng 333 viết 04/12, trước khi đổi sang C rồi về A; bước hiện hành ở mục cuối file.
 
 ## Đã xong
 
@@ -173,6 +173,153 @@ Cập nhật: 04/12/2026
   - Đã đẩy nhánh `web-cloudflare` (commit 94634e0, nền `ban-3-ui-v3`, kèm toàn bộ thay đổi trên máy từ 27/11) lên github.com/gatlas-workspace/frego. Chưa gộp vào main.
   - Đã nối Workers Builds (05/12, tài khoản Cloudflare Gatlas.ecosystem – nơi có zone frego.vn): app GitHub "Cloudflare Workers and Pages" cài trên gatlas-workspace, chỉ repo frego; Worker `frego-web`, thư mục gốc `apps/web`, build `npx opennextjs-cloudflare build`, deploy `npx opennextjs-cloudflare deploy`, nhánh production `web-cloudflare` (đổi về main sau khi gộp), tắt preview builds, dùng build token có sẵn "thongtincty build token".
   - Máy này không có `pnpm` trên PATH (Node 25 không kèm corepack): dùng `npx -y pnpm@10.28.0 …`.
+- **Skill thiết kế + đề xuất UI v3.2 (05/12/2026)**
+  - Đã thêm 6 skill vào `.claude/skills/` (ui-ux-pro-max, frontend-design, emil-design-eng, animate-expo, animate, app-store-screenshots), lấy từ bài TikTok "5 Skills giúp Claude thiết kế đẹp như designer". Nguồn, commit, giấy phép ghi ở `.claude/skills/README.md`. gstack chưa cài vì setup tự cài bun và có telemetry; chỉ dùng thang chấm 0–10 của nó.
+  - Rà v3.1 bằng các skill: điểm trung bình 6,3/10, thấp nhất ở trạng thái tải/trống/lỗi (4) và dồn điểm nhấn. Đề xuất 10 thay đổi chung GC-01..10: thang chữ, chữ số đều độ rộng, focus 2 lớp, 1 nút tím đặc mỗi màn, chip lọc, nhấn, cuống vé theo nguồn, icon 16/20/24, mẫu trạng thái, giá đổi có chiều. Giữ Be Vietnam Pro; Plus Jakarta Sans, Bricolage Grotesque chỉ là mẫu.
+  - Canvas bản `1796455524-caba`, trang UI v3.1, nhóm "6 · v3.2 đề xuất": bảng Tổng hợp `V32-DeXuat`, bảng Thành phần `V32-ThanhPhan`, 6 cặp trước/sau (Trang chủ, So giá, Gắn voucher, Mở app, Ví voucher, Điểm thưởng). Bản "trước" `V31Truoc-*` là bản sao y nguyên V31. Không đổi màn V31 nào, chưa sửa code app.
+  - Bản `1796455994-b78b` (góp ý canvas "bản cũ ok hơn"): Ví voucher v3.2 giữ lại thẻ tím "Bạn đã tiết kiệm" của v3.1 (đã chốt).
+  - Bản `1796458929-da62` (theo yêu cầu "làm hết v3.2 bên cạnh v3.1"): đã có v3.2 cho cả 54 màn app của trang UI v3.1. Mỗi màn V32-X nằm ngay bên phải V31-X, tiêu đề có "· v3.2"; cột trang v3.1 dãn từ 470 lên 920. Các màn V32 bấm qua lại với nhau, không còn link sang V31. Đã bỏ 6 bản sao `V31Truoc-*` và chú thích cặp cũ khỏi canvas; các file vẫn còn trong dự án canvas. Nhóm 6 chỉ còn hai bảng Tổng hợp và Thành phần.
+    - Không làm v3.2 cho: KhamPhaLuotDung (tính năng đã bỏ), ThanhPhanDiaDiem (danh mục icon 3D), ThanhPhan (đã có V32-ThanhPhan).
+    - Công thức chuyển V31→V32 cùng script chuẩn hoá và xếp cặp nằm trong thư mục tạm của phiên, chưa lưu vào repo. Mẫu chung: lớp chữ t-*, giá p-*, một nút tím đặc mỗi màn, btn-2/btn-o, sel-on/off, fchip, cuống vé stub-brand/stub-deal kèm nhãn nguồn, icon 16/20/24, row-press.
+    - Còn lệch cần chủ sản phẩm chốt (thừa hưởng từ v3.1):
+      - nút cao 52 hay 56;
+      - kiểu nút đóng ở tấm trượt;
+      - hình cuống vé của cùng một voucher;
+      - độ đậm t-meta;
+      - màu nút xoá;
+      - viền ô nhập #C9CDD8 (tương phản khoảng 1,6:1) và kiểu focus ô nhập;
+      - màu cuống Green SM ở Chào mừng.
+    - Bản `1796460338-c9f7`, theo góp ý canvas "card ver 3.1 ok hơn và gọn hơn": thẻ vé (.tk) ở 12 màn v3.2 đã quay về markup và cỡ chữ của v3.1. Bỏ dòng "Dùng cho …" và nhãn nguồn; hãng và loại xe lại nằm dưới số tiền. Chỉ giữ nút nền tím nhạt (btn-2) và link sang V32. Đây là quyết định đã chốt: mẫu "cuống vé theo nguồn" (GC-07) không dùng nữa.
+    - Bản `1796460542-b9b0`, theo góp ý canvas "để icon quán ăn bên trái dễ nhầm là giảm giá ở quán": mã quán tặng dùng để đi xe nên cuống vé dùng hình xe kèm logo hãng; tên quán nằm ở thân vé. Đã đổi ở 5 màn v3.2: YeuCauDangNhap, ViVoucher, MaKhongConDung (2 thẻ), GanVoucher (template: thẻ stub-deal lấy hình xe và logo của nhóm hãng), ThanhPhan. Hình quán giữ ở ghim bản đồ, thẻ địa điểm, dải "Đi tới quán này", thông báo, ưu đãi tại quán. Chi tiết voucher chưa đổi (hình quán ở đầu thẻ tím), chờ chủ sản phẩm.
+    - Bản `1796461062-82c2`, theo góp ý "logo quán nên để cạnh tên quán": icon quán 20px đặt trước tên quán ở thân vé (ViVoucher, YeuCauDangNhap, MaKhongConDung, GanVoucher, KhamPhaDiaDiem, ThanhPhan). Riêng MaKhongConDung, chip trạng thái chuyển xuống dòng "Quán tài trợ" và dòng này bỏ số tiền. Bản v3.1 giữ nguyên để đối chiếu.
+    - Bản `1796461190-eb10`, theo góp ý "chỉ bỏ card chứ không bỏ trang": đã thêm `V32-KhamPhaLuotDung` (5h) cạnh v3.1. Màn này là bản đồ Khám phá v3.2, đã bỏ thẻ "Bạn đã ở quanh … Xác nhận", báo hoàn tác và tấm chọn nơi; giống 5a. Lần lưu từ trang canvas (bản 1796461064-980f) đã gỡ 6 file `V31Truoc-*` khỏi artifact. Các file này là bản sao y nguyên V31, vẫn còn ở thư mục tạm của phiên.
+    - Bản `1796461386-fafc`, theo góp ý "thêm icon Bạn bè bên trái" (mời bạn bè cùng đến một địa điểm): 5h v3.2 có nút tròn 44px, icon hai người, ở góc dưới bên trái bản đồ, đối xứng với nút "Về vị trí". Nút chưa có hành động. Luồng mời (chọn bạn, chọn nơi, gửi lời mời) chưa vẽ; chưa thêm vào 5a và các màn bản đồ khác, chờ chủ sản phẩm chọn.
+    - Bản `1796462818-1463`, theo yêu cầu "tìm icon 3D rồi vẽ luồng mời bạn bè":
+      - Nút Bạn bè ở 5h dùng vật 3D Thiings "Buddy" (tròn 52px); bấm mở luồng 5j.
+      - Thêm 4 vật 3D Thiings cho luồng: phong bì thư mời, pháo giấy, nhóm người, bàn tay vẫy.
+      - 6 màn mới, đặt một hàng dưới 5a1–5g, có tiêu đề và ghi chú giả định:
+        - 5j1 `V32-RuBanChonNoi`: tấm chọn nơi trên bản đồ, không có nút X;
+        - 5j2 `V32-RuBanChonBan`: chọn giờ, chọn bạn từ danh bạ, mời qua Zalo, Messenger hoặc chép link (có cách chép tay);
+        - 5j3 `V32-RuBanDaGui`: ai đi, ai chưa trả lời, nhắc lại, hủy hẹn;
+        - 5j4 `V32-RuBanNhan`: bạn bè nhận lời mời, chọn Bận hoặc Mình đi;
+        - 5j5 `V32-RuBanDongY`: đã nhận lời, Chỉ đường hoặc Đặt xe, thêm vào lịch;
+        - 5j6 `V32-RuBanWeb`: trang web `/r/[mã]` mở trong Zalo, font Inter.
+      - Màn Thông báo v3.2 thêm tin "Lan N. sẽ đi Cà phê Mây cùng bạn" dẫn về 5j3. Tin VPBank chuyển sang đã đọc để tổng chưa đọc vẫn là 3.
+      - Giả định chờ duyệt: không chia sẻ vị trí, chỉ có câu trả lời Đi/Bận; không có thưởng hay mã riêng cho nhóm.
+      - Link chia sẻ Messenger cần app_id thật khi code.
+      - Ảnh tổng: `docs/design/luong-5j-ru-ban.png`.
+    - Bản `1796463418-6bd1`, theo góp ý "tự động thêm vào lịch nếu đồng ý; đưa vào Tài khoản; setup lịch để thông báo":
+      - 5j5 bỏ nút "Thêm vào lịch", thay bằng dòng "Đã tự thêm vào lịch · Nhắc bạn lúc 14:30" kèm link Đổi; báo bận thì "Đã xóa khỏi lịch".
+      - 5j3 có dòng "Đã thêm vào lịch · nhắc lúc 14:30".
+      - Tài khoản (4a) thêm hàng "Lịch hẹn và nhắc".
+      - Màn mới 4j `V32-LichHen`: tự thêm vào lịch, chọn lịch, quyền Lịch; mốc nhắc chọn nhiều (mặc định 30 phút và 1 ngày; câu ví dụ tự tính giờ, bỏ mốc đã qua); thông báo về hẹn; giờ yên lặng 22:00–07:00; dòng riêng tư "không đọc sự kiện khác trong lịch".
+      - Khi code: thêm quyền Lịch (expo-calendar, cần hỏi trước khi thêm thư viện) và mục Lịch ở 0e Quyền dữ liệu.
+    - Bản `1796463630-770f` (05/12/2026), theo yêu cầu "copy các ver 3.2 sang một page mới":
+      - Người dùng chọn cách "chuyển sang, để lại ghi chú". Canvas chỉ cho mỗi file hiện ở 1 trang, nên không nhân bản file.
+      - Trang mới **"UI v3.2 · bản chốt để code"** (id `ui-v32`, ngay sau trang v3.1) có 64 bảng V32:
+        - 55 màn cũ, 6 màn 5j, màn 4j;
+        - 2 bảng tổng hợp và thành phần.
+      - Bố cục trang mới:
+        - giữ 6 nhóm (0–5) theo hàng như trang v3.1, mỗi hàng xếp sát từ trái, bước 430;
+        - có tiêu đề nhóm và ghi chú xanh (đã chốt / còn chờ duyệt);
+        - tiêu đề bảng bỏ đuôi "· v3.2"; màn mới ghi "· mới".
+      - Trang v3.1 còn 57 màn v3.1, kèm ghi chú trỏ sang trang mới.
+      - Không đổi file màn nào, chỉ đổi `canvas.json`. Bản trước khi chuyển ở scratchpad `uirev/canvas_before_v32page.json`.
+      - Bước tiếp: chủ sản phẩm góp ý trên trang v3.2, rồi viết kế hoạch code vào `docs/plan.md` để duyệt.
+      - Cách làm: workflow 11 agent, gồm 6 dựng, 1 soát chéo và 4 sửa; 12 lỗi được báo, đã sửa mọi lỗi mức vừa.
+    - Bước tiếp: chủ sản phẩm góp ý thẳng trên các màn v3.2. Chốt xong thì chuyển v3.2 sang trang riêng "UI v3.2" rồi mới code app.
+  - 05/12/2026 · Rà soát liên kết v3.2 với quản trị và cổng DN, chỉ đọc, chưa sửa code:
+    - Báo cáo `docs/ra-soat-v32-admin-dn.md`:
+      - 25 tính năng: 3 đồng bộ, 10 lệch, 12 thiếu;
+      - 24 lỗ hổng đã qua vòng phản biện.
+    - 5 lỗ hổng mức cao:
+      - ví DN chưa bao giờ bị trừ;
+      - `record_trip` không kiểm vùng, giờ, giới hạn mỗi ngày;
+      - mã công khai mới không bao giờ chuyển sang `live`;
+      - `stats` chỉ có dữ liệu mẫu;
+      - tin hẹn gửi không tới app.
+    - Kế hoạch 3 đợt và 9 câu cần chốt ở đầu `docs/plan.md`. Trạng thái: CHỜ DUYỆT.
+    - Chủ sản phẩm chọn **làm canvas trước** và chốt 3 điểm:
+      - tính phí khi người dùng mở app kèm mã;
+      - mã hết hạn cùng chiến dịch;
+      - có mã quầy thật.
+    - Canvas bản `1796467011-69a1` (05/12/2026). Cách làm: workflow 16 agent, gồm 9 dựng, 1 soát chéo (13 lỗi) và 6 sửa.
+      - Web DN:
+        - DN 3: chọn giờ mở cửa hoặc khung giờ riêng, chọn ngày trong tuần; câu về hạn mã và mốc tính phí.
+        - DN 1, DN 4: thêm check-in có ảnh 46, người thích quán 128, lượt xem banner, mã quầy 58/96; cảnh báo ví.
+        - DN 6: khung giờ, ngày; sự kiện "Frego nhắc nạp ví".
+        - DN 7: sửa ghim, địa danh, giờ mở cửa theo ngày, ngành → loại địa điểm.
+        - DN 0: thêm ô địa danh.
+        - **DN 8 mới `WebDnQuangCao`**: banner, ưu đãi tại quầy, ô "Xác nhận mã tại quầy". Sidebar thêm mục "Quảng cáo, ưu đãi".
+      - Web QT:
+        - QT 3: kiểm tra và "Cho hiện" mã công khai, "Mở lại" mã tự ẩn.
+        - QT 7: chạy trừ ví, chạy lại dòng lỗi.
+        - QT 8: suất quà chào mừng 42/50, thêm suất; luật biên nhận email "Chưa bật"; bật/tắt quà.
+        - QT 9: tin đã soạn, nút "Gửi tin đến hạn".
+        - QT 11: ưu đãi chung của hãng.
+        - QT 2: duyệt ưu đãi quầy cùng banner, duyệt địa chỉ mới.
+        - QT 5: sửa loại địa điểm.
+        - QT 1: Cần xử lý 6 việc.
+        - `WebSegmented`: chữ chưa chọn đổi #5F5E5A để đạt tương phản 5,7:1.
+      - App v3.2:
+        - HSD Cà phê Mây thống nhất 31/12/2026 trên 9 màn.
+        - 4h dùng khóa `personalized`; với Minh Anh đang bật, mặc định cho người mới vẫn tắt ở 0e.
+        - Báo giá có lại ô "Nhập số tiền bạn đã trả · +50".
+        - Lịch sử có dòng +10.
+        - Ví có câu về mã quầy.
+      - Theo góp ý trên canvas:
+        - 5j4 nút "Từ chối / Đồng ý";
+        - 5j3 nhãn "Đồng ý";
+        - 5j5 và 4j đổi chữ "báo bận" thành "từ chối".
+    - Còn để ngỏ:
+      - QT 1 chưa đưa vào Cần xử lý: ảnh tại quán, giới thiệu bị giữ, phiếu hỗ trợ. Lý do: canvas QT chưa có màn đích có nội dung đó.
+      - DN 1 có 2 nút "Nạp tiền".
+      - Hỏi chủ sản phẩm: có đổi cuống vé cam (quán tặng) và tím (Frego tặng) về một màu không.
+      - Code các đợt 1–2 trong `docs/plan.md` vẫn chờ duyệt.
+  - 05/12/2026 · Lập kế hoạch code v3.2 và hệ thống build. Chỉ đọc code, chưa sửa code, chưa cài gói.
+    - Khối mới ở đầu `docs/plan.md`, đang CHỜ DUYỆT. Gồm:
+      - hệ thống build: git, CI, staging, EAS, deploy web, migration;
+      - kiến trúc: 6 migration, RPC, service, thành phần UI;
+      - các giai đoạn M0a–M10 kèm test;
+      - chia việc song song, 11 spike, rủi ro;
+      - 45 câu cần chốt, mã B/L/P/T.
+    - Cách làm: workflow 9 agent, gồm 5 khảo sát, 1 tổng hợp, 2 phản biện, 1 sửa.
+    - Lỗi tiền mới tìm thấy, chưa sửa:
+      - app tự tính phí sau khoảng 4 giây (`scheduleCodeUsed`);
+      - `amount` lấy từ máy khách;
+      - không giới hạn mã theo người;
+      - `actor()` gán vai `ops` khi vai rỗng;
+      - chiến dịch dừng vì ví có thể chạy lại khi chưa nạp.
+    - Việc gấp: ảnh 3D, script tô xe và `v32.css` vẫn chỉ nằm trong thư mục tạm của phiên. Cần chép vào repo (câu B11).
+    - Đã chốt cùng ngày:
+      - B11: đã chép xong vào `tools/3d/`, `docs/design/v32/` và `LICENSES.md`.
+      - B1: lấy `main` làm nền.
+      - B3: GitHub Free.
+      - B4 = **C, chuyển hẳn sang Cloudflare.** Lý do: chi phí, gom một nhà cung cấp, tốc độ tại VN.
+    - Bản so sánh A/B/C/D lưu ở `docs/research/so-sanh-db-cloudflare-supabase.md`. Bản này khuyên A.
+    - Kế hoạch cho C ở đầu `docs/plan.md`, đang CHỜ DUYỆT. Cách làm: workflow 8 agent.
+      - Kiến trúc:
+        - Worker `frego-api` cộng với `frego-web`;
+        - một D1, Durable Object chỉ dùng để chặn OTP;
+        - logic tiền viết một lần trong `packages/core/src/commands`, chạy được cả trên DEMO lẫn D1;
+        - lớp quyền `POLICY` lọc cả dòng lẫn cột;
+        - tự làm đăng nhập: OTP SMS, khách, mã email cho DN, Cloudflare Access cho QT.
+      - Ước lượng mới: 31–42 tuần công, tức 2 người mất 23–31 tuần lịch. v3.2 dời 3–5 tháng, nhiều hơn con số 2–3 tháng đã báo lúc chọn C.
+      - Có 6 spike (MC0) và cổng G‑C ở cuối tuần 3. Spike trượt, hoặc pháp chế buộc lưu dữ liệu trong nước, thì chọn lại A hoặc D.
+      - Tìm thêm: `memory.ts` và SQL đang lệch nhau ở 6 điểm. Có 2 lỗi chung của cả hai bản:
+        - khách vẫn cộng điểm và đổi quà được;
+        - nạp ví cộng theo số tiền DN tự khai.
+    - Chốt tiếp:
+      - giữ C, chạy spike trước;
+      - cho tạo tài nguyên `frego-spike-*`, dùng Workers Paid;
+      - thêm `expo-secure-store`;
+      - không miễn trừ quy tắc sửa cả JS lẫn SQL.
+    - Bước tiếp theo: bắt đầu MC0, gồm 6 spike, và M0a, tức git nền main cùng CI. Cần chủ sản phẩm:
+      - đăng nhập Cloudflare cho `wrangler`;
+      - nâng gói Workers Paid;
+      - nộp brandname SMS (CF4);
+      - hỏi pháp chế về nơi lưu dữ liệu (CF1).
+  - Chờ chủ sản phẩm: duyệt các mục v3.2 và 12 việc ở mục 7 bảng Tổng hợp, gồm bỏ thẻ tím ở So giá, tách nút "Đổi", gộp "Chép mã" với "Mở app", nút cao 52 hay 56, font cho số và tiêu đề. Sau khi duyệt mới áp vào V31 và code.
 - Sau bản 3.0.6 (27/11/2026) còn để ngỏ: thông báo thành công ở Báo giá chỉ ghi "+10", chưa nhắc +100 điểm giới thiệu vừa được cộng; `mark_code_used` vẫn tính phí doanh nghiệp khi người dùng *mở app hãng kèm mã* (chưa biết chắc đã dùng) — cần chốt quyết định sản phẩm; trang doanh nghiệp/quản trị vẫn ghi "mã được dùng"; DEMO của app và web quản trị là hai kho dữ liệu riêng; web Next (landing, cổng DN, quản trị, /moi) chưa có chỗ host (05/12/2026: đang đưa lên Cloudflare Workers, xem mục trên).
 - Bản 3.0: chưa chạy `db:test` cho migration 20261127001200 (máy chưa có Postgres 16); link tải app trên trang `/moi/[ma]` đang trỏ về `/#tai-app` vì `brand.web` chưa có link cửa hàng thật; số lượt check-in có ảnh chưa đưa lên báo cáo doanh nghiệp (RPC `business_checkin_count` đã có); chưa thử trên máy thật phần máy ảnh + vị trí của ảnh tại quán (mới thử bản web).
 
@@ -183,10 +330,50 @@ Cập nhật: 04/12/2026
 - `CategoryKey` chưa có ngành làm đẹp (tiệm nail đang dùng tạm "tea").
 - Tab phân đoạn bị cắt chữ ở màn hình 320 px; nhãn "Đã đổi" ở Điểm thưởng chỉ nhớ trong phiên.
 
-## Bước tiếp theo
+## Bước tiếp theo (CŨ, 04/12; xem mục cuối file)
 
 1. Tạo dự án Supabase, `supabase db push`, bật Phone OTP (eSMS/Twilio), Email, Anonymous; tạo tài khoản quản trị; điền `.env`.
 2. Chạy thử luồng app trên Supabase thật (OTP, gắn mã, báo giá) và cổng web (đăng ký doanh nghiệp → duyệt → nạp ví).
 3. Analytics + UTM + sự kiện chuyển đổi (so giá → mở app hãng → báo giá), Sentry.
 4. Pháp chế duyệt chính sách dữ liệu, điều khoản; chốt link App Store / Google Play.
 5. Thử trong trình duyệt Zalo, Facebook, Safari iOS, Chrome Android; build EAS preview.
+
+## 2026-12-05 · Thiết lập skill và vault Obsidian
+
+Luồng: tài liệu và công cụ. Chưa sửa code.
+
+| Lớp | Trạng thái | Bằng chứng |
+|---|---|---|
+| Vault Obsidian | Xong | `docs/README.md` (mục lục), `docs/.obsidian/` (app.json, core-plugins.json, templates.json), `.gitignore` thêm phần Obsidian |
+| Sổ bẫy | Xong, 8 mục ban đầu | `docs/journal/gotcha-log.md`, `docs/journal/known-issues/` (tien-quyen, cloudflare, giao-dien, chung) |
+| Mục lục | Xong | `docs/plans/README.md` (13 khối của plan.md), `docs/decisions/README.md` |
+| Checklist, mẫu | Xong | `docs/checklists/lenh-tin-cay.md`, `docs/templates/` (plan, decision, spike) |
+| Skill | Xong, 11 skill dự án | Mới: `spike-report`, `session-handoff`, `v32-man-hinh`; vendor `wrangler`, `workers-best-practices` (cloudflare/skills 47dfc2c, Apache-2.0, có NOTICE + LICENSE) |
+| CLAUDE.md | Sửa, 67 dòng | Thêm: CF39, pnpm qua npx, quy tắc nhỏ khi làm, mức độ theo loại task, "Dừng lại hỏi khi", bảng đụng vùng → tài liệu/skill, vault, "Xong nghĩa là" |
+
+- Đề xuất đầy đủ: `docs/research/de-xuat-skill-vault.md`. Sao lưu trước khi sửa: `G:/Dev/_backup/frego-2026-12-05`.
+- Đã chốt, không làm lại: vault = `docs/`, link Markdown tương đối; kế hoạch mới nối vào CUỐI plan.md; không thêm quy tắc quyền trong `.claude/settings.json`; vendor 2 skill Cloudflare; Gotcha Log quá 30 mục thì dời nguyên văn sang `journal/gotcha-luu-tru/`.
+- Không dùng: Graphify, rust-anything, plugin Karpathy, CLI `npx skills`, MCP Cloudflare (lý do ở đề xuất §3, §7).
+- Nợ: plan.md khối C còn vài chỗ viết như thể CF39 được miễn trừ (danh sách ở `docs/journal/known-issues/tien-quyen.md`); chưa sửa vì không chèn/sửa giữa plan.md khi chưa hỏi.
+- Bước tiếp theo:
+  - Chủ sản phẩm: `wrangler login`, nâng Workers Paid, nộp brandname SMS (CF4), hỏi pháp chế nơi lưu dữ liệu (CF1).
+  - Luồng A: MC0 (6 spike, skill `spike-report`), M0a (git nền main, CI).
+  - Luồng B: M2, M4 đợt 1–2 trên DEMO.
+
+## 2026-12-05 · Đổi B4 về Supabase (phương án A) tới ra mắt v3.2
+
+Luồng: kế hoạch. Chưa sửa code.
+
+- Chủ sản phẩm chốt: "Theo tôi chúng ta nên làm ở supabase trong giai đoạn này cho nhanh". B4 = A (Supabase Singapore; Cloudflare Workers giữ web `frego-web` và webhook payOS) tới ra mắt v3.2. Khối C HOÃN, không hủy.
+- Kế hoạch chi tiết: khối "v3.2 trên Supabase (phương án A), hoãn khối C" ở cuối `docs/plan.md`, **CHỜ DUYỆT**. Lập bằng 4 nhánh rà, 1 bản nháp, 3 góc phản biện (tiền/quyền, nhất quán, tiến độ).
+- Điểm chính của khối mới:
+  - dùng lại khối "Kế hoạch code Frego v3.2 và hệ thống build" (M0a–M10), chỉ ghi chỗ thêm/sửa;
+  - mang sang các lỗi tiền/quyền khối C tìm ra (khách đổi quà, tài khoản khóa vẫn dùng lệnh tiền, policy admin `for all` và DELETE, voucher `uv:` tính tiền 2 lần, ví và điểm có thể âm, webhook payOS tin trường không ký, CASCADE trên bảng tiền...), mỗi lỗi có test hai bên `memory.ts` + SQL;
+  - ước lượng M0a–M7 khoảng 17–20,5 tuần công (khối Supabase cũ 14–16), hai người khoảng 12–15,5 tuần lịch; vẫn sớm hơn C khoảng 2–3 tháng;
+  - 31 câu cần chốt, câu 1–10 cần ngay.
+- Đã sửa tại chỗ theo quyết định (không thêm dòng): dòng 1 `docs/plan.md`, `CLAUDE.md` dòng 14, `docs/README.md`, `docs/plans/README.md`, dòng 3 và tiêu đề dòng 333 của file này.
+- Chưa làm, chờ duyệt (khối mới mục 7): checklist lệnh tin cậy, Known Issues, decisions README, skill `spike-report`, các hàng khác của CLAUDE.md và 3 quy tắc mới.
+- Bước tiếp theo:
+  - Chủ sản phẩm: duyệt khối mới, trả lời câu 1–10; nộp brandname SMS; hỏi pháp chế nơi lưu dữ liệu; tạo tài khoản Apple/Google Play, Expo, organization Supabase.
+  - Luồng A sau khi duyệt: M0a (git nền main, CI, S1 xanh), đồng bộ tài liệu, rồi M1.
+  - Luồng B: M2, rồi M0b phần B, rồi M4 đợt 1–2 trên DEMO.

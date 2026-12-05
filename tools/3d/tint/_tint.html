@@ -1,0 +1,22 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>tint</title>
+<style>
+body{margin:0;padding:16px;font:12px/1.3 Arial,sans-serif;background:#fff;color:#14152B}
+table{border-collapse:collapse}td{padding:6px 8px;text-align:center;vertical-align:middle}
+th{font-size:12px;padding:4px 8px}
+.tile{width:84px;height:84px;border-radius:20px;background:#F4F5FA;display:flex;align-items:center;justify-content:center}
+.w{position:relative;width:64px;height:64px;isolation:isolate}
+.w img{position:absolute;inset:0;width:100%;height:100%}
+.ov{position:absolute;inset:0;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.m{mix-blend-mode:multiply}.c{mix-blend-mode:color}.h{mix-blend-mode:hue}
+.g{filter:grayscale(1) brightness(1.3) contrast(1.05)}
+</style></head><body><div id="root"></div>
+<script>
+const V={bike:'local-bike2',bikeR:'8d36aaf30cc205ffca0800dcfb5cbcb9',car:'a4419b1deb499e71da6ec0810e5d5bbf',suv:'24a4b12926878aec1a579ffb57566d22'};
+const B={grab:['Grab','#02B150'],be:['Be','#FFD21F'],gsm:['Green SM','#00B8D9']};
+function cell(v,col,mode,gray){const u='/_blob/'+V[v];return '<div class="tile"><div class="w"><img class="'+(gray?'g':'')+'" src="'+u+'">'+(col?'<div class="ov '+mode+'" style="background:'+col+';-webkit-mask-image:url('+u+');mask-image:url('+u+')"></div>':'')+'</div></div>'}
+const methods=[['Gốc',null,'',false],['A · nhân màu (multiply)','m','m',false],['B · xám hoá + nhân màu','m','m',true],['C · đổi sắc (color)','c','c',true]];
+let h='<table><tr><th></th><th>Gốc</th>';Object.values(B).forEach(b=>h+='<th>'+b[0]+'</th>');h+='</tr>';
+for(const [mn,_,mode,gray] of methods.slice(1)){h+='<tr><td colspan="5" style="text-align:left;font-weight:700;padding-top:14px">'+mn+'</td></tr>';
+ for(const v of ['bikeR','bike','car','suv']){h+='<tr><td>'+v+'</td><td>'+cell(v,null)+'</td>';for(const b of Object.values(B))h+='<td>'+cell(v,b[1],mode,gray)+'</td>';h+='</tr>'}}
+h+='</table>';document.getElementById('root').innerHTML=h;document.title='ok tint';
+</script></body></html>

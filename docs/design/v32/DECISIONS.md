@@ -1,0 +1,40 @@
+# Quyết định người dùng đã đưa ra (phải được giữ ở v3.1)
+
+Từ comment trên canvas (bản V3 trước đó) — áp dụng cho màn V31 tương ứng và các màn tương tự:
+1. Card xe: bỏ chữ "Xe máy"/"Ô tô" thừa khi đã có icon xe; áp cho mọi card tương tự.
+2. BaoGia: bỏ khối "Muốn chính xác hơn…".
+3. BaoGia: nút "Xem điểm và đổi voucher" đổi thành nút chuyển sang Khám phá (V3-KhamPha…, màn 5a).
+4. SoGia: các tab loại xe dùng icon như phiên bản cũ (icon xe, không chỉ chữ).
+5. TrangChu: hàng chọn loại xe đặt DƯỚI các nút "Lưu vị trí"; dùng icon giống trang So giá.
+6. Luồng: người dùng chọn loại phương tiện trước → 2a Gắn voucher (BỎ bước 2b) → 2c.
+7. ChiTietVoucher: chữ "−20.000đ" không được quá to chèn phần bên cạnh; tỷ lệ chữ cân đối.
+8. Bố cục chuyên nghiệp, cân đối.
+9. Luồng phải cho phép quay lại chọn địa điểm đi khác (không bị kẹt).
+10. Bỏ phần đọc biên nhận Gmail (tính năng "để sau").
+11. Nút "Chép mã" thừa ở nơi đã mở app kèm mã — không thêm lại.
+12. ViVoucher: thẻ nhà tài trợ có địa chỉ ở dưới.
+13. Nền khu xe màu trắng cho nổi bật; logo hãng ở góc trên trái ô xe; xe tô màu thương hiệu (Grab xanh, Be vàng, Green SM xanh ngọc).
+14. BaoGia: ô chọn "Rẻ hơn / Đúng khoảng / Đắt hơn" dùng icon nét đơn giản (đã sửa, giữ nguyên).
+15. Dùng ảnh 3D Thiings (bản free) cho minh hoạ; không emoji.
+17. Giá xe hiện số trung bình có dấu ~ ("~7.000đ"), không hiện khoảng "5.000–9.000đ"; trung bình làm tròn tới nghìn (04/12/2026).
+16. (Thay đổi 04/12/2026 theo yêu cầu "UI v3.1 thiếu các phần 5") Khám phá và thanh 5 tab ĐÃ chuyển sang v3.1 — mọi link trong V31 phải trỏ V31-KhamPha*.
+18. Thẻ vé: khuyết là hình bán nguyệt 18×9 nằm trong thẻ, không có nửa thừa bên ngoài (04/12/2026).
+19. Thẻ vé đã có logo hãng thì không ghi tên hãng dưới số tiền (giữ dạng ẩn cho trình đọc màn hình) (04/12/2026).
+20. Tấm Quán/Địa điểm: 2 nút "Chỉ đường" (phụ, Google Maps) + "Đặt xe" (chính) thay cho "Đặt xe tới đây" (04/12/2026).
+21. Tấm trượt trên bản đồ không có nút X: đóng bằng thanh ngang hoặc chạm bản đồ; chỉ hộp hỏi đồng ý mới giữ X (04/12/2026).
+22. Tiêu đề tấm danh sách trên bản đồ là "Khám phá", không dùng "Quanh đây" (04/12/2026).
+23. Thẻ trạng thái Khám phá dùng hộp quà 3D (gift), không dùng la bàn (04/12/2026).
+24. BỎ 5h "Lượt dừng chờ xác nhận": không ghi nơi người dùng dừng; "Đã đến" chỉ tính từ chuyến đặt qua Frego (04/12/2026).
+25. 0e Quyền dữ liệu gồm Vị trí, Ghi khám phá, Kết nối danh bạ, Góp dữ liệu, Voucher tặng riêng; 5f/5g chỉ hiện khi chưa bật ở 0e (04/12/2026).
+26. Cặp nút Chỉ đường/Đặt xe: cao 56, chữ 16, không icon; Chỉ đường viền tím nền trắng, Đặt xe tím đặc (04/12/2026).
+27. Vật 3D theo loại địa điểm: 41 loại ở board V31-ThanhPhanDiaDiem, id trong thiings/place_blobs.json; khách sạn để sau (tab Lưu trú) (05/12/2026).
+28. Địa điểm thường (không tặng mã) cũng dùng vật 3D theo loại, không dùng icon nét trong ô xám (05/12/2026).
+
+# Câu hỏi sản phẩm còn mở (KHÔNG tự sửa, chỉ ghi lại nếu gặp)
+- Báo giá thật được +10 hay +50 điểm (các màn đang có thể lệch nhau — báo lệch nhưng không tự chọn).
+- Viền ô nhập #C9CDD8 tương phản 1.6:1.
+- QuyenRiengTu nút quay lại về đâu.
+- ThemDiaDiem link "Chọn trên bản đồ".
+- Icon "chuông" là chuông bàn.
+- Một kiểu nút đóng sheet thống nhất.
+- Chiều cao nút 52 hay 56.

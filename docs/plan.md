@@ -1,3 +1,1879 @@
+# Kế hoạch code v3.2 theo phương án C (thuần Cloudflare): HOÃN từ 2026-12-05 (B4 đổi về Supabase tới ra mắt v3.2; xem khối "v3.2 trên Supabase" cuối file)
+
+Bản này gộp bốn phần khảo sát: dữ liệu và tiền; đăng nhập và phân quyền; API, hạ tầng và build; kế hoạch và rủi ro. Sau đó có hai vòng phản biện: một vòng về bảo mật và tài chính, một vòng của trưởng dự án. Agent chỉ đọc code: không sửa file, không cài gói, không chạy migration, không chạy test.
+
+- Nhận định về Cloudflare và thư viện đều có URL ở mục "Nguồn" cuối bài. Chỗ không kiểm được ghi "chưa kiểm".
+- Số tuần công là ước lượng thô, tính cho một người có trợ lý AI.
+- Khối này **thay phần backend** của khối "Kế hoạch code Frego v3.2 và hệ thống build" bên dưới. Phần UI của khối đó giữ nguyên.
+- Các số dòng `docs/plan.md:…` trỏ vào khối cũ (dòng 1–573), tính trước khi chèn khối này.
+
+---
+
+## 1. Tóm tắt
+
+### 1.1 Bằng lời thường (cho chủ sản phẩm)
+
+**Được gì**
+- Chỉ còn một nhà cung cấp là Cloudflare.
+- Khi dưới 1.000 người dùng, hạ tầng tốn khoảng 5 USD/tháng, chưa gồm tiền SMS.
+- Phần tính tiền chỉ viết một lần. Bản DEMO và bản thật chạy cùng một đoạn code. Hiện nay có hai bản, và hai bản đang lệch nhau (mục 4.4).
+
+**Mất bao lâu**
+- Tổng khoảng **31–42 tuần công**.
+- Với 2 người, mất khoảng **23–31 tuần lịch**. Bản Supabase chỉ cần 9–11 tuần lịch.
+- Như vậy v3.2 dời khoảng **3–5 tháng**, nhiều hơn mức "2–3 tháng" đã báo.
+- Chênh lệch đến từ 4 khoản mà con số 9–13 tuần không tính:
+  - 2 tuần đo thử (spike) trước khi cam kết;
+  - đưa phần xử lý dữ liệu từ app lên máy chủ;
+  - test chạy đồng thời cho các lệnh tiền;
+  - các lỗ hổng tiền và bảo mật mà phản biện tìm ra. Khoảng 1 tuần trong số đó là lỗi có sẵn, nên phương án Supabase cũng phải sửa.
+
+**Tốn bao nhiêu mỗi tháng (giả định, chưa đo, chưa gồm SMS)**
+
+| Số người dùng | Chi phí |
+|---|---|
+| Dưới 1.000 | Khoảng 5 USD |
+| 50.000 | Khoảng 25–60 USD |
+
+Tiền SMS gần như chắc chắn là khoản lớn nhất. Giá SMS chưa kiểm.
+
+**3 rủi ro lớn**
+1. **Pháp lý nơi lưu dữ liệu.** Cloudflare chỉ hứa "vùng châu Á – Thái Bình Dương", không nói nước nào. Nếu luật buộc lưu trong nước thì cả Supabase lẫn Cloudflare đều không đạt.
+2. **Tốc độ tại Việt Nam chưa chắc nhanh hơn.** Mọi lệnh ghi đều đi về một máy chủ chính đặt ở đâu đó trong APAC. Phải đo trước khi cam kết.
+3. **Lỗi tiền.** Trước đây Postgres tự khóa dòng khi ghi. Cloudflare D1 không có cơ chế này, nên phải tự giữ đúng tiền bằng quy tắc và test.
+
+**Câu cần trả lời tuần này:** 8 câu ở mục 10, nhóm "Ưu tiên 1".
+
+### 1.2 Tóm tắt kỹ thuật
+
+1. **Kiến trúc.** Mỗi môi trường có hai Worker:
+   - `frego-api` (mới, `apps/api`): API, đăng nhập, lệnh tin cậy, cron, R2 và các Durable Object chặn OTP.
+   - `frego-web` (OpenNext như hiện nay): gọi `frego-api` qua service binding.
+
+   Dữ liệu nằm ở **một D1 `frego-core`**. Không có DO "sổ cái".
+2. **Logic tiền chỉ viết một lần bằng TypeScript** trong `packages/core/src/commands`.
+   - Mỗi lệnh có ba bước: đọc, quyết định bằng TS, rồi chạy một kế hoạch ghi.
+   - Mọi giả định đọc ở bước đầu mà ảnh hưởng tới tiền đều phải được kiểm lại **bên trong** kế hoạch ghi.
+   - Kế hoạch chạy trên hai bộ chạy: memory (cho DEMO) và D1 `batch()`.
+   - DEMO vẫn chạy được trên máy dev.
+   - Bản production thiếu cấu hình API thì **không khởi động** (mục 5.5).
+3. **Đăng nhập tự viết.**
+   - App: OTP SMS cho số +84, có khách ẩn danh. Khách nâng cấp lên tài khoản thì giữ nguyên user id.
+   - Doanh nghiệp: mã gửi qua email.
+   - Quản trị: đứng sau Cloudflare Access. `frego-api` **tự kiểm lại** JWT Access cho mọi lệnh `admin.*`.
+   - Lớp quyền khai báo (`POLICY` + `ScopedDb`) lọc **cả dòng lẫn cột**, thay 69 policy RLS trên bảng.
+4. **Thời gian.**
+   - Tổng 31–42 tuần công (mục 6.3). Riêng phần dành cho C là 15,5–21 tuần công.
+   - Luồng backend là đường găng: 2 người mất khoảng 23–31 tuần lịch.
+   - Có thể rút ngắn bằng cách giao bớt việc cho luồng B (mục 6.2).
+5. **Điều kiện dừng.** 6 spike trong khoảng 2 tuần đầu (MC0). **Cổng G‑C** ở cuối tuần 3 (mục 7):
+   - D1 trượt độ trễ hoặc tính đúng tiền, nhưng DO đạt → chuyển kho sang DO SQLite, vẫn chỉ một kho.
+   - Cả hai trượt, hoặc pháp chế buộc lưu dữ liệu trong nước → chủ sản phẩm chọn lại A (Supabase) hoặc D.
+
+### 1.3 Thuật ngữ
+
+| Từ | Nghĩa |
+|---|---|
+| Worker | Chương trình chạy trên máy chủ Cloudflare gần người dùng |
+| D1 | Cơ sở dữ liệu SQLite của Cloudflare. Một DB có một bản chính (primary) |
+| DO (Durable Object) | Một "ô nhớ" của Cloudflare. Mỗi ô xử lý tuần tự, đếm chính xác. Dùng để chặn OTP và đếm lượt |
+| Binding | Đường nối khai trong cấu hình, cho Worker dùng D1, R2 hoặc gọi Worker khác |
+| batch | Nhóm câu SQL chạy như một giao dịch. Một câu hỏng thì cả nhóm quay lui |
+| delta | Ghi "cộng thêm X" thay vì "đặt bằng Y". Hai lệnh chạy cùng lúc thì không đè nhau |
+| CHECK | Điều kiện gắn vào bảng, ví dụ số dư ≥ 0. Vi phạm thì câu ghi hỏng |
+| `_guard` | Bảng phụ để đặt điều kiện vào giữa một batch. Điều kiện sai thì cả batch quay lui |
+| idempotent / `requestId` | Gửi lại cùng một yêu cầu thì không ghi thêm lần nữa |
+| fail-closed | Thiếu thông tin thì từ chối, không cho qua |
+| p95 | 95% số lượt nhanh hơn mức này |
+| colo | Trung tâm dữ liệu của Cloudflare đã nhận yêu cầu |
+| CGNAT | Nhà mạng di động cho nhiều người dùng chung một IP |
+| expand/contract | Đổi schema hai bước: thêm cái mới, chuyển xong rồi mới bỏ cái cũ |
+| bookmark (Time Travel) | Mốc thời gian để khôi phục D1 |
+| Proxy (client RPC) | Đoạn code trong app, gọi hàm trên máy chủ như gọi hàm thường |
+| staging | Môi trường thử giống thật, dùng dữ liệu giả |
+
+---
+
+## 2. Kiến trúc đích
+
+### 2.1 Sơ đồ
+
+```
+ App Expo (SDK 58)                     Trình duyệt (kể cả Zalo/Facebook)
+  │ Bearer token (SecureStore)           │ cookie __Host-frego_s (first-party frego.vn)
+  │ POST https://api.frego.vn/v1/...     ▼
+  │ (không gồm admin.*)           frego-web (OpenNext, Next 16)
+  │                               landing · /moi · /doanh-nghiep · /quan-tri (Access)
+  │                               ── service binding env.API.fetch ──┐  + Cf-Access-Jwt-Assertion
+  │                                                                   │  + X-Frego-Client-IP có HMAC
+  ▼                                                                   ▼
+ ┌──────────────────────────── frego-api (Worker viết tay) ─────────────────────────────┐
+ │ fetch: /v1/auth/* · /v1/rpc/:svc.:method · /v1/uploads/* · /v1/files/* ·            │
+ │        /v1/webhooks/payos · /v1/health                                               │
+ │ actor (phiên, đọc lại thành viên DN mỗi request; admin = JWT Access tự kiểm)         │
+ │   → allowlist lệnh theo vai → services (core) trên ScopedDb(actor: dòng + cột)       │
+ │   → commands (lệnh tin cậy) trên D1Executor                                          │
+ │ scheduled (CHỈ staging tới M10): 5 17 * * * (trừ ví 00:05 VN) · */5 * * * *          │
+ │ DO: PhoneGate · IpGate · EmailGate · GuestGate · SmsBudget · (đếm thử mã quầy)       │
+ └──────┬──────────────────────┬─────────────────────────────┬──────────────────────────┘
+        ▼                      ▼                             ▼
+   D1 frego-core          R2 frego-private / frego-public   eSMS/Stringee (SMS, ZNS)
+   (37 bảng + auth +      / frego-backup (bản export,       Cloudflare Email Service
+    command_log, _guard,    nhật ký tiền theo giờ)           (mã DN, nhắc nạp ví)
+    job_runs, ...)
+ Access: staging.frego.vn (cả trang), /quan-tri/* ở frego.vn. KHÔNG đặt trước api.staging.*
+
+ DEMO: FREGO_MODE=demo (máy dev, bản web của app, frego.vn tới M10)
+       → createMemoryDb + cùng services + cùng commands (MemoryExecutor), chạy ngay trong máy
+```
+
+### 2.2 Worker nào làm gì
+
+| Worker | Nội dung | Binding |
+|---|---|---|
+| `frego-api` (`apps/api`) | API cho app và web, đăng nhập, webhook payOS, tải ảnh, cron (`scheduled`), các lớp DO | `DB` (D1), `FILES_PRIVATE`/`FILES_PUBLIC`/`BACKUP` (R2), `RL` (ratelimits), `EMAIL`, DO, secrets |
+| `frego-web` | Landing, `/moi`, DN, QT. Không giữ khóa tiền (bỏ `PAYOS_*`) | `API` (service binding) và `WORKER_SELF_REFERENCE` (OpenNext cần, đang có ở `apps/web/wrangler.jsonc:15`). **Không** có D1 hay R2 |
+
+**Vì sao không gộp vào một Worker OpenNext có custom worker:**
+- Worker sinh từ OpenNext chỉ có `fetch`. Muốn có `scheduled` hay DO thì phải bọc `.open-next/worker.js`, mà file này chỉ có sau khi build [O1].
+- Gộp lại thì mỗi lần sửa giao diện cũng phải deploy lại phần tiền.
+- frego.vn phải giữ DEMO tới M10, trong khi API staging phải chạy thật từ sớm.
+
+**Vì sao không tách thêm `frego-cron`:** cron cần cùng D1 và cùng code lệnh.
+
+**Ghi chú thêm:**
+- Service binding không tính phí theo request, chỉ tính CPU [W1].
+- Web gọi API bằng `fetch`, không dùng JS RPC hay named entrypoint. Lý do: Smart Placement và Placement Hints "không áp cho RPC method hay named entrypoint" [W3].
+- Tên miền: `api.frego.vn`, `api.staging.frego.vn`, `staging.frego.vn`. Custom domain tự tạo DNS và chứng chỉ [W6].
+- **Không dùng `frego.vn/api`**, vì frego.vn là DEMO và cần tách cookie.
+- Trình duyệt Zalo/Facebook **không gọi thẳng `api.*`**. Trang web gọi từ máy chủ qua binding, nên không vướng cookie bên thứ ba.
+
+### 2.3 Nơi đặt logic tiền
+
+**Lệnh**
+- Mọi lệnh ghi tiền, điểm và suất là một `Command` trong `packages/core/src/commands/*`. Lệnh không import gì của Cloudflare.
+- Một lệnh gồm ba bước: `read(rx, args, actor)` → `decide(state, args, actor, now)` → `Plan { requestId, ops[], assumptions[] }`.
+  - `ops` gồm các thao tác: `insert`, `update`, `incr`, `updateWhere`, `assert`.
+  - `assumptions` liệt kê những gì đã đọc mà quyết định dựa vào. Ví dụ: chiến dịch `active`, `config_version = 7`, quán chưa khóa. Bộ chạy **tự sinh guard** cho từng mục, nên giả định sai lúc ghi thì cả kế hoạch quay lui (mục 4.3, R10).
+
+**Hai bộ chạy**
+- **MemoryExecutor:** chụp lại các bảng bị chạm, chạy kế hoạch, kiểm registry ràng buộc, rồi giữ lại hoặc hoàn tác. Nhờ vậy DEMO lần đầu có tính nguyên tử.
+- **D1Executor:** dịch kế hoạch sang SQL (dùng `toSnake`/`toCamel` có sẵn ở `packages/core/src/supabase/case.ts`), thêm `command_log` và `_guard`, rồi gọi `env.DB.batch()`.
+
+**Ràng buộc và lỗi**
+- Một registry TS liệt kê tên các CHECK và UNIQUE, trùng tên với migration SQLite, để đổi lỗi sang câu tiếng Việt.
+- Hết cảnh hai bản logic lệch nhau (mục 4.4). Bỏ test parity SQL↔JS khỏi kế hoạch (`docs/plan.md:100`).
+
+### 2.4 Lớp quyền
+
+- **Máy khách không gọi CRUD tổng quát.** Interface `Db` chỉ còn dùng ở máy chủ (cài bằng `createD1Db`) và trong DEMO.
+- Services chạy trên Worker. App và web gọi phương thức đã đăng ký, ví dụ `POST /v1/rpc/user.planTrip` với body `{args}`.
+  - Client có kiểu, dựng bằng `Proxy` trong `packages/core/src/remote/`. Chỗ này đúng với export `./api` đang để trống của core.
+- `ctx.actor` lấy từ phiên: `{kind: anon|guest|user|biz|admin, userId, memberships: Map<businessId, role>, activeBusinessId, adminRole}`.
+  - `memberships` và `adminRole` **đọc lại từ DB ở mỗi request**, không lưu trong phiên. Thu hồi quyền có hiệu lực ngay.
+- `ctx.db = ScopedDb(actor)` áp `POLICY` khai báo:
+  - mặc định chặn hết;
+  - đọc thì lọc dòng **và** chỉ `SELECT` các cột được phép (mục 5.4);
+  - ghi vào bảng tiền chỉ đi qua `SystemDb`, và `SystemDb` chỉ import được trong `commands/**`.
+- `createBusinessService(db, businessId)` nhận `businessId` = `activeBusinessId` đã kiểm trong `memberships`, không lấy từ máy khách.
+  - Mọi dòng đọc hoặc ghi đều phải có `row.business_id === activeBusinessId`, theo mẫu `ownCampaign` ở `business.ts:810`.
+
+### 2.5 Hàm nào chạy ở máy, hàm nào ở máy chủ (MC1d)
+
+Chuyển services lên Worker sẽ vướng các phụ thuộc chỉ có ở máy khách:
+- router Valhalla công cộng, giới hạn 1 lượt/giây (`apps/mobile/src/lib/api.tsx:35-39`);
+- geocoder dùng `EXPO_PUBLIC_GOONG_API_KEY` (`api.tsx:46-53`);
+- `ExploreLocalStore` lưu lượt ghé trên máy (`packages/core/src/services/explore.ts:55-59`);
+- tải ảnh dạng `{uri}`.
+
+**Đề xuất:**
+- Tìm đường, tìm địa chỉ, vị trí và lượt ghé **ở lại app** như hiện nay.
+- `planTrip` trên máy chủ nhận kết quả tuyến (km, phút) làm tham số. Việc này không ảnh hưởng tiền, vì giá trị mã và phí luôn do máy chủ tính từ chiến dịch.
+- Ảnh đi qua `PUT /v1/uploads/*` (MC1c), không qua JSON.
+- Lập danh sách khoảng 133 phương thức services, mỗi cái ghi `server`, `client` hoặc `internal`. Test "trả JSON được" chạy theo danh sách này và có phần loại trừ.
+- Chuyển Goong hay Valhalla lên Worker là việc **để sau**. Nếu làm thì cần khóa bí mật, giới hạn lượt theo người và tính chi phí khi bị lạm dụng.
+
+---
+
+## 3. Hệ thống build cho C
+
+| Hạng mục | Đã có | Đề xuất | Cần hỏi |
+|---|---|---|---|
+| **Git** | Đã chốt nền `main` (05/12). Lúc đọc, `G:/Dev/Frego` vẫn chưa phải git repo | Làm xong B1 trước mọi PR code. Thêm `.gitattributes` và mẫu PR. Mục "đã sửa RPC cả JS lẫn SQL" đổi thành "lệnh mới nằm trong `commands`, có `requestId`, có test đồng thời, mọi giả định thành guard" | CF39 (miễn trừ tạm) |
+| **GitHub** | Free, repo private (đã chốt) | Gói này không có environment secrets hay người duyệt cho repo private [G2]. Chỉ dùng repository secrets. **CI chỉ deploy staging**: script CI ghi cứng `--env staging` và có bước chặn nếu cấu hình nhắc tên `frego-prod`. Production chạy bằng script tay trên máy chủ sản phẩm | CF16 |
+| **CI** | `ci.yml`: gitleaks-action, typecheck, vitest, Postgres + `db:test`, `build:web` | Thêm `permissions: contents: read`, `concurrency` có cancel-in-progress, `.node-version` = 22. Các job:<br>• **`check`**: gitleaks CLI ghim phiên bản (cú pháp chưa kiểm), typecheck, lint, `pnpm test`, grep `Pressable` thiếu `accessibilityRole`, `api-surface.json`.<br>• **`worker`**: `pnpm --filter api test` trên workerd với D1 local; kiểm migration (tiền tố tăng dần, không sửa file cũ, cảnh báo DROP/RENAME, **chặn `DROP TABLE` bảng cha** khi chưa có test đếm dòng con).<br>• **`config`**: đọc `wrangler.jsonc` của cả hai Worker, chặn nếu `env.production` có cron khác rỗng, hoặc nếu `workers_dev`/`preview_urls` khác `false`.<br>• **`build`**: `cf:build` web và `wrangler deploy --dry-run --env staging` cho api.<br>• **`db`** (Postgres): giữ tới MC4, bỏ `\|\| true`.<br>• **`deploy-staging`**: chỉ chạy khi push lên main.<br>• **`mobile.yml`**: lọc theo paths | CF43 |
+| **Chi phí CI** | — | Free private có 12 USD/tháng, Linux 0,006 USD/phút, tức khoảng 2.000 phút [G1]. Một lần push tốn khoảng 20 phút, nên bắt buộc cancel-in-progress và lọc paths | — |
+| **Môi trường** | DEMO trên frego.vn | **DEMO** (bộ nhớ, `FREGO_MODE=demo`) → **Local** (`wrangler dev`, D1 miniflare) → **Staging** → **Production**.<br>• Staging: `frego-api-staging`, `frego-web-staging`, D1 `frego-staging`, R2 `*-staging`. Access chặn `staging.frego.vn`. `api.staging.frego.vn` mở công khai cho app preview, dùng `FakeSender`, giới hạn lượt và **chỉ chứa dữ liệu seed, không bao giờ nhận bản sao từ production**.<br>• Production: D1 `frego-prod` chỉ tạo ở M10 và phải hỏi.<br>• frego.vn production **không có binding API** tới M10, nên luôn là DEMO | CF7, CF8 |
+| **Wrangler** | `apps/web/wrangler.jsonc` chỉ có production | Binding, vars, `services` và `durable_objects` **không kế thừa** giữa các env. Ngược lại, `triggers`, `workers_dev`, `preview_urls` và `routes` **có kế thừa** [W-cfg].<br>• `frego-api`: tầng trên cùng chỉ cho local. Khai đủ `env.staging` và `env.production`. `env.production` ghi rõ `triggers: { crons: [] }` tới M10. Mọi env đặt `workers_dev: false` và `preview_urls: false`.<br>• `frego-web`: giữ tầng trên cùng là production DEMO, thêm `env.staging` (OpenNext nhận `--env` [O3]). Cả hai env giữ `WORKER_SELF_REFERENCE` | — |
+| **Kiểu TS** | — | Dùng `wrangler types` để sinh kiểu cho binding, không thêm `@cloudflare/workers-types` | CF43 |
+| **Bí mật** | `.env.example` (Supabase, payOS) | `frego-api` dùng `wrangler secret put --env` cho: `OTP_PEPPER`, `SESSION_*`, khóa SMS, `PAYOS_*` (staging dùng kênh riêng hoặc để trống), Turnstile, `FILE_URL_SIGNING_KEY`, `CLIENT_IP_HMAC_KEY` (chung với web), Access `aud`/team domain. Local dùng `apps/api/.dev.vars`. **Sửa `.gitignore` thành `.dev.vars*` và `.wrangler/` cho toàn repo** (hiện chỉ áp cho `apps/web`). Có test chặn deploy nếu `frego-web` còn `PAYOS_*`. Bỏ `SUPABASE_*` khi chuyển xong | CF16 |
+| **Token Cloudflare** | Token build dùng chung với dự án khác | Quyền D1/Workers nằm ở cấp tài khoản. Giới hạn token tới từng resource thì chưa kiểm [W8]. Vì vậy token CI về lý thuyết có thể `d1 execute --remote` lên production. **Tách tài khoản Cloudflare riêng cho production là điều kiện của M10** | CF16 |
+| **Migration D1** | 14 file Postgres | Đặt ở `apps/api/migrations`, khai `migrations_dir`, dùng bảng `d1_migrations` [D1].<br>• **Gộp thành 1 baseline SQLite**, vì chưa có prod.<br>• Tên theo `wrangler d1 migrations create` (`0000_ten.sql`) [D2]. Timestamp 14 số dùng được không: chưa kiểm (đưa vào S‑C4).<br>• Chỉ đổi schema theo expand/contract.<br>• **Không dựng lại bảng cha** để đổi ràng buộc khi chưa có test đếm dòng con trên bản sao: D1 ghi rõ hoãn kiểm khóa ngoại "không tắt ON DELETE CASCADE", và xóa bảng cha "vẫn có thể xóa dòng con" [5] | CF15 |
+| **Deploy** | Workers Builds cho `frego-web` | **Staging:** CI chạy migrate, rồi deploy api, rồi deploy web.<br>**Production** (M10, **luôn hỏi**), theo thứ tự: `d1 time-travel info` (ghi bookmark) → `d1 export --remote` → `migrations list --remote` → hỏi → `apply` → deploy api → deploy web.<br>Rollback bằng `wrangler rollback` hoặc `time-travel restore` (xem B7 ở mục 8) | CF37 |
+| **EAS** | Có 3 profile; `runtimeVersion` = `sdkVersion` | Thêm `environment` vào từng profile, `channel` cho development, dùng `eas env:set` [E1]. `EXPO_PUBLIC_API_URL` của preview trỏ `https://api.staging.frego.vn`. Profile production bắt buộc có `EXPO_PUBLIC_FREGO_MODE=api` và URL API; thiếu thì build hỏng. Fingerprint và `blockedPermissions` theo B6 cũ | — |
+| **Cron** | Chưa có (P3 định dùng pg_cron) | Cron Trigger chạy theo UTC. Đổi cấu hình mất tới 15 phút, và "lượt có thể bị lỡ trong lúc lan truyền" [W9]. Có chạy trùng hay chạy bù không: **chưa kiểm**, nên thiết kế coi như có thể trùng hoặc lỡ. Giới hạn [W2]:<br>• lịch hằng ngày: CPU tới 15 phút;<br>• lịch 5 phút: CPU mặc định 30 giây, nâng được tới 5 phút;<br>• wall time tối đa 15 phút cho mỗi lần chạy.<br>Chống trùng và chạy lại bằng `job_runs` có `status`/`lease_until` (mục 4.3a) | CF29 |
+| **Quan sát lỗi** | `observability.enabled` | Workers Logs giữ 7 ngày. Từ 01/12/2026 tính giá theo Observability (Paid có 50 GB/kỳ) [L1][L2]. Workers Issues (open beta) bắt exception, 5xx và `console.error` [L3].<br>Bốn cảnh báo: cron lỗi hoặc không chạy; webhook payOS 5xx; OTP tăng bất thường; ví thiếu khi trừ (`shortfall`).<br>Gửi cảnh báo bằng email `send_email` tới địa chỉ đã xác minh, việc này không tính quota [L6][CF-email-price].<br>**Log không được chứa** số điện thoại, token hay OTP. `FakeSender` không ghi mã ra log ở production | CF32 |
+| **Sao lưu** | — | Time Travel giữ 30 ngày, khôi phục tới từng phút, không thêm phí. Khôi phục là **ghi đè tại chỗ**, hủy các truy vấn đang chạy, và trả bookmark để hoàn tác [8].<br>Workflow xuất D1 ra R2 `frego-backup` hằng ngày lúc 19:00 UTC, theo ví dụ chính thức [10]. Lý do: export chặn các truy vấn khác [9]. Bucket này riêng, có lifecycle, và hạn lưu phải ghi trong chính sách xóa dữ liệu (G23).<br>Ngoài ra đẩy **nhật ký tiền ngoài D1** lên R2 mỗi giờ: webhook payOS thô và `command_log` của lệnh nhóm C. Dùng nhật ký này để phát lại sau khi khôi phục.<br>Không dùng FTS5 trong `frego-core`, vì export không chạy với bảng ảo [9].<br>Diễn tập khôi phục hằng tháng trên staging, **gồm cả bước phát lại**, ghi thời gian vào `docs/phat-hanh.md` | — |
+| **Máy dev** | Node 25; không có Postgres, Docker | Node 22 + pnpm 10.28 + wrangler (web đã có). Không cần Postgres sau MC4 | — |
+| **Gói Cloudflare** | Workers hiện tại | **Workers Paid 5 USD từ MC0.** Gói Free chỉ cho 10 ms CPU, 5 cron, DB 500 MB [W2][1]. Free chỉ gửi email tới địa chỉ đã xác minh [CF-email-price] | CF3 |
+
+**Chi phí hằng tháng (giả định chưa đo, chưa gồm SMS) [W1][R2][CF-email-price]:**
+- Dưới 1.000 người: khoảng 5 USD. Workers Paid đã gồm D1, R2 dưới 10 GB và 3.000 email/tháng; email vượt mức tính 0,35 USD cho mỗi 1.000.
+- 50.000 người: khoảng 43 USD, dao động 25–60 USD.
+- SMS OTP gần như chắc chắn là khoản lớn nhất. Giá chưa kiểm.
+
+---
+
+## 4. Dữ liệu và tiền
+
+### 4.1 Chọn nơi lưu
+
+**Một D1 `frego-core`** (gói Paid, gợi ý vùng `apac`) chứa:
+- 37 bảng hiện có (`packages/core/src/db/schema.ts:62-105`);
+- các bảng đăng nhập: `users`, `sessions`, `otp_challenges`, `email_challenges`, `admin_users`;
+- các bảng hệ thống: `command_log`, `_guard`, `job_runs`, `job_chunks`, `campaign_day`, `points_day`, `provider_promos`, `shop_offer_codes`, `payos_events`, `phone_tombstones` (nếu chốt CF45).
+
+**Sự thật nền (đã kiểm):**
+- Giới hạn của D1 [1]:
+  - tối đa 10 GB mỗi DB;
+  - 30 giây mỗi truy vấn và mỗi batch;
+  - 100 tham số mỗi truy vấn;
+  - 1.000 truy vấn mỗi lần gọi Worker (gói Paid), trong đó mỗi `batch()` tính là một;
+  - mỗi DB xử lý tuần tự từng truy vấn.
+- `batch()` là **một giao dịch**: một câu lỗi thì cả batch quay lui [2].
+- D1 từ chối `BEGIN`, `COMMIT`, `END`, `ROLLBACK`, `SAVEPOINT` [4].
+- Khóa ngoại được kiểm mặc định. CASCADE chạy được, kể cả khi đã hoãn kiểm khóa ngoại [5].
+- `meta.changes` chỉ có **sau khi** batch commit [3]. UPDATE không khớp dòng nào vẫn được tính là "thành công" [2].
+- Primary chỉ gợi ý được `apac`, không bảo đảm [6]. Mọi lệnh ghi đều đi vào primary [7].
+- Có `json_each`, kể cả dạng `IN (SELECT value FROM json_each(?))` [D1-JSON].
+
+**Vì sao không làm DO sổ cái:**
+- Một lệnh tiền chạm 6–7 bảng. Ví dụ `mark_code_used` ghi vào trips, user_vouchers, campaigns, codes, redemptions, profiles và notifications (`supabase/migrations/20261127001300_honest_code_used.sql:21-59`).
+- Tách ra DO thì phải làm saga giữa hai kho.
+- Một DO "lõi" giữ mọi thứ là mẫu mà Cloudflare ghi rõ là không nên dùng [13].
+- Vì vậy DO chỉ dùng cho các bộ đếm cần chính xác: OTP, email, tạo khách, lượt thử mã quầy.
+- **Đường nâng cấp** (không làm trong v3.2): nếu số đo báo "overloaded", chuyển phần "ví + suất + ngân sách" sang mỗi doanh nghiệp một DO. Kế hoạch ghi đã chừa chỗ cho bộ chạy thứ ba.
+
+**Trần 10 GB (ước lượng, chưa đo):**
+- 50.000 người × 8 lần so giá × khoảng 2 KB ≈ 0,8 GB/tháng, tức chạm trần sau khoảng 12 tháng.
+- 1.000 người chỉ khoảng 16 MB/tháng.
+- Cảnh báo khi DB vượt 6 GB (đọc `size_after` [3]).
+- Chuyến, thông báo và nhật ký cũ hơn 12 tháng (khớp P21) chuyển sang R2 dạng JSONL.
+
+**Bản sao đọc: TẮT** tới khi pháp chế trả lời. Khi bật, D1 tạo bản sao ở mọi vùng, kể cả Mỹ và châu Âu [6][7]. Lệnh tiền luôn đọc từ primary.
+
+**Khóa ngoại trên bảng tiền và sổ (sửa lỗi có sẵn):**
+- Schema hiện có `on delete cascade` từ `profiles` xuống `user_vouchers`, `trips`, `points_ledger` (`20261122000100_schema.sql:221,279,305`). Cũng có cascade từ `businesses` xuống `wallet_transactions` và `invoices` (`:334,346`).
+- Ngược lại, `redemptions.user_voucher_id` tham chiếu `user_vouchers` mà **không có ON DELETE** (`:357`).
+  - Theo đọc schema (chưa chạy thử), `delete_my_account` (`20261127000900_user_fixes.sql:83`) sẽ hỏng với người đã dùng voucher.
+  - Nếu "sửa" bằng CASCADE thì xóa tài khoản sẽ xóa luôn dòng `redemptions`. Khi đó hoặc quán không bị trừ ví, hoặc mất chứng từ đã trừ.
+- Quy tắc ở baseline SQLite:
+  - `redemptions`, `wallet_transactions`, `points_ledger`, `invoices`, `command_log`, `payos_events` **không dùng CASCADE**. Dùng `ON DELETE SET NULL` cho cột trỏ tới người dùng, `RESTRICT` cho cột trỏ tới quán.
+  - Xóa tài khoản là một lệnh có thứ tự rõ ràng: phiên, ảnh R2, dữ liệu cá nhân, ẩn danh hóa chứng từ.
+  - Bất biến bắt buộc: "xóa tài khoản không đổi `spent`, `wallet_balance`, hay Σ redemptions".
+
+### 4.2 Chuyển schema 37 bảng sang SQLite
+
+| Postgres | SQLite/D1 |
+|---|---|
+| `uuid`, `gen_random_uuid()` (30 chỗ) | `TEXT`, id sinh bằng `crypto.randomUUID()` trong TS. Seed giữ id dễ đọc (`biz-cafe-may`) |
+| `timestamptz` (69) | `TEXT` ISO UTC 24 ký tự, `CHECK(length(x)=24)`. Bộ chạy chuẩn hóa khi ghi để so sánh theo thứ tự chữ cho đúng |
+| `now()` (76), `at time zone 'Asia/Ho_Chi_Minh'` (12), `interval` | Tham số `?now` lấy từ `Db.now()` (`types.ts:266`). Mốc ngày VN tính trong TS bằng `vnParts` |
+| `boolean` (36) | `INTEGER CHECK (x IN (0,1))`. Đổi về true/false theo bảng kiểu cột trong `schema.ts` |
+| `jsonb` (4), `text[]` (6) | `TEXT CHECK (json_valid(x))` / `json_type(x)='array'`. Truy vấn bằng `json_each` [D1-JSON]. `days_of_week` dùng bitmask INTEGER 0..127 |
+| Regex `~` (3), `unaccent`, `random()`, `pgcrypto` | `GLOB` + `length`, hoặc làm trong TS (`stripDiacritics`, `crypto.getRandomValues`). REGEXP trên D1: chưa kiểm |
+| `for update` (24), `skip locked` | Delta + CHECK + `_guard` + `config_version` + "nhận việc bằng mã nhận" (mục 4.3) |
+| 78 policy, grant/revoke cột, `security definer` (58) | Bỏ. Thay bằng `POLICY` (dòng + cột) + `ScopedDb` + `SystemDb` (mục 5.4) |
+| 6 trigger (`campaigns_guard`, `businesses_address_guard`, `on_auth_user_created`, 2 trigger mã giới thiệu, `app_banners_guard`) | Chuyển sang TS, vì chúng cần biết actor hoặc phải sinh ngẫu nhiên. D1 chạy `CREATE TRIGGER` hay không: chưa kiểm (S‑C4) |
+| **4 view:** `businesses_public`, `campaigns_public` (`20261122000100_schema.sql:416,421`), `ad_banners_public` (`20261127000800_ad_banners.sql:46`), `gmail_connections_public` (`20261127001100_gmail_receipts.sql:26`) | Hai view `businesses_public` và `ad_banners_public` dùng để **giấu cột**, nên chuyển thành danh sách cột được đọc trong `POLICY`. `campaigns_public` dùng `now()`: tính `offering` trong TS, giống `memory.ts:179-198`. `gmail_connections_public` dùng `auth.uid()`: chuyển thành truy vấn có tham số, cột token cấm mọi vai |
+
+- **Bảng khó:** profiles, campaigns, businesses, trips, user_vouchers, public_codes, redemptions, wallet_transactions, app_banners, stats, referrals. Các bảng còn lại đổi thẳng được.
+- **Cột mới cho tiền:**
+  - `campaigns.reserved`, `businesses.committed`, `businesses.debt`;
+  - `user_vouchers.reserved_cost`, `user_vouchers.reserved_until`;
+  - `config_version` cho `campaigns`, `businesses`, `rewards`;
+  - `points_ledger.kind`, `points_ledger.request_id`.
+- **Seed:** sửa `scripts/gen-seed-sql.ts` để sinh SQL SQLite. Vẫn chỉ một nguồn là `packages/core/src/seed`.
+- **100 tham số:** dùng `IN (SELECT value FROM json_each(?))`, ví dụ cho `place_like_counts` nhận tới 500 placeRef (`memory.ts:1198-1203`).
+
+### 4.3 Mẫu lệnh tiền và chống gửi trùng
+
+**Phân loại 28 RPC** (`packages/core/src/db/types.ts:50-163`) **cùng các hàm nội bộ có cộng điểm:**
+
+- **A. Chỉ đọc (7).** `my_referrals` hiện đang ghi ngầm; sẽ đổi thành tính trạng thái lúc đọc.
+- **B. Ghi, ít tranh chấp.** Dùng `_guard`.
+- **C. Tiền, điểm, suất.** Gồm:
+  - record_trip, mark_code_used (đổi thành mark_opened), report_price, redeem_reward, ensure_welcome_voucher;
+  - confirm_topup, payos_credit_topup, adjust_points;
+  - **review_shop_photo** (quản trị duyệt ảnh thì cộng điểm);
+  - **`_referral_reward`** và các hàm `_referral_*` (thưởng giới thiệu 200/100; `20261127001200_v3_referral_cover_photo.sql:206,260,348,706`);
+  - record_receipt (để sau).
+- **Lệnh mới:**
+  - nhóm C: deduct_wallet_daily, mark_opened, record_trip v2, hoàn tiền P20, retry_deduction_row, release_expired_reservations;
+  - nhóm B: request_topup (thay chỗ insert trực tiếp ở `packages/core/src/services/business.ts:889`), provider_promos, 5 lệnh admin_ops, send_due_broadcasts, refresh_stats (P12/G04);
+  - shop_offer_codes (4 lệnh).
+- Services còn **58 chỗ ghi thẳng** (`db.update|insert|remove`). Chỗ nào ghi vào bảng tiền thì phải chuyển thành lệnh.
+- Riêng phần giới thiệu là khoảng 816 dòng SQL, gồm 6 hàm `_referral_*` và 2 trigger. Phần này tính riêng khoảng 3–4 ngày, không tính theo mức "2 giờ/lệnh" của nhóm B.
+
+**Quy tắc viết batch:**
+
+1. **R1 · `requestId`.** Bắt buộc cho mọi lệnh nhóm C.
+   - App sinh một UUID cho mỗi lần bấm và giữ nguyên khi gửi lại. Web DN/QT sinh UUID **ở trình duyệt** (trường ẩn trong form), không sinh trong Server Action.
+   - Câu đầu batch: `INSERT INTO command_log(actor_id, command, request_id, args_hash, result_json, created_at)` với **PK `(actor_id, command, request_id)`**.
+   - Trùng thì cả batch quay lui. Worker đọc `command_log` **theo đúng actor** rồi trả kết quả cũ.
+   - Trùng mà khác `args_hash` thì trả 409.
+   - Cron xóa bản ghi cũ hơn 7 ngày, nên lớp chặn chính vẫn là UNIQUE theo thực thể (R5).
+2. **R2 · Delta.** Số dư và bộ đếm chỉ ghi kiểu `SET x = x + ?`. Bất biến giữ bằng CHECK có tên:
+   - `wallet_balance >= 0`, `points >= 0` (**bắt buộc**, hiện chưa có: `schema.sql:60`), `reserved >= 0`, `committed >= 0`, `debt >= 0`;
+   - `spent + reserved <= budget`, nên chủ quán không hạ được ngân sách xuống dưới phần đã dùng và đang giữ;
+   - `campaign_day.issued <= cap`, `issued_count <= quota`, `points_day.earned <= 300`.
+   - `committed <= wallet_balance` **không** làm CHECK, vì trừ ví lúc thiếu tiền sẽ vi phạm. Điều kiện này được kiểm bằng guard "ví khả dụng" khi phát mã, và bằng bất biến chạy hằng đêm.
+3. **R3 · `_guard`.** Điều kiện trạng thái đặt ngay trước câu ghi:
+   `INSERT INTO _guard(req, seq, tag, ok) VALUES (?, ?, 'TRIP_NOT_OPENED', (SELECT count(*) FROM trips WHERE id=? AND opened_at IS NULL)=1)`.
+   - PK là `(req, seq)`, để hai guard cùng tag trong một batch không đụng nhau.
+   - Cột `ok` có `CHECK (ok = 1)`. Câu cuối batch là `DELETE FROM _guard WHERE req=?`.
+   - Guard hỏng thì đọc lại trạng thái để phân loại lỗi.
+4. **R4.** Chỉ kiểm `meta.changes` khi một UPDATE có điều kiện là **câu ghi duy nhất** của lệnh, ví dụ đếm lượt thử OTP. Tài liệu D1 cũng khuyên dùng "single guarded `UPDATE … WHERE … RETURNING`" cho trường hợp này [4]. Không dùng `changes` để quyết định câu sau trong cùng batch.
+5. **R5 · UNIQUE theo thực thể:**
+   - `redemptions(trip_id)`;
+   - `user_vouchers(user_id, campaign_id, issued_vn_day)` (P16);
+   - **`user_vouchers(user_id, frego_code_id)` cho quà chào mừng**;
+   - `points_ledger(trip_id, kind)` cho điểm báo giá;
+   - `points_ledger(request_id)`, `wallet_transactions(order_code)`;
+   - các UNIQUE đã có: shop_photos, referrals, code_votes, gmail_receipts.
+6. **R6.** `now` và mốc ngày VN là tham số.
+7. **R7.** Đổi tên CHECK, UNIQUE và guard sang câu tiếng Việt (các câu đã có trong `memory.ts`).
+8. **R8.** Mỗi batch không quá khoảng 100 câu và chạy dưới 1 giây. Việc hàng loạt thì chia khúc.
+9. **R9.** Phí lấy từ `brand.serviceFeePerCode` **tại lúc phát mã** rồi lưu vào `reserved_cost`. Không viết cứng 3000 như `rpc.sql:152` và `honest_code_used.sql:38`.
+10. **R10 · Giả định thành guard.** Mọi điều kiện đọc ở bước `read` mà ảnh hưởng tiền phải được kiểm lại trong batch, gồm:
+    - chiến dịch còn `active`, quán chưa khóa, ví khả dụng, quà còn `active`, chuyến chưa báo giá;
+    - cấu hình do chủ quán hay quản trị sửa (`amount`, `cost`, `budget`) thì kiểm bằng `config_version = ?`. Chỉ tăng `config_version` khi sửa cấu hình, không tăng khi cộng bộ đếm, để tránh xung đột giả;
+    - số tiền và số điểm trừ lấy bằng biểu thức SQL trên giá trị đã lưu, không lấy từ biến TS khi có thể.
+11. **R11 · Nhận việc** (cron, gửi tin, payOS): `UPDATE … SET claim=?token WHERE status='scheduled'`. Các câu sau chỉ đụng dòng có `claim=?token`. `RETURNING` và UPSERT có WHERE kiểm ở S‑C4 trước khi dùng.
+12. **R12 · Không CASCADE trên bảng tiền và sổ** (mục 4.1).
+
+**Bốn lệnh khó nhất (mã giả):**
+
+```ts
+// (a) deduct_wallet_daily — cron 5 17 * * * UTC (00:05 VN), chạy trực tiếp trong scheduled
+cutoff = vnMidnight(now)
+run = claimJobRun('deduct', vnDay(now), leaseFor = 20 phút)
+  // job_runs(job, run_key) UNIQUE, status running|ok|failed, lease_until, attempt.
+  // Nhận được khi chưa có dòng, hoặc status <> 'ok' AND lease_until < now. Mỗi lần thử có runId mới.
+if (!run) return
+for biz of SELECT DISTINCT business_id FROM redemptions WHERE deducted_at IS NULL AND used_at < ?cutoff:
+  for (n = 0;; n++) {
+    chunk = `${run.id}:${biz}:${n}`
+    S = `coalesce((SELECT sum(amount + fee) FROM redemptions WHERE deduction_chunk = ?chunk), 0)`
+    r = batch([
+      INSERT INTO job_chunks(chunk_id PK, run_id, business_id) VALUES (?chunk, ?run, ?biz),
+      UPDATE redemptions SET deducted_at=?now, deduction_chunk=?chunk
+        WHERE id IN (SELECT id FROM redemptions WHERE business_id=?biz AND deducted_at IS NULL
+                     AND used_at < ?cutoff ORDER BY used_at LIMIT 200),
+      INSERT INTO wallet_transactions(...) SELECT ... S ... WHERE S > 0,
+      UPDATE businesses SET wallet_balance = max(0, wallet_balance - S),
+                            committed      = max(0, committed - S),
+                            debt           = debt + max(0, S - wallet_balance)   // vế phải đọc giá trị cũ
+        WHERE id=?biz AND EXISTS (SELECT 1 FROM redemptions WHERE deduction_chunk=?chunk),
+      UPDATE campaigns SET status='paused', paused_by='wallet' WHERE business_id=?biz AND status='active'
+        AND (SELECT wallet_balance - committed FROM businesses WHERE id=?biz) <= 0,         // P2
+      INSERT INTO audit_logs ... WHERE EXISTS (... deduction_chunk=?chunk),
+      SELECT count(*) AS claimed, (SELECT debt FROM businesses WHERE id=?biz) AS debt
+        FROM redemptions WHERE deduction_chunk=?chunk ])
+    if (r.debt > 0) alert('shortfall', biz)        // lẽ ra không xảy ra khi đã có CF26
+    if (r.claimed === 0) break
+  }
+finishJobRun(run, rows, errors)                     // status ok|failed; QT 7 đọc bảng này
+```
+
+- Chạy lại thì không trừ thêm, vì mỗi dòng redemptions chỉ được nhận vào một khúc.
+- Lần chạy trước chết giữa chừng thì lần sau nhận lại việc khi hết lease, và trừ nốt phần còn lại.
+- Lỡ nhiều đêm thì lần sau trừ bù (đúng yêu cầu test M3, `docs/plan.md:160`).
+- Cron 5 phút kiểm: tới 01:00 VN mà `deduct:<hôm nay>` chưa `ok` thì chạy lại và cảnh báo.
+- Nút "Chạy trừ ví" ở QT gọi cùng hàm, với actor là accounting.
+- Nạp tiền thì trả `debt` trước, phần còn lại mới cộng vào `wallet_balance`.
+
+```ts
+// (b) record_trip v2 (phát mã, giữ suất) và mark_opened({ tripId, service, requestId })
+record_trip v2:
+  cost = amount (từ campaign, MÁY CHỦ) + brand.serviceFeePerCode
+  plan(requestId, [
+    assume(campaign active, config_version), assume(business not locked),
+    assert('WALLET_AVAILABLE': wallet_balance - committed >= cost),
+    incr(campaigns, {reserved:+cost}) /*CHECK spent+reserved<=budget*/,
+    incr(businesses, {committed:+cost}), incr(campaign_day, {issued:+1}) /*CHECK <= cap*/,
+    insert(user_vouchers, {amount, reservedCost: cost, reservedUntil: now + HOLD}) /*UNIQUE theo ngày*/ ])
+
+mark_opened:
+  read (primary): trip, voucher, campaign, public_code, notification_prefs
+  decide: trip thuộc actor; đã mở → trả kết quả cũ
+  nếu voucher còn trong hạn giữ:
+    plan(requestId, [
+      assert('TRIP_NOT_OPENED'), update(trips, {status:'opened', chosenService, openedAt}),
+      assert('VOUCHER_ACTIVE', {userId: actor}), update(user_vouchers, used),
+      insert(redemptions, {tripId /*UNIQUE*/, amount: voucher.amount, fee: voucher.reservedCost - voucher.amount,
+                           usedAt, deductedAt: null}),
+      incr(campaigns, {usedCount:1, spent:+reservedCost, reserved:-reservedCost}),   // tổng không đổi
+      incr(profiles, {savedAmount, savedCount}), insert(notifications, "Chuyến … thế nào?") ])
+  nếu đã quá hạn giữ (phần giữ đã được trả lại): giữ suất lại trong cùng batch như record_trip v2;
+    hết suất → mở app KHÔNG kèm mã, báo "Ưu đãi vừa hết suất"
+```
+
+- `record_trip` chạy ngay khi người dùng chọn hãng ở So giá (`apps/mobile/src/app/chuyen/so-gia.tsx:51` → `openProvider` → `record_trip`, `packages/core/src/services/user.ts:1303-1313`).
+  - Vì vậy phần giữ có **thời hạn ngắn** (`HOLD`, đề xuất 2 giờ, CF26), không kéo dài tới hạn mã.
+  - `release_expired_reservations` (cron 5 phút) trả lại phần đã giữ theo `reserved_until`.
+- Trong hạn giữ, bước mở app **không** kiểm ngân sách: người dùng đã cầm mã thì không bị chặn.
+- `mark_opened`, `release_expired_reservations` và `redemptions.fee` chỉ dùng số đã lưu (`reserved_cost`). Chủ quán đổi `amount` hay `brand` đổi phí giữa chừng thì bất biến vẫn đúng.
+
+```ts
+// (c) redeem_reward({ rewardId, requestId })  — deny: guest
+plan(requestId, [
+  assert('REWARD_ACTIVE'),
+  updateExpr(profiles, "points = points - (SELECT cost FROM rewards WHERE id=? AND active=1)")
+    /*CHECK points>=0; cost NULL → NOT NULL hỏng → quay lui*/,
+  insertSelect(points_ledger, {delta: "-(SELECT cost ...)", requestId /*UNIQUE*/}),
+  incr(rewards, {redeemedCount:1}), incr(frego_codes, {issuedCount:1}) /*CHECK <= quota*/,
+  insert(user_vouchers, ...) ])
+// lỗi CHECK profiles_points_nonneg → đọc lại → "Thiếu … điểm"
+```
+
+Lệnh này đóng luôn rủi ro "trừ điểm hai lần khi mạng chập chờn" (`docs/research/so-sanh-db-cloudflare-supabase.md:127`).
+
+```ts
+// (d) report_price({ tripId, verdict, paidAmount, requestId })  — phần cộng điểm deny: guest (CF40)
+plan(requestId, [
+  assert('TRIP_OWNED_CHOSEN'), assert('NOT_REPORTED': verdict IS NULL AND paid_amount IS NULL),
+  update(trips, {verdict, paidAmount}),
+  upsertIncr(points_day, {userId, vnDay}, {earned: +award}) /*CHECK earned <= 300*/,
+  insert(points_ledger, {tripId, kind:'report' /*UNIQUE(trip_id, kind)*/, delta: award}),
+  incr(profiles, {points: +award}) ])
+// vượt trần ngày → đọc lại, chạy lại với award = phần còn lại (hoặc 0)
+```
+
+Hiện tại trần 300 điểm/ngày và điều kiện "chưa báo giá" đều đọc ngoài lệnh ghi (`20261127000500_points_rules.sql:39-62`). Gửi song song thì có thể cộng hai lần hoặc vượt trần.
+
+**Các lệnh điểm khác**
+- `adjust_points` (support): số âm vượt số dư thì **từ chối**, báo "Chỉ trừ được tối đa X điểm". Không cắt về 0, để giữ Σledger = points.
+- Có trần cho mỗi lần điều chỉnh (CF44), và ghi audit với vai lấy từ DB.
+- `review_shop_photo` và thưởng giới thiệu dùng cùng mẫu: guard trạng thái, UNIQUE theo thực thể, `requestId`.
+
+**Nạp tiền: một chuyển trạng thái chung**
+- `confirm_topup` (kế toán) và `payos_credit_topup` (webhook) dùng **cùng một bước chuyển**: `pending → done` với `credit_run=:token`, rồi cộng ví bằng `(SELECT amount … WHERE credit_run=:token)`.
+  - Hai đường chạy song song thì chỉ một đường cộng.
+- Lỗi cũ: `confirm_topup` cộng `tx.amount` (`rpc.sql:398-402`), tức số tiền doanh nghiệp tự khai khi báo chuyển khoản (`business.ts:889`).
+  - Bản mới bắt kế toán nhập `receivedAmount` và mã giao dịch ngân hàng (CF41). Số nhận lệch số khai thì phải có lý do và ghi audit.
+
+**Webhook payOS** chuyển sang `POST https://api.frego.vn/v1/webhooks/payos`:
+- Giữ `verifyPayosWebhook` + HMAC Web Crypto (chuyển `hmacSha256Hex` vào core).
+- **Lưu `payos_events` (bản thô) trước khi xử lý.**
+- Chỉ coi là đã trả khi `data.code === '00'`, tức trường nằm trong phần có ký. Bỏ cách hiện tại cho trường `code` ngoài cùng (không có ký) quyết định khi `data.code` vắng (`apps/web/src/app/api/payos/webhook/route.ts:37`). Không dựa vào `success` hay `desc`.
+- Guard số tiền đặt **trong batch**: so `data.amount` với số của đơn.
+- Sai chữ ký trả 401. Bỏ qua hợp lệ trả 2xx. D1 lỗi trả 5xx. payOS có gửi lại khi nhận 5xx không: **chưa kiểm**. Vì vậy MC3 thêm **đối soát chủ động**: cron hỏi lại trạng thái các đơn `pending` quá 30 phút ở payOS.
+- Cộng tiền bằng một batch, nhận việc bằng `credit_run=:token` trên `order_code` UNIQUE.
+
+**Gửi tin 5 phút** (`send_due_broadcasts`):
+- Gửi SMS/ZNS là việc bên ngoài, không nằm trong giao dịch. Chốt "tối đa một lần": `scheduled → sending(claim) → sent`.
+- Dòng kẹt ở `sending` quá hạn thì **không tự gửi lại**, mà báo người vận hành.
+
+### 4.4 Hai bản logic hiện đang lệch nhau (bằng chứng cho việc hợp nhất)
+
+- `memory.ts` không quay lui khi lỗi. `rpc()` gọi thẳng hàm (`memory.ts:322-326`). Ví dụ: `record_trip` đã push voucher (`:505-506`) trước khi chiến dịch sau ném lỗi (`:481`).
+- `memory.ts` thiếu kiểm ngân sách khi phát mã. SQL có (`user_fixes.sql:30`).
+- `memory.ts` không kiểm `uv:` có thuộc người dùng không (`memory.ts:557`); SQL có (`user_fixes.sql:46-50`). Đây là G16.
+- `memory.ts` không kiểm vai quản trị (`memory.ts:914,805,928`); SQL có `_require_admin` (`rpc.sql:384,397,413`).
+- Hai bên nhận diện khách khác nhau: SQL dùng `is_anonymous` (`rpc.sql:313`), memory dùng "không có số điện thoại" (`memory.ts:366`).
+- Phí: SQL viết cứng 3000, memory lấy từ `brand`.
+- **Lỗi chung của cả hai bản:**
+  - `report_price` và `redeem_reward` không chặn khách (`memory.ts:617-630, 705-715`; `rpc.sql:235-258`);
+  - `confirm_topup` cộng theo số tiền doanh nghiệp tự khai.
+
+### 4.5 Test
+
+1. **Giữ 131 ca vitest** của core, chạy trên memory (Vitest 3).
+2. **Bộ kịch bản chung** `packages/core/test/commands/*.scenario.ts` chạy trên MemoryExecutor (core) và trên D1Executor với D1 thật chạy cục bộ.
+   - Các file `*.scenario.ts` **không import vitest**, chỉ export hàm nhận `expect`. Làm vậy để tránh xung đột bản Vitest 3 (core) với Vitest 4 (api) trong pnpm.
+   - Phần D1 nằm trong `apps/api`, dùng `@cloudflare/vitest-plugin` + Vitest 4. Gói này đổi tên từ `@cloudflare/vitest-pool-workers`, và v0.12 là bản cuối cho Vitest 3 [V3]. Có sẵn `applyD1Migrations`, storage riêng cho từng file test, `createScheduledController` [17].
+3. **Chuyển 124 phép kiểm SQL** (`supabase/tests/rls.test.sql`), đánh mã T001–T124 và giữ bảng đối chiếu:
+   - assert về RLS thành test API theo vai;
+   - assert về RPC thành kịch bản lệnh.
+4. **Test đồng thời** trên D1 local, chạy lại một lần trên staging (local có giống production không thì chưa kiểm):
+   - 20 lần `redeem_reward` song song khi chỉ đủ điểm cho 3 lần → đúng 3 lần thành công;
+   - cùng `requestId` gửi 5 lần → 1 dòng sổ điểm; `requestId` của người A do người B gửi → không trả kết quả của A;
+   - `mark_opened` hai lần → 1 redemption;
+   - payOS gửi hai lần → cộng một lần; **`confirm_topup` song song với webhook trên cùng đơn → cộng một lần**;
+   - hai lượt trừ ví chạy cùng lúc → mỗi dòng bị trừ đúng một lần;
+   - 50 người nhận chiến dịch có cap 30 → đúng 30 mã;
+   - **`report_price` song song cho cùng chuyến → cộng một lần; cho nhiều chuyến → không vượt 300/ngày**;
+   - **`ensure_welcome_voucher` song song → 1 voucher**;
+   - **chủ quán dừng chiến dịch giữa lúc `record_trip` → không phát mã**.
+5. **Bất biến kế toán**, kiểm sau mọi kịch bản và chạy hằng đêm trên staging/prod:
+   - Σ`points_ledger.delta` = `points`;
+   - `wallet_balance − debt` = Σnạp − Σtrừ + Σhoàn;
+   - `spent` = Σ(amount+fee) của redemptions;
+   - `issued_count` = số voucher;
+   - `committed` = Σ `reserved_cost` của mã đang giữ + Σ(amount+fee) của redemptions chưa trừ;
+   - `reserved` = Σ `reserved_cost` của mã đang giữ.
+6. **Kịch bản biên bắt buộc:**
+   - quán có 0 dòng chờ trừ (bắt lỗi `sum()` NULL [SQ1][SQ2]);
+   - ví thiếu một nửa (P2);
+   - đổi `amount` hoặc phí giữa lúc phát mã và lúc mở app;
+   - 100 lần chọn hãng không mở app → ngân sách còn nguyên sau hạn giữ;
+   - lượt trừ ví chết giữa chừng → lần sau trừ nốt;
+   - xóa tài khoản không đổi số liệu tiền;
+   - khách × mọi lệnh điểm/quà → lỗi `guest`.
+7. **Lỗi giữa chừng:** ép CHECK ở câu cuối hỏng thì không có gì thay đổi, trên cả hai bộ chạy.
+8. **Đối chiếu schema:** so `PRAGMA table_info` với registry TS.
+9. **Cron:** gọi `createScheduledController`; trên máy thì gọi `/cdn-cgi/local/scheduled` [19].
+
+---
+
+## 5. Đăng nhập và phân quyền
+
+### 5.1 Hiện trạng cần biết
+
+**App**
+- Phiên Supabase lưu ở AsyncStorage, không mã hóa (`apps/mobile/src/lib/api.tsx:101-103`). Chưa có `expo-secure-store`.
+- **Khách đổi sang số điện thoại hiện làm mất dữ liệu khách:** `verifyOtp` đăng nhập thẳng, không gắn số vào phiên khách (`api.tsx:167-189`).
+
+**Web**
+- Đăng nhập bằng email + mật khẩu (`apps/web/src/app/dang-nhap/actions.ts:15-29`).
+- `getSession` gán cứng `vanhanh@frego.vn` và lấy `members[0]` (`apps/web/src/lib/server/data.ts:99-106`).
+- DEMO trên Worker dùng **chung một MemoryDb** và gọi `setUser` theo từng request (`data.ts:41-55`). Hai request chạy cùng lúc có thể lẫn người. Thiết kế mới truyền `actor` riêng cho từng lệnh.
+
+**Lỗi sẵn có: chiếm trước tài khoản qua lời mời.** `handle_new_user` gắn `business_members` theo email trước khi email được xác nhận (`supabase/migrations/20261122000400_auth.sql:11-13`). Bản mới chỉ gắn **sau khi đã xác minh**.
+
+### 5.2 Chọn cách làm: tự viết (khuyên)
+
+| | Better Auth | Firebase Auth | Clerk | **Tự viết** |
+|---|---|---|---|---|
+| Workers + D1 | Có, truyền thẳng `env.DB`. CLI không chạm được D1 [BA-db] | Auth nằm ở Google | Dịch vụ ngoài | Có. Web Crypto đủ cho HMAC và `timingSafeEqual` [CF-crypto] |
+| Khách → số điện thoại | Plugin ẩn danh tạo user mới rồi xóa user cũ **ngoài giao dịch**, lỗi chỉ ghi log [BA-anon][BA-src] | `linkWithCredential` (chưa kiểm lại) | Chưa kiểm | Giữ user id trong một batch |
+| Bảo mật gần đây | Bản tin 11/2026 có 12 khuyến cáo, sửa ở 1.7.16: **Critical ở `@better-auth/expo`**, **High ở plugin số điện thoại** (số bị chiếm trước khi xác minh), race ở giới hạn lượt thử của plugin **Email OTP** [Vercel-BA] | Google vận hành | Clerk vận hành | Bề mặt nhỏ, có test |
+| Thêm nhà cung cấp | Không | Có, trái lý do "gom một nhà cung cấp" | Có. Gói Hobby không có SMS [Clerk-price] | Không |
+| Công | 1,5–2 tuần + theo dõi bản vá | ~1 tuần + vấn đề brandname | Loại | 2,5–3,5 tuần, gồm web, QT và DN 0 Đăng ký |
+
+**Phương án lùi:** Better Auth ≥ 1.7.16, với các điều kiện:
+- `ipAddressHeaders: ["cf-connecting-ip"]`;
+- rate limit lưu ở `database` (mặc định là bộ nhớ) [BA-rate];
+- tắt cookie cache (bản tin có lỗi phiên bị thu hồi vẫn dùng được khi bật cache [Vercel-BA]);
+- nâng cấp khách bằng `updatePhoneNumber` để giữ id. Việc này có tắt `isAnonymous` không thì chưa kiểm.
+
+### 5.3 Thiết kế
+
+**Phiên**
+- Token 32 byte ngẫu nhiên. D1 chỉ lưu `SHA-256(token)`.
+- Bảng `sessions(token_hash PK, user_id, kind app|web|guest, created_at, last_seen_at, expires_at, revoked_at)`.
+- Đổi token mới khi nâng cấp khách, đổi vai hoặc đổi số. Khóa hay xóa tài khoản thì xóa mọi phiên.
+- Không dùng KV cho phiên, vì KV cần tới khoảng 60 giây mới đồng bộ [KV].
+- Nhà mạng VN cấp lại số đã thu hồi cho người khác. Tài khoản không dùng quá N ngày thì đăng nhập lại phải xác nhận thêm (ví dụ tên hiển thị hoặc chuyến gần nhất). Đưa vào CF24.
+
+**App**
+- Token lưu ở `expo-secure-store` (`AFTER_FIRST_UNLOCK`, vì có task nền) [SecureStore], gửi bằng `Authorization: Bearer`. Không có cookie nên không có CSRF.
+- `api.frego.vn` **không trả header CORS**, vì app gốc không cần và bản web của app chạy DEMO. SecureStore không chạy trên web.
+
+**Web DN**
+- Cookie `__Host-frego_s` (HttpOnly, Secure, SameSite=Lax) trên frego.vn/staging.frego.vn, do Server Action đặt.
+- Action nào cũng tự kiểm quyền, vì action gọi được bằng POST trực tiếp [Next-sec].
+- Đăng nhập bằng **mã 6 số gửi email**, hạn 10 phút:
+  - tối đa 5 lần thử mỗi mã, đếm bằng UPDATE có điều kiện như OTP;
+  - 3 mã mỗi email mỗi giờ, qua DO **`EmailGate`** theo HMAC của email;
+  - form gửi mã có Turnstile.
+- Dùng mã thay link, vì link mở từ app mail thường bật ra trình duyệt mặc định, không quay về trình duyệt Zalo/Facebook.
+- **DN 0 Đăng ký** (`register_business` + mã email + chờ duyệt) nằm trong MC1b.
+- Gửi mail qua Cloudflare Email Service. Gửi tới địa chỉ bất kỳ cần Workers Paid; gói Paid có 3.000 email/tháng, sau đó 0,35 USD cho mỗi 1.000 email; phải đưa domain gửi lên Email Service trước [CF-email][CF-email-price]. Trạng thái beta: chưa kiểm.
+- Dùng chung `EmailSender` cho email nhắc nạp ví và báo duyệt (G19).
+- Không lưu mật khẩu.
+
+**QT và ranh giới tin cậy cho lệnh `admin.*`**
+- Cloudflare Access gói Free (tối đa 50 người [CF-ZT]) bảo vệ `/quan-tri/*` trên frego.vn và toàn bộ `staging.frego.vn`.
+- Access **không** đứng trước `api.*`. Yêu cầu gọi thẳng `api.frego.vn` hoặc qua service binding đều không đi qua Access.
+- Vì vậy:
+  1. frego-web chuyển nguyên header `Cf-Access-Jwt-Assertion` sang frego-api.
+  2. **frego-api tự kiểm JWT** cho mọi lệnh `admin.*`: chữ ký theo `kid`, `aud` của ứng dụng Access của web, `iss`, `exp` [CF-Access]. Sau đó tra `admin_users(email, admin_role, active)`.
+  3. frego-api **không bao giờ tin header danh tính tự đặt** (`X-Admin-Email`, `X-Actor`…).
+  4. **Fail-closed**: thiếu bước nào cũng trả 403.
+  5. Test: gọi `admin.*` thẳng vào `api.frego.vn` không có JWT, hoặc có JWT sai `aud`, thì nhận 403.
+- Cách thêm (chưa kiểm): đưa `admin.*` vào một named entrypoint chỉ gọi được qua service binding. Tài liệu chưa nói rõ named entrypoint có `fetch` và có bị gọi từ tên miền công khai hay không [W-RPC], nên chỉ là lớp phụ, kiểm ở S‑C3.
+
+**IP người dùng khi đi qua web**
+- IP thật có tới được frego-api qua service binding hay không: **chưa kiểm**. Tài liệu header chỉ nói về subrequest cùng zone: `CF-Connecting-IP` lấy từ `x-real-ip`, mà Worker gọi có thể sửa giá trị này [CF-hdr].
+- Thiết kế:
+  - frego-web gửi `X-Frego-Client-IP` kèm HMAC (khóa `CLIENT_IP_HMAC_KEY` chung giữa hai Worker và mốc thời gian);
+  - frego-api chỉ tin header này khi HMAC đúng, còn lại dùng `CF-Connecting-IP` của chính nó.
+- Kiểm ở S‑C3.
+
+**OTP SMS ở Việt Nam**
+- Tin phải có brandname và **mẫu đăng ký trước**, không chứa URL hay số điện thoại. Qua Twilio mất khoảng 5 tuần. Sender chưa đăng ký bị chặn từ 25/08/2025 [Twilio-VN].
+- Đăng ký brandname cần giấy đăng ký kinh doanh, và chủ sản phẩm là người làm (CF4).
+- Frego **tự sinh và tự kiểm mã**. Nhà cung cấp chỉ chuyển tin, qua interface `SmsSender`: `EsmsSender`, `FakeSender`, có thể thêm `StringeeSender`.
+- eSMS có API đa kênh `MultiChannelMessage`: gửi ZNS, lỗi thì tự chuyển SMS [eSMS-multi]. Stringee Verify có kênh sms/voice [Stringee]. **Giá cả hai: chưa kiểm.**
+- Mã: 6 số, hạn 5 phút, tối đa 5 lần sai mỗi mã, 3 mã mỗi số mỗi giờ.
+- **Đếm lượt sai một cách nguyên tử:** trước khi so mã, chạy `UPDATE otp_challenges SET attempts=attempts+1 WHERE id=? AND attempts<5 AND expires_at>?now AND consumed_at IS NULL`. Đây là câu ghi duy nhất (R4). `changes = 0` thì từ chối. Mã đúng thì đánh dấu `consumed_at` có điều kiện.
+- **Không khóa cứng theo số** (nếu khóa cứng, ai cũng khóa được số của nạn nhân):
+  - đếm sai theo cặp (số, thiết bị/IP), có lùi dần (backoff);
+  - chỉ khóa cứng khi lỗi tới từ nhiều nguồn, kèm cảnh báo cho người vận hành.
+- Lưu `HMAC-SHA256(OTP_PEPPER, challengeId‖phone‖code)` và so bằng `timingSafeEqual`.
+- `send-otp` luôn trả cùng một phản hồi. Gửi tin trong `ctx.waitUntil`.
+
+**Chặn SMS pumping (từ ngoài vào trong)**
+1. Chỉ nhận số di động +84, kiểm ở máy chủ.
+2. Binding Rate Limiting làm lớp chặn thô. Chu kỳ chỉ 10 hoặc 60 giây, con số là gần đúng theo từng điểm Cloudflare, và tài liệu không khuyên khóa theo IP [CF-RL].
+3. DO **`PhoneGate`** theo `HMAC(phone)`: chờ 60 giây mới gửi lại, tối đa 5 tin/ngày. Storage của DO "transactional, strongly consistent" [CF-DO].
+4. DO **`IpGate`** với mức nới (ví dụ 20 tin/giờ), vì mạng di động VN dùng chung IP (CGNAT).
+5. DO **`SmsBudget`** cho toàn hệ thống: trần theo giờ và theo ngày. Vượt trần thì chỉ gửi ZNS hoặc chặn có thông báo, và cảnh báo người vận hành.
+   - **Rủi ro chấp nhận:** kẻ xấu đốt hết ngân sách thì không ai đăng nhập được. App không có Turnstile, nên đường gọi API trực tiếp luôn mở. Kiểm toàn vẹn app (Play Integrity / App Attest) là CF42.
+6. Turnstile chỉ bật ở web; bắt buộc gọi Siteverify [CF-TS-sv]. Trong app RN, Turnstile phải chạy qua WebView [CF-TS-mobile], nên **chưa làm ở v1**.
+   - Turnstile trong trình duyệt Zalo/Facebook: chưa kiểm.
+   - Mức siết áp cho **mọi** yêu cầu không có token, vì kẻ tấn công không bao giờ gửi token.
+7. Staging dùng `FakeSender` với số thử khó đoán. Có test chặn deploy production nếu `SMS_PROVIDER=fake`.
+
+**Khách → tài khoản có số điện thoại**
+- `POST /v1/auth/guest` tạo user `is_guest=1` cùng profile, consents, prefs và phiên.
+  - Giới hạn bằng `IpGate` cộng DO **`GuestGate`** với trần toàn hệ thống mỗi giờ.
+- `POST /v1/auth/phone/verify` khi đang có phiên khách: chạy một batch gồm `UPDATE users SET phone=?, is_guest=0 WHERE id=? AND is_guest=1`, cập nhật profile, đổi phiên.
+  - Cột `phone` có UNIQUE, nên hai người tranh một số thì một bên quay lui.
+  - **User id giữ nguyên.**
+- Số đã có tài khoản thì đăng nhập vào tài khoản đó. Dữ liệu khách xử lý theo CF21; khuyên chỉ gộp bảng nhẹ (favorite_places, saved_places, recent_searches).
+- **Một hàm `isGuest` duy nhất ở máy chủ**, đọc DB, không tin cờ trong token. Hàm này thay cho ba cách đang dùng (`auth.users.is_anonymous`, `auth.jwt()`, `_is_guest`).
+- Bảng lệnh khai `deny: ['guest']` cho:
+  - ensure_welcome_voucher, mã `cp:`, mã giới thiệu, submit_shop_photo, tải ảnh check-in;
+  - **phần cộng điểm của report_price** (theo CF40), **redeem_reward**, **record_receipt**.
+- **Xóa rồi đăng ký lại cùng số:** dùng `phone_tombstones(hmac_phone, welcome_claimed_at, referral_used_at)`, chỉ giữ HMAC, không giữ số. Bảng này được kiểm trong batch của quà chào mừng và giới thiệu. Cần pháp chế duyệt (CF45).
+
+### 5.4 Phân quyền thay RLS
+
+**Phải chuyển:**
+- 69 policy trên bảng và 9 policy storage;
+- 6 grant cột (`rls.sql:175,180-181,185-186,192`, `paused_by.sql:7`, `web_fixes.sql:67`) và các revoke;
+- 2 view giấu cột (mục 4.2);
+- máy trạng thái chiến dịch `_campaign_guard` (`paused_by.sql:9-37`).
+
+**`POLICY` + `ScopedDb`:**
+- Mặc định chặn. Bảng không có mục thì mọi thao tác bị từ chối.
+- Mỗi mục có `read: { rows, columns }` theo vai, và `ScopedDb` chỉ `SELECT` đúng các cột đó. Ví dụ với `businesses`:
+  - khách vãng lai và người dùng chỉ đọc tên, vị trí, ngành, logo;
+  - `wallet_balance`, `committed`, `debt`, `contact_phone`, `invoice_email`, `offer_code_prefix`, `auto_topup` chỉ owner/accountant đọc được;
+  - staff không đọc được.
+- `list/get` thêm điều kiện vào WHERE: `user_id = actor`, `business_id = activeBusinessId` và vai trong `memberships[business_id]`, tiền tố `scope` của stats.
+- `insert/update` kiểm danh sách cột, `check`, chuyển trạng thái hợp lệ, và ép giá trị bằng `force`. Ví dụ: tạo chiến dịch thì ép các bộ đếm về 0, sửa luôn G17.
+- Các bảng **`deny-all` cho mọi vai** trong `ScopedDb`: `sessions`, `otp_challenges`, `email_challenges`, `admin_users`, `command_log`, `_guard`, `job_runs`, `job_chunks`, `payos_events`, `phone_tombstones`, cột token của `gmail_connections`. Test "mọi bảng có policy" chấp nhận `deny-all`, để không ai thêm policy rộng chỉ cho test xanh.
+- Ghi `'trusted'` chỉ đi qua `SystemDb`. Một test grep chặn import `SystemDb` ngoài `commands/**`.
+- Ảnh R2 dùng cùng bảng chính sách. Khóa ảnh do máy chủ đặt bằng **id ngẫu nhiên, không chứa `userId`**, vì DN có thể thấy ảnh check-in và ảnh tại quán.
+
+**Lỗi trong chính sách hiện tại, KHÔNG chép nguyên:**
+
+| Lỗi | Hướng sửa |
+|---|---|
+| `is_admin` cho `ops` vượt mọi vai (`rls.sql:22`) | CF23 |
+| Owner được ghi `submitted_at, reject_reason, approved_at` (`rls.sql:186`); ghi được `status 'active'` (`:131`) | Bỏ khỏi danh sách cột của owner |
+| Máy khách tự ghi `audit_logs` (`rls.sql:163`) | Nhật ký chỉ do lệnh ghi |
+| `actor()` gán `'ops'` khi vai rỗng (`packages/core/src/services/admin-ops.ts:734`) | Fail-closed |
+| `campaigns_admin`, `places_admin`, `support_admin`, `businesses_admin` cho mọi admin | Ghi theo vai (G18) |
+| `trips_self_read` cho cả support (`rls.sql:107`) | Support đọc chuyến qua lệnh có ghi audit |
+| Owner chèn `user_id` tùy ý vào thành viên (`rls.sql:121-122`) | Chỉ thêm thành viên bằng lời mời email đã xác minh |
+| `businesses_member_read` cho mọi thành viên đọc mọi cột | Theo bảng cột ở trên; staff không thấy ví hay hóa đơn |
+
+**Vai doanh nghiệp.** `business_members.role` hiện có owner/accountant (`schema.sql:151`); thêm `staff` theo P10.
+
+| Lệnh | owner | accountant | staff |
+|---|---|---|---|
+| Tổng quan, báo cáo (số tổng) | ✓ | ✓ | ✗ |
+| Hồ sơ quán, chiến dịch, quảng cáo, thành viên | ✓ | ✗ | ✗ |
+| Ví: xem, báo chuyển khoản, hóa đơn | ✓ | ✓ | ✗ |
+| Kiểm và xác nhận mã quầy (G09-B) | ✓ | CF25 | ✓, giới hạn 10 lần/phút qua DO |
+
+- Không bảng nào có `user_id` người nhận (trips, redemptions, user_vouchers, shop_offer_codes) có policy cho vai biz.
+- Phiên DN giữ `activeBusinessId`, chọn từ danh sách thành viên, thay cho `members[0]`. Vai **không** lưu trong phiên.
+
+**Quản trị.**
+- `canAdmin(role, action)` theo `ADMIN_ROLE_SCOPE` (`admin-ops.ts:57-61`). Vai null, vai lạ hoặc `active=false` thì trả false.
+- Mọi lệnh `admin.*` ghi `audit_logs`, với `actorRole` lấy từ DB. `RoleGate` ở UI chỉ là lớp phụ.
+
+**Test sinh tự động:**
+1. Ma trận kỳ vọng **viết tay** (`permissions.expected.ts`): bảng × vai × thao tác × **cột**. Không suy ra từ `POLICY`, để test không tự đúng theo chính nó.
+2. Bộ dữ liệu cố định gồm:
+   - 2 người dùng, 1 khách;
+   - 2 quán, mỗi quán có owner/accountant/staff;
+   - 1 người là owner quán A đồng thời là staff quán B;
+   - 4 admin (ops/accounting/support/null) và 1 admin bị khóa.
+3. Chạy trên memory và D1 local.
+4. Test đầy đủ:
+   - mọi `TableName` có policy (kể cả `deny-all`);
+   - mọi lệnh có `roles` không rỗng;
+   - mọi hàm export của services đã đăng ký hoặc ghi là `internal`/`client`.
+5. **Riêng tư DN:** chạy mọi lệnh `biz.*`, quét đệ quy kết quả và khóa ảnh. Không được có `userId`, `user_id`, `phone`, `referee*` hay tên người nhận.
+6. **Riêng tư người dùng:** quét kết quả `user.*`, không được có `wallet_balance`, `contact_*` hay `phone` của người khác.
+7. Lệnh × vai nằm ngoài danh sách → 403.
+8. Owner A / staff B gửi `campaignId` của B trong lúc đang chọn quán A → 403.
+9. Thu hồi thành viên thì request kế tiếp trả 403.
+
+### 5.5 Gọi dữ liệu, chế độ chạy và tương thích bản app cũ
+
+- Không làm `createHttpDb` dạng CRUD qua mạng. Lý do: phải dựng lại quyền cho mọi `ListOptions` trên 37 bảng, và `planTrip` có khoảng 6 `await` nối tiếp (`user.ts:1140-1171`).
+- **Chế độ chạy khai rõ, không suy từ việc thiếu cấu hình:**
+  - Mobile dùng `EXPO_PUBLIC_FREGO_MODE=demo|api`; web dùng biến `FREGO_MODE` của Worker.
+  - Máy dev không đặt gì thì là `demo`, nên DEMO vẫn chạy ngay như CLAUDE.md yêu cầu.
+  - Bản production (profile EAS production; env production của `frego-web` sau M10) **bắt buộc** `api`. Thiếu URL hoặc binding thì build hoặc khởi động thất bại, không âm thầm rơi về DEMO.
+- Gom 4 file web đang gọi thẳng `db.*` về service.
+- Mọi đường dẫn có tiền tố `/v1`. Tên phương thức là API công khai: CI chụp `api-surface.json`, đổi tên hay xóa phải qua PR có ghi chú. Header `X-App-Version` quá cũ thì trả 426.
+- Test kiểu: mọi phương thức `server` đều `async` và trả JSON được, theo danh sách ở mục 2.5.
+
+---
+
+## 6. Giai đoạn
+
+Mỗi giai đoạn kết thúc khi các lệnh sau xanh trên CI: `pnpm test`, `pnpm typecheck`, `pnpm lint`, và `pnpm --filter api test` (từ MC1a). Sau đó cập nhật `docs/progress.md`. Phần UI giữ tiêu chí so ảnh với bảng V32 của khối cũ.
+
+**Nguyên tắc memory-first:** mọi lệnh mới viết trên `commands` và chạy được ngay trong DEMO, nên UI không phải chờ D1. Bản memory của `mark_opened` và `record_trip` v2 được làm **ngay sau khung `commands`** (tuần đầu của MC1a), không chờ tới MC2.
+
+### 6.1 Danh sách
+
+| GĐ | Nội dung | Test | Xong khi (đo được) | Phụ thuộc | Ước lượng (tuần công) |
+|---|---|---|---|---|---|
+| **M0a** (sửa nhẹ) | Tài sản 3D đã chép (B11). Làm B1 git (nền main), `.gitattributes`, `.node-version`, mẫu PR mới, sửa `.gitignore` toàn repo, đổi số quyết định 0002 trùng | CI hiện có | CI xanh trên PR đầu tiên; `git status` sạch | B1 | 0,5 |
+| **MC0** (mới) | 6 spike ở mục 7, trên tài nguyên `frego-spike-*` | Số đo ghi vào `docs/research/` | Có báo cáo đủ 6 spike; chủ sản phẩm quyết ở **cổng G‑C** | CF1–CF6, CF19 | 1,5–2 |
+| **M1'** (thay M1, chỉ DEMO) | `ADMIN_PERMISSIONS` + `canAdmin` fail-closed, sửa `admin-ops.ts:734`, G16 trong memory, `WebSession.adminRole`, `actor` riêng cho từng request web. Bỏ khỏi kế hoạch: migration `trusted_fixes`, `_service_fee()` và `sql-parity.test.ts` (chưa tồn tại, không có gì để xóa) | Kế toán gọi `set_user_status` bị từ chối; B dùng `uv:` của A thì lỗi; vai null không thấy nút ghi; 2 request song song không lẫn người | Đủ test trên; 3 vai DEMO thấy đúng nút | CF39 | 0,5–1 |
+| **M0b'** (thay M0b) | Sau G‑C: D1 `frego-staging`, R2 staging, `frego-api` env staging, `frego-web-staging`, custom domain, secrets, Access chặn `staging.frego.vn`, Workers Paid. CI thêm các job `worker`, `config`, `build` api, `deploy-staging`. EAS: fingerprint, channel, environment, `blockedPermissions`. **Nộp brandname SMS ngay tuần 1, không chờ G‑C** | `wrangler deploy --dry-run`; `/v1/health` trả 200; job `config` chặn được cron production giả | Merge main thì staging tự deploy; `api.staging.frego.vn/v1/health` xanh; dev build Android mở được | G‑C, CF7, CF8, CF16 | 1–1,5 |
+| **MC1a** (mới) | Tuần đầu: **khung `commands` + 2 bộ chạy (quyết định 0007)**, rồi bản memory của `mark_opened`/`record_trip` v2 (giao cho B dùng). Sau đó: baseline SQLite (gộp 14 migration, không CASCADE trên bảng tiền), seed SQLite, registry ràng buộc, `createD1Db`, `POLICY` (dòng + cột) + `ScopedDb` + `SystemDb`, khung `apps/api` (router thuần `fetch`, lỗi, allowlist), `src/remote` (client Proxy), `FREGO_MODE`, đổi `api.tsx`/`data.ts` sang chế độ `api`, ma trận vai. Phần lớn chạy trên workerd local, **chỉ phụ thuộc G‑C**; tiêu chí gọi staging là bước cuối | Ma trận vai (gồm cột) trên memory và D1; test đầy đủ policy; đối chiếu schema; quét riêng tư DN và người dùng | **0 ô sai** trong ma trận; services chạy cùng bộ test trên memory và D1 local; cuối giai đoạn: app preview gọi staging đọc được dữ liệu seed | G‑C (staging cho tiêu chí cuối: M0b') | 3,5–4,5 |
+| **MC1b** (mới) | Đăng nhập: `PhoneGate`/`IpGate`/`EmailGate`/`GuestGate`/`SmsBudget`, phiên, khách, nâng cấp giữ id, thu hồi phiên, `EsmsSender`/`FakeSender`, mã email DN, **DN 0 Đăng ký**, lời mời gắn sau khi xác minh, JWT Access kiểm tại frego-api + `admin_users`, IP có HMAC, SecureStore trong app. Màn OTP, màn khách → số và màn đăng nhập DN giao B | Dò OTP và mã email: chặn đúng ngưỡng, gửi song song không vượt 5 lần thử; 2 người tranh 1 số thì chỉ 1 thắng; khách nâng cấp giữ voucher/chuyến; khách × lệnh điểm/quà → `guest`; phiên bị thu hồi trả 401 ngay; vai QT null → 403; `admin.*` gọi thẳng `api.frego.vn` → 403 | 5 luồng (OTP, khách, khách → số, đăng xuất, hết hạn) chạy trên dev build Android và web staging; web DN đăng nhập được **trong trình duyệt Zalo và Facebook trên máy thật** | MC1a, CF18–CF22 | 2,5–3,5 |
+| **MC1c** (mới) | R2: `createR2FileStore`, `PUT /v1/uploads/*` (kiểm phiên, loại file, magic bytes, kích thước khi đọc stream, khóa ngẫu nhiên do máy chủ đặt), `GET /v1/files/*` HMAC hạn 1 giờ, `img.frego.vn` cho bucket công khai (chưa kiểm) | Khách tải ảnh bị chặn; người khác đọc ảnh riêng bị 403; file quá 2 MB bị chặn; khóa ảnh không có `userId` | Ảnh 5 MB lên dưới 5 giây trên 4G; ảnh riêng chỉ đọc qua URL ký | MC1a | 0,5 (giao B) |
+| **MC1d** (mới) | Tách hàm chạy ở máy và ở máy chủ (mục 2.5): danh sách khoảng 133 phương thức; `planTrip` nhận tuyến từ app; explore giữ store trên máy | Test "phương thức `server` trả JSON được" theo danh sách; So giá chạy ở chế độ `api` với router trên app | Mọi màn của app chạy ở chế độ `api` trên staging | MC1a | 1–2 (một nửa giao B) |
+| **MC2** (mới) | Chuyển 28 RPC và các hàm cộng điểm nội bộ thành `commands`. Ước lượng: 9 lệnh C + review_shop_photo khoảng 1 ngày/lệnh; phần giới thiệu 3–4 ngày; lệnh B khoảng 2 giờ/lệnh. Chuyển 58 chỗ ghi thẳng vào bảng tiền; `requestId` cho lệnh C; `config_version` + guard giả định; `points_day`; nạp tiền một chuyển trạng thái + `receivedAmount`; chuyển 124 phép kiểm SQL | Kịch bản chung trên 2 bộ chạy; test đồng thời (mục 4.5); bất biến kế toán; lỗi giữa chừng; kịch bản biên | 124 phép kiểm có mã T001–T124 xanh; test đồng thời 0 vi phạm bất biến trên D1 local **và** staging | MC1a | 4,5–6 (lệnh nhóm B có thể giao B) |
+| **MC3** (mới, vận hành) | Khung cron + `job_runs` (lease)/`job_chunks`, gửi tin 5 phút (tối đa một lần), `release_expired_reservations`, `refresh_stats` (P12) chia khúc, payOS trên `frego-api` + đối soát chủ động, 4 cảnh báo, Workflow export ra R2, nhật ký tiền ngoài D1 mỗi giờ, diễn tập khôi phục có phát lại | 2 webhook giống nhau → cộng 1 lần; `data.code` vắng → không cộng; sai tiền → không cộng; D1 lỗi → 500; cron chạy 2 lần → không trùng; cron chết giữa chừng → lần sau trừ nốt | Cron chạy 3/3 đêm trên staging; diễn tập khôi phục + phát lại thành công, có ghi thời gian | MC2 | 1,5–2 (payOS, cảnh báo, export giao B) |
+| **M2** (giữ) | Bộ thành phần v3.2, chỉ UI và DEMO | Như khối cũ | Như khối cũ | — | 2–3 (B) |
+| **M3** (sửa) | Logic tiền giữ nguyên (P1–P4, P16, P20, P21). Viết `mark_opened`, `record_trip` v2 (giữ suất có hạn), `deduct_wallet_daily`, `release_expired_reservations`, hoàn tiền thành `commands`. Bản memory đã có từ MC1a. Phần web DN 2/3/5/6 và QT 7 giữ như cũ | Toàn bộ test M3 của khối cũ, cộng: chạy song song với cap; `amount` giả không có tác dụng; chọn hãng rồi quay lại thì không bị tính phí; hết hạn giữ thì trả suất | Như khối cũ, cộng 0 vi phạm bất biến trên D1 | Bản memory: MC1a. Bản D1: MC2. P1–P4, P16, CF26 | 1,5–2 |
+| **M7** (sửa nhẹ) | `provider_promos` trong D1 + policy + lệnh | Ưu đãi hết hạn không hiện | Như cũ | M3 | 0,5 (giao B) |
+| **M4** (giữ) | Đợt 1–2 (0a–0e, chọn chuyến) **làm trên DEMO** (OTP bất kỳ 6 số). Nối đăng nhập thật là một PR nhỏ sau MC1b. Đợt 3–5 chỉ cần bản memory của `markOpened`/`record_trip` mới, **không cần D1** | Như khối cũ | Như khối cũ | M2; đợt 3 sau MC1a (memory), M7 | 3–4 (B) |
+| **M5-UI** (tách) | UI giữ nguyên như khối cũ, chạy trên DEMO | Test M5 cũ | Như cũ | M1' | 3 (B) |
+| **M5-backend** (tách) | `data.ts`/`proxy.ts` bỏ `@supabase/ssr`, đọc phiên từ `frego-api`. `admin_ops` (G03, G05, G11, G14, G21) thành `commands`. Phần còn lại của M5 cũ (G10, G15, G20) giữ nguyên. Lớp quyền chặn support đọc `trips` | Ma trận QT 4 vai × mọi lệnh `admin.*` | Như cũ | MC1a, MC1b, M3 | 0,5–1 |
+| **M6** (sửa) | `shop_offer_codes` + lệnh. Đếm lượt thử bằng DO hoặc D1, **không** dùng binding Rate Limiting [CF-RL]. UI DN 8, QT 2, Ví › Tại quán như M6 cũ | Test M6 cũ; kết quả không bao giờ có `userId` | Như cũ | M3, CF25 | 1,5–2,5 (backend khoảng 1, UI giao B) |
+| **M8** (sửa nhẹ) | Viết lại `import-osm-pois.mjs` cho D1. Theo dõi dung lượng DB | Như cũ | Như cũ | M2, M3 | +3 (B) |
+| **M9** (có điều kiện) | Bảng meetups, push_tokens trong D1 + policy. Cron nhắc hết hạn trước 3 ngày qua Expo Push (P19; `apps/mobile/src/lib/push.tsx` đang ghi "expo-notifications + Supabase") | Như cũ | Như cũ | Chốt P5, P19 | +3 |
+| **M10** (sửa) | Xem chi tiết bên dưới | Diễn tập khôi phục + phát lại trên prod trước khi mở | frego.vn rời DEMO sau khi đủ checklist `docs/phat-hanh.md` | Tất cả | 1,5–2 |
+| **MC4** (mới, cuối) | Gỡ Supabase: tag `supabase-final`, rồi PR xóa `supabase/`, `packages/core/src/supabase`, `@supabase/*`, job `db` CI. **Chỉ làm khi được duyệt** | typecheck sau khi gỡ | CI xanh, không còn Supabase | MC2 + 2 tuần staging xanh, CF17 | 0,5 |
+
+**M10 gồm:**
+- pháp lý nơi lưu dữ liệu;
+- tài khoản Cloudflare riêng cho production (CF16b);
+- tạo D1 prod và apply (**hỏi trước**), ghi bookmark Time Travel;
+- export hằng ngày và nhật ký tiền ngoài D1;
+- OTP thật;
+- bật cron prod (**hỏi**);
+- rà bảo mật đăng nhập;
+- frego.vn thêm binding API và `FREGO_MODE=api` (**hỏi**);
+- **chủ sản phẩm đổi URL webhook trên dashboard payOS** từ `frego.vn/api/payos/webhook` sang `api.frego.vn/v1/webhooks/payos`;
+- chính sách xóa dữ liệu (P13/G23) ghi hạn tồn tại trong Time Travel (30 ngày) và trong bản export;
+- hạ tầng ra mắt như khối cũ.
+
+### 6.2 Thứ tự cho 2 người
+
+Luồng A là backend. Luồng B là mobile và UI web.
+
+| Tuần | Luồng A | Luồng B |
+|---|---|---|
+| 1–3 | MC0 + M1'. **Chủ sản phẩm nộp brandname SMS tuần 1.** Cổng G‑C cuối tuần 3 | M0a phần còn lại, M2 |
+| 4 | Tuần đầu MC1a (khung `commands`, bản memory `mark_opened`/`record_trip` v2) song song với M0b' | Xong M2; M4 đợt 1–2 trên DEMO |
+| 5–8 | MC1a phần còn lại, rồi MC1b (phần máy chủ) | MC1c; M4 đợt 3 trên memory; màn OTP, khách → số, đăng nhập DN; M5-UI bắt đầu |
+| 9–15 | MC1d (phần máy chủ), MC2, M3 bản D1 | MC1d (phần app); M5-UI; M7; lệnh nhóm B của MC2 (nếu giao); payOS, cảnh báo, export của MC3 |
+| 16–22 | MC3 phần còn lại; M5-backend, M6 backend; M10 backend | M4 đợt 4–5; M6 UI; nối app và web với staging |
+| Sau | MC4 (khi được duyệt) | M8 (và M9 nếu chốt) |
+
+**Cách rút ngắn đã tính sẵn trong bảng:**
+- giao B các phần MC1c, M7, payOS/cảnh báo/export, màn đăng nhập, phần app của MC1d;
+- MC1a chỉ phụ thuộc G‑C, không chờ M0b';
+- bản memory của lệnh tiền làm trong tuần đầu MC1a.
+
+**Muốn rút thêm:** giao B lệnh nhóm B của MC2, được khoảng 1–1,5 tuần trên đường găng.
+
+### 6.3 Ước lượng lại (cộng từ bảng 6.1)
+
+| Nhóm | Hạng mục | Tuần công |
+|---|---|---|
+| Phần dành cho C | MC0 1,5–2 · MC1a 3,5–4,5 · MC1b 2,5–3,5 · MC1c 0,5 · MC1d 1–2 · MC2 4,5–6 · MC3 1,5–2 · MC4 0,5 | **15,5–21** |
+| Phần giữ từ kế hoạch cũ (đã ước lại) | M0a 0,5 · M1' 0,5–1 · M0b' 1–1,5 · M2 2–3 · M3 1,5–2 · M7 0,5 · M4 3–4 · M5-UI 3 · M5-backend 0,5–1 · M6 1,5–2,5 | **14–19** |
+| Ra mắt | M10 | **1,5–2** |
+| **Tổng** | | **31–42** (chưa gồm M8, M9) |
+
+**So với bản Supabase:**
+- M0a–M7 của bản Supabase là 14–16 tuần công (`docs/plan.md:215`).
+- Cùng phạm vi đó (bỏ M10), bản C là 29,5–40.
+- Chênh lệch khoảng **15,5–24 tuần công**: cận dưới 29,5 − 14, cận trên 40 − 16.
+- So với con số 9–13 tuần đã báo, cao hơn vì con số đó (`so-sanh-db-cloudflare-supabase.md:100-107`) không gồm:
+  - spike;
+  - MC1d;
+  - khung lệnh, test đồng thời và các lỗ hổng do phản biện tìm ra (khoảng 2–3 tuần; khoảng 1 tuần trong đó là lỗi có sẵn, bản Supabase cũng phải sửa);
+  - vận hành (cron, sao lưu, đối soát).
+
+**Tuần lịch:**
+- **Luồng A (đường găng):** MC0 1,5–2 + M1' 0,5–1 + M0b' 1–1,5 + MC1a 3,5–4,5 + MC1b máy chủ 2–2,5 + MC1d máy chủ 0,5–1 + MC2 4,5–6 + MC3 phần A 1–1,5 + M3 1,5–2 + M5-backend 0,5–1 + M6 backend 1 + M10 1,5–2 + MC4 0,5 = 19,5–26,5 tuần công. Cộng 15% chờ duyệt, ra khoảng **22,5–30,5 tuần lịch**.
+- **Luồng B:** khoảng 13–17 tuần công, nên còn dư sức để nhận thêm việc.
+- **Kết luận:** 2 người mất khoảng **23–31 tuần lịch**, so với 9–11 tuần lịch của bản Supabase. v3.2 dời khoảng **3–5 tháng**. Cận dưới chỉ đạt khi giao B lệnh nhóm B của MC2.
+- Làm 1 người: khoảng 36–48 tuần lịch.
+- M8 cộng khoảng +0–1 tuần lịch (B làm song song). M9 cộng +1–2.
+- Xét lại ước lượng sau MC1a.
+
+---
+
+## 7. Spike trước khi cam kết (MC0, khoảng 2 tuần)
+
+**Điều kiện chung:**
+- Cần quyền tạo D1, Worker, R2 tên `frego-spike-*` và cài thư viện **trong thư mục spike riêng** (CF2).
+- Xóa tài nguyên sau khi xong, và việc xóa cũng phải hỏi trước.
+- Không chạy gì trên staging, vì staging chỉ có sau G‑C.
+
+| # | Spike | Cách làm | Đạt khi | Không đạt thì lùi |
+|---|---|---|---|---|
+| **S‑C1** (1 ngày) | Độ trễ TP.HCM → D1 và → DO | Worker đo, mở bằng điện thoại 4G Viettel/Vina/Mobi và wifi FPT/VNPT. 200 lượt đọc + 200 lượt ghi, lấy p50/p95. **Đo riêng ba đoạn:** (a) điện thoại → Worker; (b) Worker → D1 (`sql_duration_ms`, RTT, colo, `served_by_region` [3]); (c) So giá trọn gói **khi tắt router và geocoder**, để Valhalla/Goong không làm D1 trượt oan. Bốn cấu hình: không placement / Smart Placement / Placement Hint `region` (dạng `aws:<vùng>`, chọn vùng gần primary) [W3] / bản sao đọc (chỉ để đo, không bật ở staging) [7]. Smart Placement có tính lời gọi D1 không: chưa kiểm. Mốc so sánh: nếu đã có project Supabase thử nghiệm ở Singapore thì đo cùng kịch bản; không có thì bỏ, không tạo mới khi chưa hỏi | Đọc p95 ≤ 250 ms, ghi p95 ≤ 400 ms, So giá (c) p95 ≤ 1 s trên cả 3 nhà mạng (CF5) | D1 trượt mà DO `apac-se` [14] đạt → kho DO, vẫn một kho. Cả hai trượt → về A hoặc D |
+| **S‑C2** (0,5 ngày) | Primary D1 thật sự ở đâu | Suy RTT bằng tổng thời gian trừ `sql_duration_ms` (cách suy này chưa kiểm). Tạo 2–3 DB `apac` xem có ổn định không | RTT từ colo VN tới primary p50 ≤ 50 ms | Primary rơi xa (ví dụ Tokyo, Úc) → **lý do đổi sang kho DO `apac-se`**, vì DO có gợi ý `apac-ne`/`apac-se` còn D1 chỉ có `apac` [6][14]. Gợi ý vùng D1 có đổi được sau khi tạo không: tài liệu chỉ nói đặt "khi tạo", **chưa kiểm**. Pháp chế cần tên nước → CF1 |
+| **S‑C3** (2–3 ngày) | Đăng nhập tự viết trên Expo SDK 58 + web | Nguyên mẫu chạy trên **Expo Go** (dev build chỉ có ở M0b'). Expo Go SDK 58 có sẵn `expo-secure-store` hay không: chưa kiểm. Gồm: OTP với `FakeSender`; khách; nâng cấp giữ id; SecureStore (cần CF19); cookie `__Host-` trong trình duyệt Zalo/Facebook; mã email qua Email Service (phải đưa domain lên trước); JWT Access **kiểm tại frego-api**; gọi `admin.*` thẳng vào api → 403; **IP người dùng qua service binding** và header IP có HMAC; named entrypoint cho `admin.*` có gọi được từ tên miền công khai không | Đủ 5 luồng trên Expo Go và web; cookie sống qua lần mở lại trong Zalo/Facebook; CPU mỗi request trong giới hạn; các kiểm tra ranh giới tin cậy đều đạt | Better Auth ≥ 1.7.16 (phương án lùi, mục 5.2). DN không gửi được email → OTP SMS cho DN |
+| **S‑C4** (3 ngày) | Tiền dưới tải và ngữ nghĩa D1 | Viết `mark_opened`, `deduct_wallet`, `redeem_reward`, `report_price` theo mẫu `_guard`. Kiểm trên D1 remote `frego-spike-*`: CHECK của `_guard` quay lui cả batch; định dạng lỗi; `changes()` trong batch; `RAISE(ABORT)` trong trigger; `RETURNING` trong batch; UPSERT có WHERE; REGEXP; tên migration timestamp; kịch bản `sum()` NULL; **dựng lại `profiles` rồi đếm `trips`**; hai đường khớp nạp tiền song song; `report_price` song song. Chạy 200 yêu cầu đồng thời × 10 lượt; so với DO `transactionSync()` [11] | 0 vi phạm bất biến; p95 ≤ 500 ms ở 50 rps; gửi lại `requestId` không ghi thêm | D1 trượt mà DO đạt → kho DO (không tách hai kho). Cả hai trượt → về A/D |
+| **S‑C5** (1 ngày, kéo dài 3 đêm) | Cron và sao lưu | `frego-api` spike có `scheduled` chạy thật 3 đêm, gọi tay `/cdn-cgi/local/scheduled` [19]. Thử giết lượt chạy giữa chừng rồi cho chạy lại (lease). Workflow export khoảng 1 GB dữ liệu giả ra R2 [10]; đo thời gian chạy và thời gian DB bị chặn [9] | Cron 3/3 đêm, `job_runs` ghi đúng, chạy lại trừ nốt; export xong trong 15 phút, DB bị chặn dưới 1 phút | Export chậm → giảm dữ liệu trong DB (đưa sang R2 sớm hơn), dời giờ export |
+| **S‑C6** (0,5 ngày) | Tải ảnh R2 từ app | Upload qua Worker (binding R2). Presigned URL cần khóa S3 và thư viện ký, không dùng được với tên miền riêng, không giới hạn được kích thước [R1] | Ảnh 5 MB lên dưới 5 giây trên 4G (Android/iOS/web) | Không cần lùi: chọn upload qua Worker |
+
+`json_each` và việc D1 từ chối `SAVEPOINT` đã kiểm trên tài liệu [4][D1-JSON], nên không cần spike.
+
+**Cổng G‑C** (cuối tuần 3):
+- Đạt S‑C1, S‑C2, S‑C3 và S‑C4 → làm tiếp C.
+- Pháp chế chưa trả lời tới G‑C → vẫn làm tiếp C, nhưng hạn chót trả lời là **trước MC2**, và chủ sản phẩm ký chấp nhận rủi ro.
+- Pháp chế buộc lưu trong nước, hoặc spike trượt mà không có đường lùi DO → chủ sản phẩm chọn lại A hoặc D.
+
+M2, M4 đợt 1–2 và M1' vẫn chạy trong thời gian này, vì không phụ thuộc backend (CF6, CF39).
+
+---
+
+## 8. Rủi ro
+
+| Rủi ro | Mức | Cách giảm |
+|---|---|---|
+| **Pháp lý nơi đặt dữ liệu.** D1 chỉ gợi ý được `apac`; jurisdiction chỉ có eu/us/fedramp [6]. DO chỉ là best-effort [14]. Bản sao đọc nằm ở mọi vùng. Luật 91/2025/QH15 có hiệu lực 01/01/2026, chuyển dữ liệu ra nước ngoài phải lập hồ sơ. Nguồn thứ cấp nói hạn 60 ngày, phạt tới 5% doanh thu [Law]; **chưa kiểm văn bản gốc và Nghị định 356/2025** | **Cao** | Hỏi pháp chế **trước MC1a** (CF1), hạn chót trước MC2. Tắt bản sao đọc. Giảm dữ liệu (P21, hạn lưu 12 tháng). Ghi log `served_by_region`. Hồ sơ nêu cả bản export R2 và Time Travel. Nếu luật buộc lưu trong nước thì cả A lẫn C đều không đạt |
+| "Tốc độ tại VN" chưa chắc đạt: Cloudflare có điểm ở Hà Nội, TP.HCM, Đà Nẵng [CF-net], nhưng mọi lệnh ghi đều đi về primary | **Cao** | S‑C1, S‑C2 trước khi cam kết; đo từng đoạn. Gộp lượt gọi (services chạy cạnh D1) |
+| **Lỗi tiền:** đọc rồi ghi ngoài batch; `sum()` NULL; ví thiếu chạm CHECK; cron chết giữa chừng; phí hay giá đổi giữa lúc phát và lúc dùng; giữ suất quá lâu | **Cao** | Chỉ `commands` ghi bảng tiền. Delta + CHECK + `_guard` + `config_version` + `requestId`. Giá trị lưu lúc phát mã; giữ suất có hạn. `job_runs` có lease, lần sau trừ bù. Bất biến kiểm hằng đêm. Kịch bản biên bắt buộc. Test đồng thời là điều kiện xong MC2/M3 |
+| **Mất dữ liệu tiền do CASCADE khi dựng lại bảng cha** [5][SQ3] | **Cao** | Không CASCADE trên bảng tiền và sổ; CI chặn `DROP TABLE` bảng cha; thử trên bản sao và đếm dòng con |
+| **Sót kiểm quyền khi mất RLS** (lọc dòng mà quên lọc cột; vai DN lẫn giữa các quán) | **Cao** | `POLICY` mặc định chặn, có cột đọc; `memberships` đọc lại mỗi request; test "mọi bảng có policy"; ma trận viết tay có cột; quét riêng tư DN và người dùng. Lớp quyền chạy cả ở DEMO nên lỗi lộ sớm |
+| **Vượt Access cho lệnh quản trị** (gọi thẳng `api.frego.vn`) | **Cao** | frego-api tự kiểm JWT Access; không tin header danh tính; test 403 |
+| **Tự làm đăng nhập:** SMS pumping, dò OTP/mã email, nối khách, khóa số người khác, phiên quản trị | **Cao** | Đếm lượt thử nguyên tử; backoff thay vì khóa cứng; các DO chặn; trần ngân sách SMS có ngắt tự động; Access cho QT; rà bảo mật trước M10 |
+| Khách ẩn danh hàng loạt "cày" điểm rồi đổi quà | **Cao** | `deny: guest` cho lệnh điểm và quà (CF40); `GuestGate`; trần điểm theo ngày trong batch |
+| Khớp nạp tiền theo số doanh nghiệp tự khai; khớp tay và webhook cùng lúc | **Cao** | `receivedAmount` + mã ngân hàng (CF41); một chuyển trạng thái chung |
+| Khôi phục Time Travel xóa giao dịch thật đến sau mốc [8] | Trung bình–cao | Nhật ký tiền ngoài D1 mỗi giờ; quy trình khôi phục có bước phát lại và đối soát với sao kê payOS; diễn tập hằng tháng |
+| Cron production chạy sớm do kế thừa cấu hình [W-cfg] | Trung bình–cao | `env.production` ghi `crons: []` tới M10; job CI `config` |
+| Production rơi về DEMO khi thiếu cấu hình | Trung bình–cao | `FREGO_MODE` khai rõ; bản production thiếu API thì build hoặc khởi động thất bại; frego-web không giữ `PAYOS_*` |
+| Brandname SMS mất khoảng 5 tuần [Twilio-VN] | Trung bình | Chủ sản phẩm nộp ngay tuần 1 (cần giấy đăng ký kinh doanh). Staging dùng `FakeSender` |
+| Ngân sách SMS bị đốt hết, chặn mọi người đăng nhập | Trung bình | Rủi ro chấp nhận, có cảnh báo; ZNS dự phòng; CF42 |
+| Khóa nhà cung cấp (D1/DO là công nghệ riêng) | Trung bình–cao | `Db` và `commands` tách nghiệp vụ khỏi kho; SQL thuần; export hằng ngày ra R2; cân nhắc một bản ngoài Cloudflare (hỏi) |
+| Trần D1: 10 GB, 30 giây cho mỗi truy vấn hoặc batch, 100 tham số [1] | Trung bình | Cảnh báo ở 6 GB, đưa dần sang R2, chia khúc, `json_each` cho danh sách dài |
+| DEMO (memory) chạy khác D1 (thứ tự, so chữ, bỏ dấu, kiểu boolean) | Trung bình | Một bộ kịch bản chạy trên cả hai bộ chạy; cột tìm kiếm đã bỏ dấu tính bằng TS; đổi kiểu theo registry |
+| Cloudflare Email Service (trạng thái beta chưa kiểm) | Trung bình | Lùi về OTP SMS cho DN |
+| Token CI đụng được production (GitHub Free, quyền cấp tài khoản) | Trung bình | CI ghi cứng `--env staging`, chặn tên `frego-prod`; tách tài khoản production ở M10 (CF16b) |
+| Staging công khai (`api.staging`, `FakeSender`) | Thấp–trung bình | Chỉ dùng dữ liệu seed, không bao giờ nhận bản sao từ production (ghi vào 0004) |
+| Ước lượng vượt con số đã báo (đã vượt: 3–5 tháng thay vì 2–3) | Trung bình | Cổng G‑C; giao việc cho B; xét lại sau MC1a |
+
+---
+
+## 9. Bản nháp sửa CLAUDE.md và quyết định mới (đề xuất, chờ duyệt; agent không tự sửa)
+
+**Miễn trừ tạm thời, cần duyệt ngay tuần này (CF39).** Ghi thành một dòng trong `docs/progress.md` hoặc CLAUDE.md:
+> Từ 05/12/2026 tới khi duyệt bản sửa CLAUDE.md (sau cổng G‑C): lệnh tin cậy mới hoặc sửa chỉ cần viết trên `packages/core/src/commands` (chạy trong DEMO). Không cần sửa SQL trong `supabase/migrations`.
+
+Không có miễn trừ này thì M1' và bản memory của M3 phải chờ.
+
+**"Cấu trúc"**: thay `supabase/: migration, RLS, seed` bằng
+> `apps/api`: Worker API (đăng nhập, RPC có allowlist theo vai, commands, cron, R2, DO chặn OTP) · `apps/api/migrations`: migration D1 (SQLite).
+
+**"Dữ liệu"**:
+> Màn hình gọi services trong packages/core trên interface `Db`. Services chạy ở máy chủ (`apps/api`) trên `createD1Db`, sau lớp quyền `packages/core/src/policy` (`POLICY` lọc dòng và cột, `ScopedDb`). App và web gọi qua client RPC trong `packages/core/src/remote`; web gọi `apps/api` qua service binding. Hàm cần thiết bị (tìm đường, tìm địa chỉ, vị trí) ở lại app. Chế độ chạy khai bằng `FREGO_MODE` (`demo` mặc định trên máy dev → `createMemoryDb`, cùng services, cùng commands); bản production bắt buộc `api`.
+
+**"Lệnh tin cậy"**:
+> Lệnh tin cậy (cộng/trừ điểm, phát mã, giữ ngân sách, tính phí, trừ ví, khớp tiền) viết **một lần** trong `packages/core/src/commands`, chạy trên MemoryExecutor (DEMO) và D1Executor (một `batch()`). Mỗi lệnh phải:
+> - kiểm quyền ở đầu;
+> - cộng/trừ số dư theo delta, có CHECK;
+> - đưa mọi giả định đọc trước vào guard trong batch;
+> - có `requestId` chống gửi trùng (gắn với người gọi);
+> - ghi audit ở máy chủ;
+> - có test trên cả hai bộ chạy và test đồng thời.
+>
+> Bảng tiền và điểm chỉ ghi qua `commands`. Bảng tiền và sổ không dùng ON DELETE CASCADE.
+
+**"Mọi bảng Supabase bật RLS"**:
+> Mọi bảng phải có mục trong `packages/core/src/policy` (kể cả `deny-all`). Mặc định là từ chối; thiếu mục thì test đỏ. Vai:
+> - người dùng chỉ thấy dữ liệu của mình; khách không nhận quà hay điểm;
+> - doanh nghiệp (owner/accountant/staff của `business_members`, kiểm theo từng quán ở mỗi request) chỉ thấy số tổng, và API không bao giờ trả `user_id` hay số điện thoại người nhận mã;
+> - quản trị có `admin_role` ops/accounting/support, xác thực bằng JWT Access kiểm tại `apps/api`; vai rỗng hoặc lạ thì không có quyền.
+
+**"Lệnh"**:
+> Thêm `pnpm dev:api`, `pnpm --filter api test` (D1 local trên workerd). Bỏ `pnpm db:test` sau MC4.
+
+**"Không chạy migration trên production khi chưa hỏi"**:
+> Không chạy khi chưa hỏi:
+> - `wrangler d1 migrations apply --remote --env production`;
+> - `wrangler d1 execute --remote` trên production;
+> - `wrangler d1 time-travel restore`;
+> - `wrangler deploy --env production`;
+> - đổi binding, secret hoặc cron của production;
+> - bật D1 read replication;
+> - thêm binding API hoặc `FREGO_MODE=api` cho frego.vn.
+>
+> Trước mỗi migration production phải ghi bookmark Time Travel. Không `DROP TABLE` bảng cha khi chưa thử trên bản sao. Không commit `.dev.vars`.
+
+**Thêm một dòng**:
+> Cron và webhook chỉ gọi lệnh tin cậy, phải chống trùng và chạy lại được, và phải ghi `job_runs`.
+
+**docs/decisions**
+- Đổi `0002-web-cloudflare.md` thành `0003` (theo M0a; đổi tên file cần duyệt).
+- `0004-moi-truong-build.md`: DEMO / local workerd / staging D1+R2 / production; danh sách secret; Access chỉ đặt trước `staging.frego.vn` và `/quan-tri`; `api.staging` công khai và chỉ chứa dữ liệu seed; quy tắc token CI; tài khoản riêng cho production.
+- `0005-thuan-cloudflare.md`: B4 = C. Ghi lý do của chủ sản phẩm, hệ quả (dời 3–5 tháng), đường lui A/D theo cổng G‑C. Ghi rõ là thay phần "Phân quyền ở Postgres và Supabase" của 0001.
+- `0006-dang-nhap.md`: tự viết; OTP; khách; DN email; ranh giới tin cậy QT (JWT kiểm tại frego-api); IP có HMAC; chặn pumping.
+- `0007-lop-quyen-va-lenh-tin-cay.md`: `POLICY` (dòng + cột) / `ScopedDb` / `SystemDb`; `commands` và hai bộ chạy; `_guard`; `config_version`; `requestId`; không CASCADE trên bảng tiền; test đồng thời.
+- Sửa đầu file 0001 và `0002-che-do-demo.md` (điều kiện DEMO thành `FREGO_MODE`): cần duyệt.
+
+---
+
+## 10. Câu cần chủ sản phẩm chốt
+
+### Đã chốt (05/12/2026)
+- **Hướng đi:** giữ C, nhưng chạy spike trước. Chủ sản phẩm đã biết v3.2 dời 3–5 tháng. Chỉ cam kết khi qua cổng G‑C.
+- **CF2:** cho tạo tài nguyên `frego-spike-*` (D1, Worker, R2) và cài thư viện trong thư mục spike riêng. Xóa tài nguyên sau spike thì vẫn hỏi trước.
+- **CF3:** dùng Workers Paid. Chủ sản phẩm tự nâng gói.
+- **CF19:** thêm `expo-secure-store`, cài bằng `npx expo install` khi bắt đầu S‑C3.
+- **CF39: KHÔNG miễn trừ.** Giữ quy tắc "sửa lệnh tin cậy thì sửa cả `memory.ts` lẫn SQL" cho tới khi duyệt bản sửa CLAUDE.md, tức sau cổng G‑C. Hệ quả:
+  - M1' và bản memory của M3 phải chờ G‑C;
+  - nếu làm trước G‑C thì phải sửa cả SQL Supabase.
+  - Trong 3 tuần spike, luồng UI chỉ làm M0a, M2, M4 đợt 1–2.
+
+### Các câu cũ thay đổi
+- **Bỏ:** B4 cũ (gói Supabase), B9 (Postgres trên máy), phần pg_cron của P3.
+- **B5 giữ ý**, chỉ đổi điều kiện DEMO thành `FREGO_MODE`.
+- **B3:** không còn GitHub Environments (CF16).
+- **Chỉ sửa chữ, không đổi ý:**
+  - P16, P20 ("SQL + memory.ts" → "commands");
+  - L7 ("bảng Supabase" → "bảng D1");
+  - P12 ("RPC" → "lệnh/cron chia khúc trên D1, ngưỡng 5 lượt");
+  - P19 ("Supabase" → "cron `frego-api`").
+- **Giữ nguyên:** B2, B6–B8, B10, L2–L6, P1–P22 (trừ phần đã nêu), T1–T6.
+
+### Nhóm 1: cần chủ sản phẩm trả lời
+
+**Ưu tiên 1: tuần này (chặn MC0)**
+
+| Mã | Câu | Lựa chọn | Khuyên |
+|---|---|---|---|
+| CF1 | Pháp lý nơi lưu dữ liệu | Hỏi pháp chế ngay / để tới M10 | **Hỏi ngay**: hồ sơ ghi "APAC, không xác định nước" có được không; nêu cả bản export R2 và Time Travel 30 ngày. Hạn chót trước MC2. Tắt bản sao đọc tới khi có trả lời |
+| CF2 | Tài nguyên cho spike | Cho tạo D1/Worker/R2 `frego-spike-*` và cài thư viện trong thư mục spike / không | Cho phép; xóa sau spike (xóa cũng hỏi) |
+| CF3 | Gói Cloudflare | Workers Paid 5 USD từ MC0 / Free | Paid. Chủ sản phẩm tự thanh toán |
+| CF4 | SMS | Nộp brandname + mẫu "[Frego] Ma xac thuc: {OTP}. Het han sau 5 phut."; xin báo giá eSMS và Stringee; đăng ký OA Zalo + mẫu ZNS | **Làm ngay. Chủ sản phẩm làm, cần giấy đăng ký kinh doanh.** Twilio để dự phòng. Không phụ thuộc phương án |
+| CF5 | Ngưỡng độ trễ S‑C1 | Theo mục 7 / chủ sản phẩm đặt | Đọc p95 ≤ 250 ms, ghi p95 ≤ 400 ms, So giá (tắt router) p95 ≤ 1 s |
+| CF6 | Làm song song khi đang spike | M2, M4 đợt 1–2, M1' trên DEMO / dừng chờ G‑C | Làm song song |
+| CF19 | Thêm thư viện `expo-secure-store` (cần cho S‑C3) | Thêm / không | Thêm, cài bằng `npx expo install` |
+| CF39 | Miễn trừ tạm quy tắc "sửa một bên phải sửa bên kia" (mục 9) | Cho / không | Cho; không có thì M1' phải chờ |
+
+**Ưu tiên 2: trước MC1b**
+
+| Mã | Câu | Lựa chọn | Khuyên |
+|---|---|---|---|
+| CF21 | Số đã có tài khoản thì dữ liệu khách ra sao | Bỏ / gộp bảng nhẹ / gộp hết | Gộp bảng nhẹ, không gộp chuyến và mã |
+| CF22 | Đăng nhập DN và QT | DN: mã email / mật khẩu / OTP SMS. QT: Access / mã + TOTP | DN dùng mã email (lùi về OTP SMS nếu Email Service không ổn); QT và cổng staging dùng Access |
+| CF24 | Thời hạn phiên; khách không hoạt động; số bị cấp lại | 90 ngày app / 180 ngày khách / 7 ngày DN / QT theo Access | Như đề xuất. Tài khoản không dùng quá 180 ngày thì đăng nhập lại phải xác nhận thêm. Xóa khách không hoạt động thì hỏi riêng |
+| CF25 | Accountant có được xác nhận mã quầy không (nối P10) | Có / không | Theo P10; mặc định không |
+| CF40 | Khách (chưa có số) có được cộng điểm báo giá không | Không / có nhưng không đổi quà khi chưa có số | Không |
+| CF45 | Giữ HMAC số điện thoại sau khi xóa tài khoản, để chặn nhận lại quà chào mừng/giới thiệu | Giữ (cần pháp chế duyệt) / không giữ | Giữ, chỉ HMAC, ghi vào chính sách xóa dữ liệu (P13/G23) |
+
+**Ưu tiên 3: trước MC2 và M3**
+
+| Mã | Câu | Lựa chọn | Khuyên |
+|---|---|---|---|
+| CF26 | Giữ ngân sách và ví lúc phát mã (`reserved`, `committed`), cụ thể hóa P2 phương án 3; **thời hạn giữ** | Làm, giữ 2 giờ / giữ tới cuối ngày VN / không làm | Làm, giữ **2 giờ**. Quá hạn mà mới mở app thì giữ lại suất; hết suất thì mở app không kèm mã, báo "Ưu đãi vừa hết suất". Lý do: mỗi lần "chọn hãng rồi thoát" không khóa ngân sách lâu, và không phát sinh nợ |
+| CF29 | Cron trừ ví và gửi tin (thay P3) | Chỉ nút QT / cron staging ngay, prod ở M10 | Nút QT + cron staging; prod bật ở M10 (hỏi lại) |
+| CF30 | Hạn lưu và ngưỡng dung lượng | Chuyến/thông báo 12 tháng rồi chuyển R2; cảnh báo 6 GB | Đồng ý (khớp P21) |
+| CF41 | Kế toán nhập số tiền thực nhận và mã giao dịch ngân hàng khi khớp nạp tay | Làm / không | Làm. Hiện tại ví được cộng theo số doanh nghiệp tự khai |
+| CF44 | Trần mỗi lần điều chỉnh điểm của support (thay CF27 cũ) | Ví dụ ±500 điểm/lần, ±2.000/ngày, vượt thì cần ops / không trần | Có trần; con số do chủ sản phẩm đặt |
+
+**Ưu tiên 4: trước M10**
+
+| Mã | Câu | Lựa chọn | Khuyên |
+|---|---|---|---|
+| CF16 | Token Cloudflare với GitHub Free | (a) cùng tài khoản, CI chỉ deploy staging, production chạy tay / (b) tách tài khoản Cloudflare cho production / (c) GitHub Team | (a) tới M10; **(b) là điều kiện của M10** |
+| CF37 | Phát hành production | Script tay trên máy chủ sản phẩm / CI | Script tay, luôn hỏi trước |
+| CF38 | Duyệt bản sửa CLAUDE.md (mục 9) | Duyệt / sửa | Duyệt sau cổng G‑C; trong lúc chờ dùng CF39 |
+
+**Thư viện mới (CLAUDE.md bắt buộc hỏi; gom để duyệt một lần)**
+
+| Mã | Câu | Lựa chọn | Khuyên |
+|---|---|---|---|
+| CF43 | Gói cho workspace `apps/api` | `wrangler`, `typescript`, `@cloudflare/vitest-plugin` + **Vitest 4** (bản lớn mới, chỉ trong `apps/api`; core giữ Vitest 3); kiểu sinh bằng `wrangler types` (không thêm `@cloudflare/workers-types`); gitleaks CLI ghim phiên bản trong CI | Thêm (devDependency), thay cho CF14 cũ |
+| CF11 | Router API | Thuần `fetch` / Hono / itty-router | Thuần `fetch`, không thêm thư viện; xem lại khi quá khoảng 20 route |
+| CF12 | Truy cập D1 | Tự viết bộ dịch / drizzle / kysely | Tự viết, để kiểm soát từng guard |
+| CF13 | Kiểm dữ liệu vào | Hàm tự viết trong core / valibot / zod | Tự viết trước; hỏi lại nếu phình to |
+| CF18 | Cách làm đăng nhập | Tự viết / Better Auth ≥ 1.7.16 / Firebase | **Tự viết**. Better Auth là phương án lùi (mục 5.2) |
+| CF20 | `react-native-webview` cho Turnstile trong app | Thêm / chưa | Chưa ở v1 |
+| CF31 | Nén ảnh trước khi tải | `quality` của image-picker / thêm `expo-image-manipulator` | Thử `quality` trước (có hay không: chưa kiểm) |
+| CF42 | Kiểm toàn vẹn app (Play Integrity / App Attest) cho `send-otp` và `auth/guest` | Có / chưa | Xét sau MC1b nếu số OTP bất thường. Gói nào hợp SDK 58: chưa kiểm |
+
+### Nhóm 2: kỹ thuật, trưởng nhóm quyết theo khuyến nghị nếu chủ sản phẩm không phản đối
+
+| Mã | Câu | Khuyên |
+|---|---|---|
+| CF7 | Cấu trúc Worker | 2 Worker (`frego-api` + `frego-web`); web gọi bằng service binding `fetch` |
+| CF8 | Tên miền | `api.frego.vn`, `api.staging.frego.vn`, `staging.frego.vn`, `img.frego.vn`; không dùng `frego.vn/api` |
+| CF9 | Kho dữ liệu | Một D1. DO chỉ cho cổng chặn và bộ đếm. Chuyển sang DO chỉ khi S‑C1/S‑C2/S‑C4 trượt |
+| CF10 | Cách gọi dữ liệu | Services lên máy chủ + client RPC; hàm cần thiết bị ở lại app (mục 2.5) |
+| CF15 | Lịch sử migration | Gộp 1 baseline SQLite. Tên theo kết quả S‑C4; không được thì dùng 4 số và đổi số trước khi merge |
+| CF17 | Gỡ Supabase | Tag rồi PR xóa sau MC2 và 2 tuần staging xanh (PR xóa vẫn cần duyệt) |
+| CF23 | ops có trùm mọi vai như `rls.sql:22` không | Không; ai cần nhiều vai thì có nhiều dòng |
+| CF28 | `requestId` cho lệnh tiền/điểm | Bắt buộc (đã thành quy tắc R1) |
+| CF32 | Queues, Tail Workers, Logpush; cảnh báo | Chưa dùng; cảnh báo qua Workers Issues + email `send_email`. Ai nhận cảnh báo: câu 6 của bài so sánh; Sentry theo B8 |
+| CF33 | Tương thích bản app cũ | `/v1`, chỉ thêm không xóa, `api-surface.json`, 426 |
+| CF34 | Code Gmail (để sau) đang dùng supabase-js | Chuyển ở trạng thái tắt nếu dưới 1 ngày công; không thì gỡ cùng MC4 |
+| CF35 | Đánh số decisions | 0003–0007 như mục 9; đổi tên file cần duyệt |
+| CF36 | Analytics (L7) | Bảng sự kiện D1 tối thiểu, có policy. Workers Analytics Engine: chưa kiểm |
+
+CF14 gộp vào CF43. CF27 bỏ khỏi danh sách câu hỏi, vì CHECK `points >= 0` đã thành quy tắc bắt buộc (R2); phần còn lại chuyển thành CF44.
+
+### Lựa chọn giữa các phương án đã khảo sát
+
+| Chỗ khác nhau | Chọn | Lý do |
+|---|---|---|
+| Đăng nhập tự viết hay Better Auth sau spike | Tự viết, Better Auth là phương án lùi | Có khuyến cáo bảo mật 11/2026; plugin ẩn danh xóa user ngoài giao dịch; nhu cầu hẹp |
+| App gọi CRUD qua HTTP (`createHttpDb`) hay services trên máy chủ + RPC | Services trên máy chủ | Không phải dựng lại quyền cho mọi `ListOptions`; ít lượt đi về |
+| Kiểm `meta.changes` / "version + thử lại" hay `_guard` + CHECK | `_guard` + CHECK + delta, thêm `config_version` cho cấu hình | `meta.changes` chỉ có sau khi batch commit [3] |
+| Trừ ví bằng Workflow hay cron trực tiếp | Cron trực tiếp, chia khúc, có lease; Workflow chỉ dùng cho export | Đơn giản hơn; lịch hằng ngày có CPU và wall time 15 phút [W2] |
+| Nhận việc cron bằng `RETURNING`/UPSERT hay PK `job_chunks` | UNIQUE/PK + mã nhận | `RETURNING` trong batch chưa kiểm (S‑C4) |
+| Bản sao đọc bật hay tắt | Tắt tới khi pháp chế trả lời | Bản sao nằm ở mọi vùng |
+| DN đăng nhập bằng OTP SMS hay mã email | Mã email, lùi về SMS | Chủ quán đã đăng ký bằng email; 3.000 email/tháng nằm trong gói Paid |
+
+---
+
+## Nguồn (truy cập 05/12/2026)
+
+**D1, DO, Workers**
+- [1] https://developers.cloudflare.com/d1/platform/limits/
+- [2] https://developers.cloudflare.com/d1/worker-api/d1-database/
+- [3] https://developers.cloudflare.com/d1/worker-api/return-object/
+- [4] https://developers.cloudflare.com/d1/sql-api/sql-statements/ (đã kiểm lại: từ chối `BEGIN`, `COMMIT`, `END`, `ROLLBACK`, `SAVEPOINT`; khuyên dùng "single guarded `UPDATE … WHERE … RETURNING`")
+- [5] https://developers.cloudflare.com/d1/sql-api/foreign-keys/ (đã kiểm lại: hoãn kiểm khóa ngoại không tắt CASCADE; xóa bảng cha có thể xóa dòng con)
+- [D1-JSON] https://developers.cloudflare.com/d1/sql-api/query-json/ (`json_each`, ví dụ `IN (SELECT value FROM json_each(?))`)
+- [6] https://developers.cloudflare.com/d1/configuration/data-location/
+- [7] https://developers.cloudflare.com/d1/best-practices/read-replication/
+- [8] https://developers.cloudflare.com/d1/reference/time-travel/
+- [9] https://developers.cloudflare.com/d1/best-practices/import-export-data/
+- [10] https://developers.cloudflare.com/workflows/examples/backup-d1/
+- [11] https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/
+- [12] https://developers.cloudflare.com/durable-objects/platform/limits/
+- [13] https://developers.cloudflare.com/durable-objects/best-practices/rules-of-durable-objects/
+- [14] https://developers.cloudflare.com/durable-objects/reference/data-location/
+- [17] https://developers.cloudflare.com/workers/testing/vitest-integration/test-apis/
+- [19] https://developers.cloudflare.com/workers/configuration/cron-triggers/
+- [W1] https://developers.cloudflare.com/workers/platform/pricing/
+- [W2] https://developers.cloudflare.com/workers/platform/limits/
+- [W3] https://developers.cloudflare.com/workers/configuration/placement/ (đã kiểm lại: có `placement.region`; không áp cho RPC method hay named entrypoint)
+- [W4] https://developers.cloudflare.com/workers/wrangler/environments/
+- [W-cfg] https://developers.cloudflare.com/workers/wrangler/configuration/ (`triggers`, `workers_dev`, `preview_urls`, `routes` có kế thừa; `vars`, `services`, `durable_objects` không)
+- [W-RPC] https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/rpc/
+- [W6] https://developers.cloudflare.com/workers/configuration/routing/custom-domains/
+- [W8] https://developers.cloudflare.com/fundamentals/api/reference/permissions/
+- [W9] https://developers.cloudflare.com/workers/configuration/cron-triggers/ (chỉ nói lượt có thể lỡ trong lúc lan truyền; không nói về chạy trùng hay chạy bù)
+- [CF-hdr] https://developers.cloudflare.com/fundamentals/reference/http-headers/ (chỉ đọc qua kết quả tìm kiếm; không nói về service binding)
+- [D1] https://developers.cloudflare.com/d1/reference/migrations/
+- [D2] https://developers.cloudflare.com/workers/wrangler/commands/d1/
+- [R1] https://developers.cloudflare.com/r2/api/s3/presigned-urls/
+- [R2] https://developers.cloudflare.com/r2/pricing/
+- [L1] https://developers.cloudflare.com/workers/observability/logs/workers-logs/
+- [L2] https://developers.cloudflare.com/observability/pricing/
+- [L3] https://developers.cloudflare.com/workers/observability/issues/
+- [L6] https://developers.cloudflare.com/email-routing/email-workers/send-email-workers/
+- [V3] https://developers.cloudflare.com/changelog/post/2026-08-19-vitest-plugin/ · https://developers.cloudflare.com/workers/testing/vitest-integration/migration-guides/migrate-from-vitest-3-to-vitest-4/
+- [O1] https://opennext.js.org/cloudflare/howtos/custom-worker
+- [O3] https://opennext.js.org/cloudflare/cli
+- [CF-net] https://www.cloudflare.com/network/
+
+**SQLite**
+- [SQ1] https://www.sqlite.org/lang_aggfunc.html (`sum()` trả NULL khi không có dòng)
+- [SQ2] https://www.sqlite.org/lang_corefunc.html (`max()` nhiều đối số trả NULL nếu có đối số NULL)
+- [SQ3] https://www.sqlite.org/foreignkeys.html
+
+**Đăng nhập, email và bảo mật**
+- [CF-crypto] https://developers.cloudflare.com/workers/runtime-apis/web-crypto/
+- [CF-RL] https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/
+- [CF-DO] https://developers.cloudflare.com/durable-objects/
+- [KV] https://developers.cloudflare.com/kv/concepts/how-kv-works/
+- [CF-TS-mobile] https://developers.cloudflare.com/turnstile/get-started/mobile-implementation/
+- [CF-TS-sv] https://developers.cloudflare.com/turnstile/get-started/server-side-validation/
+- [CF-Access] https://developers.cloudflare.com/cloudflare-one/identity/authorization-cookie/validating-json/
+- [CF-ZT] https://www.cloudflare.com/plans/sase-zero-trust.md
+- [CF-email] https://developers.cloudflare.com/email-service/api/send-emails/workers-api/
+- [CF-email-price] https://developers.cloudflare.com/email-service/platform/pricing/ (Paid: 3.000 email/tháng, sau đó 0,35 USD/1.000; Free chỉ gửi tới địa chỉ đã xác minh; không ghi "beta")
+- [Next-sec] https://nextjs.org/docs/app/guides/data-security
+- [SecureStore] https://docs.expo.dev/versions/latest/sdk/securestore/
+- [BA-db] https://better-auth.com/docs/concepts/database.md
+- [BA-anon] https://better-auth.com/docs/plugins/anonymous
+- [BA-src] https://raw.githubusercontent.com/better-auth/better-auth/main/packages/better-auth/src/plugins/anonymous/index.ts
+- [BA-rate] https://better-auth.com/docs/concepts/rate-limit
+- [Vercel-BA] https://vercel.com/kb/bulletin/better-auth-november-2026-security-release (đã kiểm lại: race giới hạn lượt thử thuộc plugin Email OTP)
+- [Clerk-price] https://clerk.com/pricing
+
+**SMS và pháp lý**
+- [Twilio-VN] https://www.twilio.com/en-us/guidelines/vn/sms
+- [eSMS-multi] https://developers.esms.vn/esms-api/ham-gui-tin/tin-mutichanel-zalo-greater-than-sms-otp-cskh
+- [Stringee] https://developer.stringee.com/docs/verify-api
+- [Law] Nguồn thứ cấp, chưa kiểm văn bản gốc: https://cms.law/en/int/legal-updates/demystifying-vietnam-s-new-laws-regulating-data-and-navigating-key-compliance-for-businesses · https://www.tilleke.com/insights/vietnams-new-personal-data-protection-law-a-closer-look/82/
+
+**GitHub và Expo**
+- [G1] https://docs.github.com/en/billing/concepts/product-billing/github-actions
+- [G2] https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments
+- [E1] https://docs.expo.dev/eas/environment-variables/
+
+**File trong repo làm căn cứ** (đều trong `G:/Dev/Frego`):
+- Tài liệu: `docs/plan.md` (khối đầu, dòng 1–573), `docs/research/so-sanh-db-cloudflare-supabase.md`, `docs/ra-soat-v32-admin-dn.md`, `docs/decisions/0001-kien-truc.md`, `CLAUDE.md`
+- Core: `packages/core/src/db/{types,schema,memory}.ts`, `packages/core/src/supabase/case.ts`, `packages/core/src/services/{user,business,admin-ops,explore,payos}.ts`
+- Migration và test SQL: `supabase/migrations/*.sql` (14 file; riêng `20261122000100_schema.sql`, `20261122000300_rpc.sql`, `20261127000900_user_fixes.sql`, `20261127001200_v3_referral_cover_photo.sql`, `20261127000800_ad_banners.sql`, `20261127001100_gmail_receipts.sql` đã đọc lại để kiểm phản biện), `supabase/tests/rls.test.sql`
+- App và web: `apps/mobile/src/lib/api.tsx`, `apps/mobile/src/app/chuyen/so-gia.tsx`, `apps/mobile/package.json`, `apps/web/src/lib/server/data.ts`, `apps/web/src/app/dang-nhap/actions.ts`, `apps/web/src/app/api/payos/webhook/route.ts`, `apps/web/wrangler.jsonc`
+- Hạ tầng: `.github/workflows/ci.yml`, `.gitignore`
+
+Không file nào trong repo bị sửa. Không chạy test hay typecheck, vì đây là việc tổng hợp kế hoạch và chỉ đọc.
+
+---
+
+## Ghi chú phản biện
+
+### Đã nhận: phản biện bảo mật và tài chính
+
+| Mục | Nhận | Đặt ở |
+|---|---|---|
+| A1 (i) `sum()` NULL | Nhận: `coalesce`, `EXISTS`, kịch bản "0 dòng chờ trừ" | 4.3a, 4.5 |
+| A1 (ii) CHECK ví ≥ 0 mâu thuẫn với `debt` | Nhận: `max(0, …)` + `debt`; bỏ CHECK `committed <= wallet_balance`, thay bằng guard và bất biến | 4.3 R2, 4.3a |
+| A1 (iii) `claimJobRun` chặn lần chạy bù | Nhận: `job_runs` có `status`/`lease_until`/`attempt`, mỗi lần thử có `runId` mới | 4.3a, S‑C5 |
+| A2 | Nhận: frego-api tự kiểm JWT Access | 5.3 |
+| A3 | Nhận: lọc cột khi đọc, bảng `deny-all`, quét riêng tư người dùng | 5.4 |
+| A4 | Nhận: `reserved_cost`, CHECK `reserved`/`committed` ≥ 0 | 4.3b |
+| A5 | Nhận: R10 guard giả định, `points_day`, `report_price` và `ensure_welcome_voucher` vào test đồng thời | 4.3, 4.5 |
+| A6 | Nhận: thêm `deny: guest`, `GuestGate`, CF40 | 5.3, 10 |
+| A7 | Nhận, kiểm lại trong repo: cascade ở `schema.sql:221,279,305,334,346`; `redemptions.user_voucher_id` không có ON DELETE ở `:357` | 4.1, R12, 3, S‑C4 |
+| B1 | Nhận, đã kiểm [W-cfg]: `triggers`/`workers_dev`/`preview_urls`/`routes` kế thừa | 3 |
+| B3, B4 | Nhận | 5.3 |
+| B5 | Nhận, kiểm lại `rpc.sql:398-402` cộng `tx.amount` | 4.3, CF41 |
+| B7 | Nhận | 3 Sao lưu, 8 |
+| B8 | Nhận | 2.4, 5.4 |
+| B9 | Nhận: `FREGO_MODE`. Vẫn giữ DEMO mặc định trên máy dev theo CLAUDE.md; chỉ bản production mới bắt buộc `api` | 5.5 |
+| C1, C3, C4 | Nhận (C3 kèm CF45) | 4.3, 5.3 |
+| C5 | Nhận: CF16(b) thành điều kiện M10 | 3, 10 |
+| C6 | Nhận: rủi ro chấp nhận, CF42, siết mọi yêu cầu không có token | 5.3 |
+| D1–D5 | Nhận | — |
+
+### Đã nhận: phản biện của trưởng dự án
+
+| Mục | Nhận | Đặt ở |
+|---|---|---|
+| 0 (4 view) | Nhận, kiểm lại trong migration | 4.2 |
+| 1 (CF26 cần hạn giữ) | Nhận, đã kiểm `so-gia.tsx:51` → `openProvider` → `record_trip` | 4.3b, CF26 |
+| 2 | Trùng A1(ii) | — |
+| 3 | Nhận, kiểm lại `review_shop_photo` và `_referral_reward` trong `20261127001200_v3_referral_cover_photo.sql` | 4.3, MC2 |
+| 4 (phụ thuộc chỉ có ở máy khách) | Nhận, kiểm lại `api.tsx:35-53`, `explore.ts:55-59` | 2.5, MC1d |
+| 5 (Access chặn app preview) | Nhận | 2.1, 3 |
+| 6 | Gộp với A2 | — |
+| 7 (miễn trừ CLAUDE.md) | Nhận | CF39 |
+| 8–10 (cộng sai, lịch quá tải, memory-first chưa xếp lịch) | Nhận: cộng lại từ bảng 6.1, tách M5, kéo bản memory lên | 6 |
+| 11–15 (spike và cổng G‑C) | Nhận | 7 |
+| 16–23 (sót so với kế hoạch cũ) | Nhận | 4.3, 5.3, 6.1 M9/M10, 10 |
+| 24 | Nhận | CF43 |
+| 25 | Nhận | M1' |
+| 26 | Nhận, kiểm lại `wrangler.jsonc:15` | 2.2 |
+| 27, 28 | Nhận | 4.5, 3 |
+| 6 (Better Auth, Email Service) | Nhận: đã kiểm lại cả hai trang | 5.2, 5.3 |
+| 7 (dễ đọc) | Nhận: tóm tắt bằng lời thường, thuật ngữ, chia nhóm câu hỏi, bỏ tên "nhánh" | 1, 10 |
+
+### Đã bỏ hoặc điều chỉnh, và lý do
+
+- **"SAVEPOINT: chưa kiểm" (phản biện bảo mật, mục E): bỏ.** Đã kiểm trên [4]: D1 từ chối `SAVEPOINT`. Bản nháp đúng.
+- **"`json_each` chưa kiểm, thêm vào S‑C4": bỏ.** Đã kiểm trên [D1-JSON]: có `json_each`, kể cả mẫu `IN (SELECT value FROM json_each(?))`.
+- **C2, `adjust_points` cắt về 0 bằng `min()`: điều chỉnh.** Chọn cách đơn giản hơn là từ chối khi trừ quá số dư. Bất biến vẫn giữ, không cần biểu thức đọc lại trong batch. Trần điều chỉnh thành CF44.
+- **A5, thêm `version` cho `profiles`: không nhận.** `profiles` được ghi dày (điểm, tiết kiệm), nên version sẽ gây xung đột giả và phải thử lại nhiều. Thay vào đó, `profiles` dùng delta + CHECK. `config_version` chỉ áp cho cấu hình của `campaigns`/`businesses`/`rewards`, và chỉ tăng khi sửa cấu hình.
+- **B6: hạ từ Cao xuống mức gia cố.** `payos_credit_topup` đã so số tiền với đơn (`route.ts:50-51`, `amount_mismatch`). Lỗ hổng chỉ còn khi `data.code` vắng. Vẫn sửa như đề xuất.
+- **B2 và mục 6 của trưởng dự án ("`admin.*` chỉ nhận qua binding"): điều chỉnh.** Không dựa vào "chỉ qua binding" làm lớp chính, vì tài liệu chưa xác nhận named entrypoint có `fetch` hay có bị gọi từ tên miền công khai không [W-RPC]. Lớp chính là kiểm JWT tại frego-api; named entrypoint chỉ là lớp phụ, kiểm ở S‑C3. Với IP, chọn header có HMAC.
+- **Mục 13 (mốc Supabase Singapore): điều chỉnh.** Chỉ đo nếu đã có project thử nghiệm. Không tạo tài nguyên mới khi chưa hỏi.
+- **Mục 7 ("38 câu quá nhiều, chỉ 6 câu tuần này"): điều chỉnh.**
+  - Tuần này có 8 câu, vì CF19 (cần cho S‑C3) và CF39 (miễn trừ) chặn việc ngay.
+  - Các câu về thư viện **giữ ở nhóm chủ sản phẩm**, không giao trưởng nhóm, vì CLAUDE.md bắt buộc hỏi trước khi thêm thư viện. Đã gom thành CF43 để duyệt một lần.
+- **Mục 9 (dời 2,5–4 tháng): điều chỉnh lên 3–5 tháng.** Sau khi thêm MC1d, phần giới thiệu và các sửa lỗi từ phản biện bảo mật, đường găng cộng lại ra 19,5–26,5 tuần công.
+- **CF27: bỏ khỏi danh sách câu hỏi**, theo C2: CHECK `points >= 0` là quy tắc bắt buộc.
+- **Phần còn chưa kiểm:**
+  - cron có chạy trùng hay chạy bù không;
+  - gợi ý vùng D1 có đổi được sau khi tạo không;
+  - IP qua service binding;
+  - Expo Go có `expo-secure-store` không;
+  - trạng thái beta của Email Service;
+  - payOS có gửi lại khi nhận 5xx không.
+
+  Đều ghi "chưa kiểm" trong bài, và các chỗ có thể đo đã đưa vào spike.
+
+---
+
+# Kế hoạch code Frego v3.2 và hệ thống build — CHỜ DUYỆT (05/12/2026)
+
+Lập bằng 5 nhánh khảo sát (app, dữ liệu, web, build, rủi ro), tổng hợp, 2 vòng phản biện. Chỉ đọc code: chưa sửa file code, chưa cài gói, chưa chạy migration. Đã kiểm lại: `G:/Dev/Frego` chưa phải git repo; repo `gatlas-workspace/frego` có 4 nhánh; `ci.yml` đã có; `runtimeVersion` đang là `sdkVersion`; app khai `RECORD_AUDIO`; `actor()` gán `ops` khi vai rỗng; SQL viết cứng phí 3000. Các số dòng `docs/plan.md:…` dưới đây trỏ vào khối cũ bên dưới, tính trước khi chèn khối này.
+
+---
+
+## 1. Mục tiêu, phạm vi, giả định
+
+**Mục tiêu.** Có ba việc:
+- App di động khớp 64 bảng V32 trên canvas "UI v3.2 · bản chốt để code".
+- Cổng doanh nghiệp (DN 0–8) và quản trị (QT 1–13) khớp canvas web 05/12.
+- Sửa các lỗ hổng G01–G24 trong `docs/ra-soat-v32-admin-dn.md`, cộng các lỗi tiền mới tìm thấy (mục 3.1).
+
+Mỗi giai đoạn chạy được ở DEMO (`createMemoryDb`) và trên Supabase.
+
+**GỒM**
+- Bộ thành phần v3.2 cho app: token, chữ/giá/mã, nút, Ticket, Hero, Object3D, Sheet, trạng thái, chuyển động, NavBar 5 ô.
+- **Giá dạng "~7.000đ"** (đã chốt `docs/plan.md:814`): hàm mới trong `format.ts`, đổi chỗ hiển thị app, web, landing.
+- Dựng lại 24 màn cũ theo V32, thêm biến thể khách/trống/lỗi, thêm luồng 2a'.
+- Khám phá 5a–5i, giai đoạn 1 (ghi khi mở app). Phần chạy nền: xem câu P18.
+- Lệnh tin cậy: G01, G02/G06, G03, G05, G11, G14, G16, G17/G18, G21. Service: G10, G15, G19, G20.
+- Phần dự phòng G04 ("Chưa có số liệu", ẩn ô dưới 5 lượt). Mục này đã xếp "không cần chốt" ở `docs/plan.md:41`.
+- Web: G09-B mã tại quầy (đã chốt phương án B ở `docs/plan.md:64`), G12, CopyText có dự phòng cho Zalo/Facebook, trang `/moi` theo V32.
+- Tiêu chí xong còn mở trong spec: OTP SMS thật, Analytics + UTM + sự kiện chuyển đổi, pháp chế duyệt chính sách (`docs/spec.md:74-77`).
+- Hệ thống build: git, CI, staging, EAS, migration an toàn.
+
+**CÓ ĐIỀU KIỆN** (chỉ làm khi chốt ở mục 8)
+- Rủ bạn 5j1–5j6, Lịch hẹn 4j (G24), quyền danh bạ.
+- Tin đẩy hệ thống cho 4f (P19, cần thư viện expo-notifications).
+- `refresh_stats` (G04 phần tính số).
+- Xóa dữ liệu theo yêu cầu 30 ngày (G23).
+- Khách quen / tặng riêng (G08). Nếu làm thì phải xong trước M4 đợt 4.
+- Khám phá ghi khi chạy nền (P18).
+
+**ĐỂ SAU** (theo CLAUDE.md, không đưa vào kế hoạch): tab Ăn uống, Lưu trú, API đối tác, đọc biên nhận Gmail, thẻ tự nạp. Code Gmail đã có (`apps/web/src/app/api/gmail`) thì giữ tắt, không đặt biến môi trường. Công tắc tự nạp ở **DN 5 Ví** (canvas `WebDnVi`) thì ẩn.
+
+**Giả định cần xác nhận**
+- A1. Nới phạm vi từ "24 màn", "DN 0–7", "QT 1–12" (`CLAUDE.md`, `docs/spec.md:20`) sang 64 bảng, DN 0–8, QT 1–13. **Cần anh/chị đồng ý trước** (câu P22). Sau đó sửa `docs/spec.md` và `CLAUDE.md` (phạm vi, số màn, quy tắc giá "~") trong M0, mỗi bản đều chờ duyệt. Agent không tự sửa `CLAUDE.md`.
+- A2. Giữ Expo SDK 58, Next 16, Cloudflare Workers, Supabase.
+- A3. Phí 3.000đ/mã chỉ lấy từ `packages/core/src/brand.ts`. SQL thôi viết cứng (hiện ở `supabase/migrations/20261122000300_rpc.sql:152` và `20261127001300_honest_code_used.sql:38`).
+- A4. Mốc tính phí đã chốt ở G01 (`docs/plan.md:62`): tính khi người dùng **mở app hãng kèm mã**. Tôi hiểu đó là lúc bấm "Mở app" ở màn Mở app (P1 hỏi thêm về "Chép mã"). Sửa câu `docs/spec.md:61` để định nghĩa rõ "mã được dùng = mở app hãng kèm mã".
+- A5. Ước lượng tính cho một người làm, có trợ lý AI. Chỉ là ước lượng thô.
+
+---
+
+## 2. Hệ thống build đề xuất
+
+| Hạng mục | Đã có | Thiếu / lệch | Đề xuất | Cần hỏi |
+|---|---|---|---|---|
+| **Git** | Repo `gatlas-workspace/frego`, 4 nhánh: main, ban-3-ui-v3, web-cloudflare, sua-loi-uu-tien | `G:/Dev/Frego` không phải git repo. Thiếu `.gitattributes` | `git init` → `remote add` → `fetch`, so diff, commit phần chênh lên nhánh `dong-bo-may`, mở PR. Không xóa file. Gộp `web-cloudflare` vào main. Thêm `.gitattributes` (`* text=auto eol=lf`) và mẫu PR có checklist: test, typecheck, đã sửa RPC cả JS lẫn SQL, đã cập nhật progress, **đã so ảnh với bảng V32 (người duyệt tích)** | B1 |
+| **Nhánh** | — | — | Trunk-based. Mỗi task một nhánh `feat/…`/`fix/…`, PR, squash merge. Tag `app-vX.Y.Z` khi lên store | B2 |
+| **CI** | `.github/workflows/ci.yml`: gitleaks, typecheck, test, kiểm seed, db:test, next build | gitleaks cần GITLEAKS_LICENSE nếu repo thuộc org (`ci.yml:16`). Lệnh cài Postgres có `|| true` (`ci.yml:31`); `run-local.sh:14-17` vẫn thoát mã 1 khi thiếu initdb, nên lỗi không bị nuốt, chỉ thông báo kém rõ. Không chạy lint, `cf:build`, expo-doctor. Thiếu `.node-version` (CI Node 22 ở `ci.yml:22`, máy Node 25) | **3 job chính**: `check` (typecheck + lint + test + parity + grep tìm `Pressable` thiếu `accessibilityRole`), `db` (seed diff + db:test + kiểm tên migration mới lớn hơn mọi tên trên main; bỏ `|| true` để lỗi cài hiện ngay), `build` (chỉ `pnpm --filter web cf:build`, vì nó đã chạy next build). Job `mobile` (expo-doctor + `expo export --platform web`) chỉ chạy khi `apps/mobile/**` hoặc `packages/core/**` đổi. Bật `concurrency`. Thêm `.node-version` = 22 | B3 |
+| **Bảo vệ main** | Chưa có | — | Ruleset: check bắt buộc, cấm force-push | B3 |
+| **Môi trường** | DEMO. Worker `frego-web` gắn frego.vn chạy DEMO | Chưa có staging, chưa có Supabase thật | **DEMO** (máy, Expo Go, frego.vn) → **Local** (db:test trên CI) → **Staging** (Supabase `frego-staging`, Worker `frego-web-staging` ở staging.frego.vn, EAS channel `preview`) → **Production** (Supabase `frego-prod`, EAS `production`). **frego.vn giữ DEMO (không khai biến Supabase) đến M10.** Ghi thành `docs/decisions/0004-moi-truong-build.md` | B4, B5 |
+| **Bí mật** | `.env.example`. `.gitignore` chặn .env và file khóa ký | EAS chưa khai biến. Token build Cloudflare dùng chung dự án khác. payOS, webhook, key bản đồ chưa tách theo môi trường | Liệt kê đủ biến theo môi trường trong 0004: Supabase, payOS, `EXPO_PUBLIC_GOONG_API_KEY`, `GOOGLE_MAPS_ANDROID_KEY`, `EXPO_PUBLIC_ROUTING_URL`. **Staging dùng kênh payOS riêng hoặc để trống (chuyển khoản tay); mỗi môi trường một URL webhook.** `NEXT_PUBLIC_*` khai ở Build variables. EAS: `eas env`. GitHub Environments giữ SUPABASE_ACCESS_TOKEN, DB_PASSWORD, EXPO_TOKEN, CLOUDFLARE_API_TOKEN. `SERVICE_ROLE_KEY` chỉ ở Worker. Thêm `.claude/settings.local.json` vào `.gitignore` | Token Cloudflare riêng |
+| **Auth staging** | — | Staging chưa có SMS, Phone OTP, Anonymous, tài khoản QT | Bật Phone OTP (nhà cung cấp SMS), Anonymous, tạo 3 tài khoản QT (ops/accounting/support) và 1 DN thử | Nhà cung cấp SMS |
+| **EAS** | Profile development/preview/production (`apps/mobile/eas.json:12,21,26`) | `runtimeVersion.policy = "sdkVersion"` (`apps/mobile/app.json:84-86`). Development chưa có channel. Chưa có `environment`. Submit trống. Android khai `RECORD_AUDIO` không cần (`apps/mobile/app.json:34-35`) | Đổi sang `{"policy":"fingerprint"}`. Thêm `channel`, `environment`. Chặn `RECORD_AUDIO` bằng `blockedPermissions` ở dev build đầu tiên. Người thử dùng dev build / APK nội bộ. Merge main → `eas update --channel preview`. Production bấm tay | B6 |
+| **Deploy web** | OpenNext + wrangler (`apps/web/wrangler.jsonc`), Workers Builds lấy `web-cloudflare` | Không có staging. README ghi Vercel | Production build lấy `main` (an toàn vì frego.vn chạy DEMO). Thêm `env.staging`. **Preview PR chạy chế độ DEMO** (không khai Supabase, không mang service role). Chỉ bản đã merge mới lên staging thật. Từ M10: web production chỉ deploy **sau** `db push` prod, bấm tay. Rollback `wrangler rollback` | staging.frego.vn |
+| **Migration** | 14 migration, `supabase/tests/run-local.sh` | Chưa có `db push` tự động | **Không giữ số trước.** Tên migration theo thời điểm merge: rebase rồi đổi tên ngay trước merge; CI chặn tên nhỏ hơn bản mới nhất trên main. PR: db:test bắt buộc. Merge main: `db push` lên staging. Production: `workflow_dispatch` trên Environment `production`, `--dry-run` → backup → push, **luôn hỏi trước**. Chỉ expand/contract: code mới chạy được với schema cũ. Không sửa migration đã áp | — |
+| **Theo dõi lỗi** | Cloudflare observability | Chưa có crash report | Tối thiểu: log Cloudflare, EAS Insights, `ErrorBoundary`. Đầy đủ: Sentry, lọc số điện thoại | B8 |
+| **Máy dev** | Node 25, pnpm qua `npx -y pnpm@10.28.0` | Không có Postgres, Docker, Supabase CLI | Node 22 + pnpm 10.28. db:test bắt buộc trên CI, Postgres 16 trên máy là tùy chọn | B9 |
+| **Tài liệu** | — | Hai quyết định cùng số 0002 (`docs/decisions/0002-che-do-demo.md`, `0002-web-cloudflare.md`) | Đổi `0002-web-cloudflare.md` thành `0003`. Thêm `docs/phat-hanh.md`: checklist phát hành app/web/DB, hạ tầng ra mắt (mục M10), cách rollback | — |
+
+---
+
+## 3. Kiến trúc
+
+### 3.1 Dữ liệu: migration, RPC, RLS
+
+Tên file migration đặt lúc merge (mục 2). Bảng dưới chỉ ghi tên gợi ý và thứ tự. Mỗi RPC tin cậy có **cả SQL và JS trong `packages/core/src/db/memory.ts`**, chạy chung một bộ kịch bản ở vitest và db:test. Mọi bảng mới bật RLS. **Mỗi migration ghi rõ cột nào DN được `grant update`** (danh sách hiện có ở `supabase/migrations/20261122000200_rls.sql:179-186`).
+
+| Migration | Nội dung | G |
+|---|---|---|
+| `trusted_fixes` | `_service_fee()` thay số 3000. Trigger `_campaign_insert_guard` ép bộ đếm về 0, check `>= 0`. Tách policy `*_admin` (campaigns `rls.sql:132`, businesses, frego_codes) thành admin_read (`is_admin()`) và admin_write theo vai. `set_user_status` đổi sang `_require_admin('ops')` (`rpc.sql:380-385`). **Chuyển các lệnh update/insert trực tiếp trong `packages/core/src/services/admin.ts` (khoảng dòng 561, 1289, 1304, 1318, 1665, 1983, 1995) sang RPC.** RPC tự ghi `audit_logs`, lấy người làm và vai từ `auth.uid()`. **Bỏ policy `audit_admin_insert`** (`rls.sql:163`) | G17, G18 |
+| `wallet_deduction` | `paused_by` nhận thêm 'wallet'. Hàm `_wallet_available()`. RPC `deduct_wallet_daily()` (vai accounting): **chống trùng chỉ bằng `redemptions.deducted_at`** (`schema.sql:368`), mỗi lần chạy xử lý mọi dòng chưa trừ có `used_at` trước 00:00 hôm nay giờ Asia/Ho_Chi_Minh, `for update`. Ghi trạng thái lỗi theo dòng để QT 7 "chạy lại dòng lỗi". **Sửa `_campaign_guard`** (`20261127000600_paused_by.sql:19-29`): chiến dịch dừng vì 'wallet' chỉ chạy lại được khi `_wallet_available()` > 0; guard không ghi đè 'wallet' thành 'business'. RPC hoàn tiền thủ công cho accounting (nếu P20 chọn làm) | G01, G19 |
+| `campaign_rules` | `campaigns.days_of_week smallint[]` + grant update cho DN. Dựng lại `campaigns_public`. **Viết lại `record_trip`** (`20261127000900_user_fixes.sql`): kiểm bán kính, ngày, giờ, `daily_cap`, ngân sách, ví khả dụng, **giới hạn mỗi người mỗi chiến dịch mỗi ngày** (P16). **Lấy `amount` ở máy chủ** (campaigns, user_vouchers, public_codes), bỏ giá trị máy khách gửi. `record_trip` chỉ phát mã, **không** ghi redemption. **RPC mới `mark_opened(tripId)`**: idempotent, `for update`, ghi redemption, cộng `spent` và `used_count`, tính amount ở máy chủ. `mark_code_used` (`honest_code_used.sql:8`) chỉ đổi trạng thái/nhắc báo giá, không tính tiền lần hai. Điểm đến lưu **làm tròn hoặc chỉ mã ô lục giác** (P21). Đổi check constraint loại: `businesses.category` (`schema.sql:124`), `pois.kind` và `favorite_places.kind` (`20261204001400_explore.sql:16-17,53-54`), hoặc chuyển sang bảng tham chiếu loại; cập nhật seed và view. Trigger `_business_category_sync` | G02, G06, G14 |
+| `admin_ops` | `admin_set_public_code_status`, `admin_reopen_public_code`, `admin_set_welcome_quota`, `admin_set_reward_active`, `admin_set_business_category` (DN không sửa được category), `send_due_broadcasts()` (`skip locked`, giờ yên lặng 22:00–7:00, **tối đa 2 tin ưu đãi chung/tuần** theo `docs/spec.md:66`). Admin đọc chuyến của người dùng qua RPC có ghi audit; support không đọc trực tiếp `trips` (sửa `trips_self_read`, `rls.sql:107`). Tất cả ghi `audit_logs` | G03, G05, G11, G14, G21 |
+| `provider_promos` | Bảng `provider_promos` + RLS (anon đọc bản live, ops ghi) + seed Green SM | G12 |
+| `shop_offer_codes` | `ad_banners` thêm `offer_title/from/to` (grant cho owner). `businesses.offer_code_prefix` (DN không sửa). Bảng `shop_offer_codes` (có user_id, **DN không có policy select**). RPC `my_shop_offers`, `check_shop_offer_code`, `use_shop_offer_code`, `shop_offer_stats`. Luật phát: một mã mỗi khách mỗi quán mỗi ngày, chỉ khi chuyến trong ngày đã `mark_opened` với mã `cp:` của quán. Giới hạn thử theo tài khoản **và** theo quán. Vai xác nhận theo P10 | G09-B |
+| Có điều kiện | `push_tokens` (P19). `consents.contacts` (chỉ khi 5j được chốt, P5/P6). `meetups`, `meetup_members` (trạng thái pending/accepted/declined) (G24). `request_data_delete` (G23). `refresh_stats` (G04). `targeted_*` (G08) | Chờ chốt |
+
+**Lỗi tiền đã kiểm trong code hiện tại**
+- Mốc tính phí phụ thuộc app: `scheduleCodeUsed` gọi `simulateCodeUsed` sau khoảng 4 giây (`apps/mobile/src/components/screens/flow/openProviderApp.ts:55-64`, `apps/mobile/src/app/chuyen/mo-app.tsx:45`). Sửa: app gọi `mark_opened` khi bấm Mở app.
+- `record_trip` chạy ngay khi bấm chọn hãng ở So giá (`apps/mobile/src/app/chuyen/so-gia.tsx:51` → `packages/core/src/services/user.ts:1303-1313`), trước popup 2c/2d. Vì vậy **không được** tính phí trong `record_trip`.
+- `amount` do máy khách gửi: `user.ts:1311` → `record_trip` giữ nguyên item (`user_fixes.sql:43`) → `mark_code_used` cộng `spent` bằng `v_code->>'amount'` (`honest_code_used.sql:39,46-48`).
+- Không có giới hạn theo người: dùng xong voucher là được phát voucher mới (`user_fixes.sql:31-41`).
+- Vai quản trị fail-open: `actor()` gán 'ops' khi `adminRole` null (`packages/core/src/services/admin-ops.ts:734`).
+
+### 3.2 Service core (`packages/core/src`)
+
+- **Hàm dùng chung mới**
+  - `format.ts`: hàm giá trung bình "~7.000đ". Trung bình = (thấp+cao)/2, làm tròn tới nghìn, 0,5 lên. Có nhãn đọc "khoảng 7.000 đồng". Quy tắc "mức giảm < đầu thấp" vẫn tính trên khoảng.
+  - `rules/campaignOfferingAt(camp, ts)`: `vouchers.ts`, `explore.ts` và SQL cho cùng kết quả.
+  - `ADMIN_PERMISSIONS` + `canAdmin(role, action)`: **null hoặc vai lạ = không có quyền**.
+  - `remindText(offsets, startsAt)` cho 4j (có điều kiện).
+- **`createUserService`**: `pickVehicle`/`attachForVehicle` cho 2a' (gọi `record_trip` ở bước chọn hãng). `markOpened(tripId)` thay cho việc app tự tính phí. `autoPromos` đọc `provider_promos`, DEMO dùng catalog làm dự phòng. `shopOffers` dùng `my_shop_offers`. Ràng buộc vị trí ↔ ghi khám phá. Dự phòng landmark (G15). Nối `createExploreService` vào `apps/mobile/src/lib/api.tsx`.
+- **`createExploreService`**: bỏ `local.visits` (Đã đến chỉ tính từ trips). Ba tab Đề xuất / Gần đây / Hay đến. Đếm lượt theo ô lục giác của điểm đến.
+- **`createBusinessService`**: `getOverview` thêm check-in, lượt thích, lần nhắc nạp. Form chiến dịch thêm `hoursMode`, `daysOfWeek`. `getWallet` lấy dòng trừ thật. Hồ sơ thêm landmark, giờ theo ngày, ghim. Mới: `withdrawAd`, `checkCounterCode`, `confirmCounterCode`, `listCounterCodesToday`.
+- **`createAdminService` / `createAdminOpsService`**: `setPublicCodeStatus`, `reopenPublicCode`, `setBusinessCategory`, `runWalletDeduction`, `retryDeductionRow`, `setWelcomeQuota`, `setRewardActive`, `sendDueBroadcasts`, CRUD `provider_promos`. `remindTopup` ghi `campaign_events`. Mọi hàm ghi đi qua RPC và kiểm `canAdmin`.
+- **Test parity** (`packages/core/test/sql-parity.test.ts`): (1) RPC trong `memory.ts` khớp `create function` trong migrations, có **allowlist** cho hàm nội bộ và trigger (`_require_admin`, `_gen_code`, `_campaign_guard`…); (2) `_service_fee()` bằng `brand.serviceFeePerCode`; (3) **một bộ kịch bản chung** (dữ liệu vào → kết quả mong đợi) chạy ở cả vitest và db:test.
+
+### 3.3 Thành phần UI dùng chung
+
+**App** (`apps/mobile/src/components/ui`, `components/motion`, `theme/tokens.ts`)
+- Token v3.2, giữ alias tên cũ đến cuối M4.
+- Chữ, giá, mã: `T`, `Price` (dùng hàm giá "~"), `Code`.
+- Nút và chọn: `Button` (btn, btn-2, btn-o, white), `Selectable`, `FilterChip`, `Chip`.
+- `Ticket` (gộp 4 thẻ vé cũ) theo quyết định đã chốt: markup v3.1, bỏ GC-07 (`docs/progress.md:192`); mã quán tặng có cuống hình xe kèm logo hãng (`:193`); icon quán 20px trước tên quán ở thân vé (`:194`). Màu cuống cam/tím theo câu T1.
+- `Hero` (gộp PointsHero, VoucherHero), `Object3D`, `VehicleTile`, `ListRow`, `Avatar`, `AvatarStack`, `CheckRow`.
+- `Sheet` (gộp 3 kiểu), `ExploreSheet`, `NavBar` 5 ô (nhãn 5 ô cùng một hàng).
+- `StateView` (skeleton, trống, lỗi), `Toast`.
+- Chuyển động: `Pop`, `FadeIn`, `PriceSwap`, `Shake`, `Celebrate`. Bỏ Float, Blink, Shimmer, Rise stagger.
+- Tiện ích: `lib/haptics.ts` (expo-haptics **đã duyệt** ở `docs/plan.md:555,770`; bỏ qua trên web), `lib/openMaps.ts` (mở Apple/Google Maps của máy, dự phòng link web; `docs/progress.md:159`), chia sẻ địa điểm bằng `Share` của RN (`docs/plan.md:458`), `assets/3d/index.ts`.
+- Icon mới thêm vào `packages/core/src/icons.ts`.
+
+**Web** (`apps/web/src/components`)
+- `CopyText` 3 bước: clipboard → execCommand → hộp chữ "Nhấn giữ để chép". Thay `CopyField.tsx` và `InviteCode.tsx`.
+- `RoleGate` (ẩn hoặc khóa nút ngoài vai, kèm dòng "Chỉ …").
+- `PinMap` chuyển sang thư mục dùng chung (DN 7 và QT 2 dùng).
+- Token Segmented #5F5E5A (phạm vi theo T3).
+
+**Dùng chung app và web**: `format.ts`, `icons.ts`, `brand.ts`, bảng ngành → loại → ảnh 3D (`catalog.ts`). Ảnh 3D có bản sao ở `apps/web/public/3d` cho `/moi` (và `/r` nếu làm 5j).
+
+---
+
+## 4. Các giai đoạn
+
+Mỗi giai đoạn kết thúc bằng: `pnpm test`, `pnpm typecheck`, `pnpm lint`, db:test xanh trên CI. App chụp bản web 390×844, so với bảng V32, người duyệt tích trong mẫu PR. Web xem ở 1440 và 390. Cập nhật `docs/progress.md`. Lưu ý: `pnpm lint` của mobile chỉ là `tsc --noEmit` (`apps/mobile/package.json:53`), nên kiểm tiếp cận bằng grep CI.
+
+### M0a · Cứu tài sản, git, CI (S, 2–3 ngày)
+- **Xin phép làm ngay, không chờ duyệt cả kế hoạch (B11):** chép ảnh 3D, id Thiings, script tô màu xe, 12 xe đã tô, `v32.css`, tài liệu RECIPE/GUIDE/FLOW5J từ thư mục tạm của phiên (`…/scratchpad/{thiings,tint_out,v31kit,khampha}`) vào `tools/3d/` và `docs/design/v32/`. Ghi nguồn và giấy phép Thiings bản free vào `LICENSES.md`.
+- Đồng bộ git, PR gộp `web-cloudflare`.
+- Sửa `ci.yml` (3 job + mobile lọc theo paths), `.node-version`, `.gitattributes`, mẫu PR, đổi số quyết định 0002 trùng.
+- Soạn bản sửa `docs/spec.md` và `CLAUDE.md` (phạm vi, giá "~", định nghĩa "mã được dùng") để anh/chị duyệt.
+- **Xong khi:** CI xanh trên PR đầu tiên với đủ job; `git status` sạch; `tools/3d` có đủ file.
+
+### M0b · Staging và EAS (M, khoảng 1 tuần, xong trước M3)
+- Supabase staging + Auth staging (SMS, Anonymous, 3 vai QT). `env.staging` trong wrangler, staging.frego.vn. Nhập `pois` cho staging bằng `supabase/scripts/import-osm-pois.mjs`.
+- EAS: fingerprint, channel, environment, `blockedPermissions` RECORD_AUDIO, sửa chuỗi quyền máy ảnh. Dev APK Android. iOS làm khi có tài khoản Apple, **không chặn việc khác**.
+- **Xong khi:** dev build mở được trên một máy Android thật; staging.frego.vn chạy và đăng nhập OTP thử được.
+- **Phụ thuộc:** B1–B7.
+
+### M1 · Lệnh tin cậy nền và quyền quản trị (L, khoảng 1,5 tuần) — backend
+- Migration `trusted_fixes`, gồm chuyển các lệnh ghi trực tiếp trong `admin.ts` sang RPC và ghi audit ở máy chủ.
+- `memory.ts` cho G16: lọc `uv:` theo người dùng, tăng `usedCount`, kiểm ngân sách.
+- `canAdmin` fail-closed; sửa `admin-ops.ts:734`. Web `WebSession.adminRole`; DEMO đăng nhập được 3 vai.
+- Test parity (allowlist + bộ kịch bản chung).
+- **Test:** chèn chiến dịch spent=-1 thì về 0; kế toán gọi `set_user_status` bị từ chối; B dùng `uv:` của A thì lỗi; tài khoản không có admin_role không thấy nút ghi; máy khách không insert được `audit_logs`; db:test cho từng vai (ops/accounting/support).
+- **Xong khi:** test parity qua; 3 vai DEMO thấy đúng nút.
+
+### M2 · Bộ thành phần v3.2 cho app (L, 2–3 tuần) — mobile, song song M1
+- Script xuất ảnh 3D (`tools/3d/export.mjs`) + registry. Token, thành phần ở 3.3. Hàm giá "~" trong `format.ts` (có test). NavBar 5 ô, route `(tabs)/kham-pha` tạm là màn chờ. Cài expo-haptics (đã duyệt). Cập nhật `dev/thanh-phan` theo V32-ThanhPhan.
+- **Xong khi:** gallery khớp V32-ThanhPhan (người duyệt tích); 24 màn cũ không vỡ; tổng ảnh 3D < 1,5 MB; bật "giảm chuyển động" thì không còn chuyển động lặp; grep CI không thấy `Pressable` thiếu `accessibilityRole`.
+
+### M3 · Tiền: trừ ví, điều kiện phát mã, mốc tính phí (L, khoảng 2 tuần) — backend
+- Migration `wallet_deduction` và `campaign_rules`. Dùng chung `campaignOfferingAt`.
+- App: bỏ `scheduleCodeUsed` tính phí; màn Mở app gọi `markOpened` khi bấm Mở app (và Chép mã nếu P1 chọn).
+- Web: DN 2 (cột khung giờ, ngày), DN 3 (form giờ/ngày), DN 5 Ví (dòng trừ thật, cảnh báo ví G19, ẩn tự nạp), DN 6 (khung giờ, ngày). QT 7: nút "Chạy trừ ví", "Chạy lại dòng lỗi", hoàn tiền (theo P20).
+- **Test (vitest + db:test):**
+  - Trừ ví: chạy hai lần không trừ thêm; mốc 23:59/00:01 giờ VN; bỏ lỡ 3 ngày thì lần chạy sau trừ đủ; ví thiếu một nửa xử lý theo P2; dừng 'wallet' thì chưa nạp không chạy lại được, nạp xong thì được.
+  - record_trip: ngoài bán kính, ngoài giờ, sai ngày, quá cap, ví không đủ đều bị từ chối; **một người mở 5 lần chỉ nhận số mã theo P16**; gửi `amount` giả thì vẫn tính đúng số ở máy chủ.
+  - mark_opened: **chọn hãng rồi quay lại thì không bị tính phí**; mở app hai lần chỉ tính một lần; `mark_code_used` sau đó không tính lần hai.
+  - Số đối soát: cùng bộ seed, tính theo mốc cũ và mốc mới rồi so, ghi chênh lệch vào release note.
+- **Phụ thuộc:** M1, M0b, P1–P4, P16.
+
+### M7 · Ưu đãi chung của hãng G12 (M, khoảng 4 ngày) — ngay sau M3
+- Migration `provider_promos`, mục mới trong QT 11, So giá (2b) và landing đọc từ bảng. Phần gửi tin qua QT 9 tách ra, làm sau migration `admin_ops` (M5).
+- **Xong khi:** ưu đãi hết hạn không còn hiện ở So giá.
+
+### M4 · App: luồng người dùng chính (L, 3–4 tuần) — mobile, sau M2
+Năm đợt, mỗi đợt một PR:
+1. **Bắt đầu:** 0a–0e, Quà chào mừng, ràng buộc công tắc vị trí ↔ ghi khám phá. **Không** thêm consent danh bạ (chuyển sang M9).
+2. **Chọn chuyến:** Trang chủ có hàng chọn loại xe, 1g, 1b–1f. Giá dạng "~".
+3. **Đặt xe:** 2a, **2a'** (đọc `provider_promos` từ M7), 2b, 2j, 2c, 2d/2i, 2e/2g/2h, 2f. Báo giá **giữ ô "Nhập số tiền bạn đã trả · +50"** (lệch ≤ 30%) và chip +10 (`docs/spec.md:64`, `docs/progress.md:267`); đánh dấu `docs/plan.md:798` là đã thay.
+4. **Ví và điểm:** 3, 3b, 3h, 3c, 3d, 3i, 3e, 3f, Ví › Tại quán (nút Chỉ đường mở bản đồ máy). Thẻ "Vì bạn hay đến…" và 3c "Voucher tặng riêng" (`V32-ViVoucher`): nếu G08 được chốt thì làm sau G08; nếu không thì sửa canvas trước khi code (bỏ thẻ "Quà riêng", giữ mã theo vùng). Lịch sử có dòng +10.
+5. **Tài khoản:** 4a–4i. 4f: phần tin trong app làm ngay; phần trạng thái quyền thông báo, nhắc hết hạn trước 3 ngày, nhắc báo giá theo P19. Hàng "Lịch hẹn" chỉ khi G24 được chốt.
+- **Phụ thuộc:** đợt 3 sau M3 và M7.
+- **Xong khi:** mỗi màn có ảnh so sánh được duyệt; không màn nào có hai nút tím đặc (checklist PR); vùng chạm ≥ 44; grep CI sạch.
+
+### M5 · Web DN/QT nối canvas (L, khoảng 3 tuần) — web, sau M1
+- `nav.ts`, token, `CopyText`, `RoleGate`.
+- DN 0 Đăng ký, 1 Tổng quan, 2 Chiến dịch, 3 Tạo chiến dịch, 4 Báo cáo, 5 Ví, 6 Chi tiết chiến dịch, 7 Hồ sơ. QT 1–13 (gồm QT 13 Ảnh bìa).
+- QT 2: hiện ghim cũ/mới và vùng tính lại khi đổi địa chỉ ("dời 120 m"), bán kính, khung giờ/ngày (G06, G15).
+- QT 4: nhãn "Biên nhận email" theo trạng thái thật (đang tắt), như G21.
+- G04 dự phòng: mọi biểu đồ đọc `stats` hiện "Chưa có số liệu" khi trống, ẩn ô dưới 5 lượt.
+- Trang `/moi/[ma]` theo V32-TrangMoi (Inter, ảnh 3D ở `apps/web/public/3d`).
+- Migration `admin_ops`. Service G10, G15, G19, G20.
+- **Test:** mã 'checking' chưa lên app, bấm "Cho hiện" thì thấy; quota không giảm dưới số đã phát; `send_due_broadcasts` chỉ gửi người bật promo, không trùng, không quá 2 tin/tuần, không gửi trong giờ yên lặng; support không đổi được trạng thái mã và không đọc trực tiếp `trips`.
+- **Xong khi:** thêm tiêu chí "stats trống thì không có ô nào hiện số mẫu".
+- **Phụ thuộc:** DN 2/3/5/6 và QT 7 cần M3.
+
+### M6 · Ưu đãi tại quầy G09-B (XL, khoảng 1,5 tuần) — web, core, app Ví
+- Migration `shop_offer_codes`. DN 8 viết lại 2 cột, có panel xác nhận mã. QT 2 duyệt banner và ưu đãi cùng lúc, có 3 mục kiểm tay. App: Ví › Tại quán.
+- **Test:** một khách một mã mỗi quán mỗi ngày; chỉ phát khi có chuyến đã `mark_opened` với mã của quán; mã hết hạn qua 00:00 giờ VN; dùng hai lần báo "đã dùng lúc …"; quán khác không kiểm được; kết quả không có userId; vượt giới hạn thử (theo tài khoản và theo quán) bị chặn; vai không được phép (theo P10) bị từ chối.
+- **Phụ thuộc:** M3, P10.
+
+### M8 · Khám phá giai đoạn 1 (XL, khoảng 3 tuần) — mobile và core
+- Nối `createExploreService`. `ExploreMap` và `ExploreMap.web`, lớp lục giác (chỉ vẽ ô trong khung nhìn). Ghim 3D. Màn 5a–5i. Ghi "Khi mở app" bằng `watchPositionAsync`. Mở rộng `CategoryKey` lên 41 loại (đã có migration đổi constraint ở M3). Nút Chỉ đường và Chia sẻ ở 5b/5c.
+- Nếu P18 giữ quyết định 04/12 (chạy nền): thêm khai báo quyền nền iOS/Android trong `app.json`, giải trình store, dùng `expo-task-manager` đã có (`apps/mobile/package.json:24`). Nếu hoãn: ghi `docs/decisions`, sửa `docs/plan.md:443`, quyết gỡ hay giữ `expo-task-manager`.
+- **Phụ thuộc:** M2, M3, spike S2, pois trên staging.
+- **Xong khi:** đo bằng Android Studio Profiler (hoặc Perf Monitor của RN) trên **một máy Android tầm trung có tên cụ thể** (ghi vào `docs/research/`): kéo/zoom ≥ 50 fps với 349 ô và 30 ghim. Test explore: Hay đến xếp đúng; Đã đến không cộng dữ liệu lưu trên máy.
+
+### M9 · Rủ bạn và Lịch hẹn G24 (XL, khoảng 3 tuần) — CÓ ĐIỀU KIỆN
+- Migration meetups, meetup_members (pending/accepted/declined, đổi ý), push_tokens nếu P19 chưa làm, consent danh bạ nếu P6 giữ. `services/meetup.ts`. Route `ru-ban/*`, `lich-hen`, `r/[ma]`. Web `/r/[ma]` có OG, noindex, CopyText. AASA, assetlinks. 5j4 có Từ chối/Đồng ý; 5j5 có "Đổi ý: từ chối" và xóa khỏi lịch khi từ chối (theo P7).
+- **Phụ thuộc:** S1, S3, S5, S6; thư viện; sửa spec.
+- **Xong khi:** chỉ thành viên thấy hẹn; `meetup_public` không lộ id; hủy hoặc từ chối thì thông báo cục bộ bị hủy; link /r mở được từ Zalo trên 2 nền tảng.
+
+### M10 · Phần chờ chốt và phát hành
+- **G04:** `refresh_stats` (job hoặc tính khi mở), ngưỡng 5.
+- **G23**, **G08** (nếu chốt; G08 phải xong trước M4 đợt 4).
+- **Hạ tầng ra mắt** (ghi vào `docs/phat-hanh.md`): tự chạy Valhalla (`docs/progress.md:55`), máy chủ tile riêng (`:47`), key Goong (`:61`), Google Maps Android key (`:48`), số tài khoản `brand.bank` (`:90`), khóa payOS thật, nhập `pois` cho prod (hỏi trước).
+- **Pháp lý và đo lường:** pháp chế duyệt Chính sách dữ liệu và Điều khoản (Nghị định 13, có ghi khám phá); Analytics + UTM + sự kiện chuyển đổi (thư viện theo L7) nếu chưa làm sớm hơn; OTP SMS thật.
+- **Phát hành:** tạo Supabase prod (hỏi trước khi push), `db push` prod, rồi mới deploy web production (frego.vn rời DEMO, theo B5). `eas submit` lên TestFlight / Play Internal. Gắn link store vào `brand.ts`.
+
+**Tổng thô:** M0a–M7 khoảng 14–16 tuần công. Khám phá thêm 3 tuần. Rủ bạn và Lịch thêm 3 tuần. Hai người (mobile, backend/web) còn khoảng 9–11 tuần lịch.
+
+---
+
+## 5. Bản đồ chia việc song song
+
+| Luồng | Sở hữu file (chỉ luồng này sửa) | Làm cùng lúc được với |
+|---|---|---|
+| **A · Backend/core** | `supabase/migrations/*`, `supabase/tests/*`, `packages/core/src/db/memory.ts`, `db/types.ts`, `db/schema.ts`, `services/*` (trừ explore khi làm M8), `rules/`, `format.ts` | B, C (C chỉ gọi service) |
+| **B · Mobile UI** | `apps/mobile/src/theme`, `components/*`, `app/*`, `assets/3d`, `tools/3d`, `app.json`, `eas.json` | A, C |
+| **C · Web** | `apps/web/src/app/*`, `apps/web/src/components/*`, `lib/nav.ts`, `globals.css`, `wrangler.jsonc`, `apps/web/public/3d` | A, B |
+| **D · Hạ tầng** | `.github/*`, `.gitattributes`, `.node-version`, README, `docs/decisions/*`, `docs/phat-hanh.md` | Tất cả |
+
+**Điểm nghẽn phải tuần tự**
+- `memory.ts` và `db/types.ts`: mỗi lúc một nhánh sửa. Tên migration đặt lúc merge (không giữ số trước).
+- `icons.ts`, `catalog.ts`: chỉ luồng B sửa, gộp sớm trong M2. Riêng bảng ngành → loại (P11) do luồng A sửa cùng migration constraint ở M3.
+- `user.ts`: M3 (record_trip, markOpened) → M7 (provider_promos) → M4 đợt 3 (2a').
+
+**Cặp chạy cùng lúc:** M0a + M1 + M2 · M3 + M4 đợt 1–2 · M7 + M4 đợt 2 · M5 + M4 đợt 3–5 · M6 + M8 (khác file, trừ phần Ví của app).
+
+---
+
+## 6. Spike nên làm trước (mỗi cái tối đa 0,5–1 ngày, ghi kết quả vào `docs/research/`)
+
+| # | Spike | Trả lời câu hỏi | Chặn |
+|---|---|---|---|
+| S0 | Dev build Android (và iOS nếu có) với runtimeVersion fingerprint | Thoát được Expo Go không, luồng cũ còn chạy không | Phần native |
+| S1 | db:test xanh trên CI, cài Postgres không có `|| true` | SQL tiền được kiểm trên Postgres thật | M1, M3 |
+| S2 | 349 ô lục giác + 30 ghim ảnh trên react-native-maps, máy Android tầm trung có tên và iPhone, đo bằng Profiler | Giữ react-native-maps hay đổi MapLibre | M8 |
+| S3 | Tấm kéo + cuộn danh sách trên bản đồ bằng Animated + PanResponder | Đạt thì giữ quyết định "không thêm Reanimated/gesture-handler" (`docs/plan.md:771`). Không đạt thì hỏi lại | M8, M9 |
+| S4 | 40 ảnh 3D trong danh sách với RN `Image` | Đạt thì giữ "không thêm expo-image" (`docs/plan.md:771`). Không đạt thì hỏi lại | M2 |
+| S5 | expo-calendar: quyền chỉ ghi và đầy đủ, tạo rồi xóa sự kiện | 5j5 có tự xóa khỏi lịch được không | M9 |
+| S6 | Link /r dán vào Zalo, Messenger; AASA qua OpenNext | Universal link có bị trình duyệt trong app chặn | M9 |
+| S7 | Một tin đẩy thật qua Expo Push (FCM, APNs) | Chi phí cấu hình push | M4 đợt 5 (nếu P19), M9 |
+| S8 | Deep link `grab://`, `be://`, `xanhsm://` trên máy thật ở Việt Nam | Scheme đúng không, điểm đến Grab còn chạy không | M4 đợt 3 |
+| S9 | `opennextjs-cloudflare build --env staging` trên Workers Builds | Staging chạy được bằng cờ env không | M0b |
+| S10 | Landing, `/moi` trên WebView Zalo/Facebook iOS 16.x | Tailwind v4 có vỡ giao diện không | M5, M9 |
+
+---
+
+## 7. Rủi ro và cách giảm
+
+| Rủi ro | Mức | Cách giảm |
+|---|---|---|
+| Mất ảnh 3D và script tô xe vì nằm trong thư mục tạm của phiên | Cao, có thể xảy ra ngay | Xin phép chép riêng ngay (B11), không chờ duyệt cả kế hoạch |
+| Máy khách sửa `amount` để đổi số tiền trừ của DN (`honest_code_used.sql:39,46-48`) | Cao | Lấy amount ở máy chủ trong `record_trip` và `mark_opened`; test gửi amount giả |
+| Một tài khoản (hoặc nhiều số) tiêu hết suất và ngân sách quán | Cao | Giới hạn mỗi người mỗi chiến dịch mỗi ngày (P16), kiểm cả SQL và JS |
+| Tính phí khi khách chỉ chọn hãng rồi quay lại | Cao | `record_trip` chỉ phát mã; tính phí ở `mark_opened` khi bấm Mở app |
+| Chiến dịch dừng vì ví được chạy lại khi chưa nạp (`paused_by.sql:19-29`) | Cao | Sửa `_campaign_guard` trong migration `wallet_deduction`, có db:test |
+| Giấy phép Thiings bản free có thể cấm dùng thương mại | Cao | Mua gói Indie trước khi phát hành store hoặc OTA tới người dùng thật. Ghi `LICENSES.md` |
+| OTA làm crash bản build cũ khi thêm mô-đun gốc | Cao | Đổi sang fingerprint trước khi thêm thư viện native |
+| Lỗi SQL phần tiền (trừ hai lần, lệch ngày, bỏ lỡ ngày) | Cao | Chống trùng bằng `deducted_at`, `for update`, giờ Asia/Ho_Chi_Minh, db:test bắt buộc, bộ kịch bản chung |
+| Migration merge sai thứ tự làm `db push` từ chối | Cao | Đặt tên lúc merge, CI kiểm tên tăng dần |
+| Web production đi trước schema production | Cao | frego.vn giữ DEMO đến M10; sau đó deploy web chỉ sau `db push`; expand/contract |
+| Siết RLS làm hỏng màn QT đang ghi trực tiếp (`admin.ts`); DEMO không bắt được vì memory không có RLS | Trung bình | Chuyển sang RPC trong M1; db:test từng vai |
+| Vai quản trị null thành 'ops' (`admin-ops.ts:734`) | Trung bình | `canAdmin` fail-closed, có test |
+| Mở rộng 41 loại địa điểm gãy insert vì check constraint | Trung bình | Đổi constraint hoặc bảng tham chiếu ở M3, có db:test |
+| Lộ tọa độ điểm đến của từng chuyến cho mọi vai QT | Trung bình | Làm tròn/lưu ô lục giác, đọc qua RPC có audit, ghi thời hạn lưu vào spec (P21) |
+| Staging dùng chung kênh payOS thật, webhook cộng nhầm môi trường | Trung bình | Kênh riêng hoặc để trống; mỗi môi trường một URL webhook |
+| Dời mốc tính phí làm số đối soát khác trước | Trung bình | Test so sánh mốc cũ/mới trên cùng seed; ghi release note |
+| Hiệu năng bản đồ Android | Cao | Spike S2, chỉ vẽ ô trong khung, ẩn lục giác khi tấm mở, tắt `tracksViewChanges` sau khi ảnh tải |
+| Chính sách Play về danh bạ, vị trí nền | Cao | Chỉ bảng chia sẻ hoặc bộ chọn 1 liên hệ; vị trí nền theo P18 |
+| Play hỏi quyền `RECORD_AUDIO` không cần (`app.json:34-35`) | Thấp | `blockedPermissions` ở dev build đầu tiên |
+| iOS từ chối vì chuỗi quyền máy ảnh sai mục đích | Trung bình | Sửa trong M0b |
+| Trình duyệt Zalo/Facebook: iOS ≤ 16.3 vỡ Tailwind v4, chép bị chặn | Trung bình | `CopyText` 3 bước, spike S10, chốt T4 |
+| Đổi token toàn cục làm lệch màn chưa chuyển | Trung bình | Alias, so ảnh từng màn, xóa alias cuối M4 |
+| `CLAUDE.md` và spec lệch canvas (24 màn, khoảng giá, DN 0–7) khiến agent sau làm theo bản cũ | Trung bình | Soạn bản sửa trong M0a, chờ duyệt (P22) |
+| Thiếu máy thật hoặc tài khoản store | Trung bình | Một Android tầm trung và một iPhone; iOS không chặn việc khác |
+
+---
+
+## 8. Câu cần chủ sản phẩm chốt
+
+Danh sách đầy đủ, kèm lựa chọn và khuyến nghị, ở trường `decisions`. Mã nhóm: **B** hệ thống build, **L** thư viện hoặc dịch vụ, **P** sản phẩm và tiền, **T** thiết kế.
+
+**Đã chốt (05/12/2026)**
+- B11: chép tài sản ngay. **Đã làm:**
+  - `tools/3d/`: ảnh Thiings, 12 xe bản K, công cụ tô màu;
+  - `docs/design/v32/`: v32.css, RECIPE, GUIDE, FLOW;
+  - `LICENSES.md`.
+- B1: lấy nhánh **main** làm nền. Gộp lần lượt `web-cloudflare`, `ban-3-ui-v3`, `sua-loi-uu-tien`, mỗi nhánh một PR.
+- B3: GitHub **Free**, giữ kỷ luật PR, chạy gitleaks bằng CLI. Không có branch protection, nên production migration luôn hỏi trước rồi bấm tay.
+- B4: **chọn C, chuyển hẳn sang Cloudflare.**
+  - Gồm: D1 và/hoặc Durable Objects, Workers API, R2, tự làm đăng nhập. Bỏ Supabase.
+  - Lý do của chủ sản phẩm: chi phí, gom một nhà cung cấp, tốc độ tại VN.
+  - Bản so sánh: `docs/research/so-sanh-db-cloudflare-supabase.md`. Bản này khuyên A; chủ sản phẩm đã đọc và chọn C.
+  - Hệ quả đã biết:
+    - khoảng 9–13 tuần công viết lại;
+    - v3.2 dời khoảng 2–3 tháng;
+    - phải sửa quy tắc RLS/RPC trong `CLAUDE.md`, bản sửa chờ duyệt.
+  - Các mục 2, 3.1, 4 ở trên đang viết cho Supabase. Chúng sẽ được thay bằng bản thiết kế cho C.
+
+**Thứ tự cần trả lời:**
+1. Ngay: B11 (chép tài sản 3D), P22 (nới phạm vi).
+2. Trước M0: B1–B7.
+3. Trước M2: L2, L4, T1–T3, T6.
+4. Trước M3: P1–P4, P16, P20, P21, P11.
+5. Trước M4 đợt 4–5: P14, P19.
+6. Phần còn lại khi tới giai đoạn tương ứng.
+
+Câu đã bỏ vì đã chốt trong tài liệu: expo-haptics (`docs/plan.md:555,770`), +10/+50 điểm (`docs/spec.md:64`, `docs/progress.md:267`), chọn phương án G09 (`docs/plan.md:64`), mốc tính phí G01 (`docs/plan.md:62`; chỉ còn hỏi chi tiết ở P1).
+
+### Ghi chú phản biện
+
+**Đã nhận** (tóm tắt): tách `mark_opened` khỏi `record_trip`; amount lấy ở máy chủ; giới hạn theo người; sửa `_campaign_guard`; đặt tên migration lúc merge; frego.vn giữ DEMO đến M10; preview PR chạy DEMO; chuyển ghi trực tiếp `admin.ts` sang RPC và bỏ insert audit từ máy khách; `canAdmin` fail-closed; đổi check constraint loại; grant cột theo từng migration; bảo vệ tọa độ chuyến; chống trùng bằng `deducted_at` và xử lý ngày bỏ lỡ; M7 ngay sau M3; consent danh bạ sang M9; payOS và key theo môi trường; tách M0a/M0b; tiêu chí đo được; parity có allowlist và kịch bản chung; CI 3 job + mobile lọc paths; giới hạn 2 tin/tuần; chặn RECORD_AUDIO; chép tài sản ngay; giá "~"; tin đẩy 4f thành câu chốt; xác nhận lại chạy nền; sửa số màn DN (DN 5 Ví, DN 6 Chi tiết), thêm DN 2/DN 5, QT 2 đổi địa chỉ, QT 7 chạy lại và hoàn tiền, QT 13; G04 dự phòng vào M5; vai xác nhận mã quầy; nhánh G08 cho Ví; giữ ô +50; sửa CLAUDE.md (có duyệt); OTP, analytics, pháp chế; hạ tầng ra mắt và nhập pois; đặc tả Ticket; `/moi` V32; Chỉ đường và Chia sẻ; ghi expo-haptics đã duyệt; Gmail giữ tắt; trạng thái thành viên hẹn; câu bản đồ nhóm 1–2.
+
+**Nhận một phần / bỏ, kèm lý do:**
+- "Đưa mốc tính phí thành câu P bắt buộc trước M3": **bỏ phần hỏi lại**. G01 đã chốt "tính phí khi người dùng mở app hãng kèm mã" (`docs/plan.md:62`). Câu `docs/spec.md:61` không mâu thuẫn nếu định nghĩa "được dùng = mở app kèm mã"; vẫn sửa câu spec cho rõ. Chỉ giữ câu P1 về việc "Chép mã" có tính là mở hay không.
+- "Chuyển G09-B sang CÓ ĐIỀU KIỆN, mặc định phương án A": **bỏ**. Chủ sản phẩm đã chọn B ngày 05/12 (`docs/plan.md:64`). Phần "hỏi trước khi nới phạm vi, không tự sửa CLAUDE.md" thì nhận (P22).
+- "`|| true` nuốt lỗi" trong bản cũ là nhận định sai của tôi; phản biện đúng vì `supabase/tests/run-local.sh:14-17` tự thoát mã 1. Đã sửa câu chữ; vẫn bỏ `|| true` để lỗi cài hiện rõ.
+- "Đưa tin đẩy vào phạm vi chính": **nhận một phần**. Thêm thư viện phải hỏi trước theo CLAUDE.md, nên chuyển thành câu P19 + L6 thay vì tự đưa vào GỒM.
+- Mục "Chạy song song một tuần trên staging": nhận góp ý, thay bằng test so sánh mốc cũ/mới trên seed.
+
+### Danh sách câu cần chốt (kèm khuyến nghị)
+
+#### B11 · Cho phép chép ngay tài sản thiết kế (ảnh 3D, id Thiings, script tô xe, 12 xe đã tô, v32.css, RECIPE/GUIDE/FLOW5J) từ thư mục tạm của phiên vào tools/3d/ và docs/design/v32/, không chờ duyệt cả kế hoạch?
+- Đồng ý, chép ngay (chỉ thêm file, không xóa gì)
+- Chờ duyệt cả kế hoạch rồi mới chép
+**Khuyên:** Đồng ý chép ngay; thư mục tạm có thể bị xóa bất cứ lúc nào
+
+#### P22 · Nới phạm vi từ '24 màn, DN 0–7, QT 1–12' (CLAUDE.md, docs/spec.md:20) sang 64 bảng V32, DN 0–8, QT 1–13; sửa CLAUDE.md và spec (phạm vi, giá dạng ~) sau khi anh/chị duyệt bản sửa?
+- Đồng ý nới phạm vi, duyệt bản sửa CLAUDE.md và spec trong M0a
+- Giữ 24 màn, chỉ dựng lại giao diện theo V32
+- Nới một phần (chọn bảng cụ thể)
+**Khuyên:** Đồng ý nới phạm vi; anh/chị duyệt bản sửa CLAUDE.md và spec trước khi code
+
+#### B1 · Đồng bộ git: biến G:/Dev/Frego thành bản clone thật của gatlas-workspace/frego (không xóa file; commit phần chênh qua PR). Lấy nhánh nào làm nền?
+- Nền web-cloudflare (mới nhất, 94634e0), gộp vào main
+- Nền main, gộp lần lượt web-cloudflare, ban-3-ui-v3, sua-loi-uu-tien
+- Giữ cách chép tay như hiện nay
+**Khuyên:** Nền web-cloudflare, mở PR gộp vào main; sau đó Workers Builds deploy từ main
+
+#### B2 · Quy trình nhánh
+- Trunk-based: chỉ main được deploy, mỗi task một PR, squash merge
+- Thêm nhánh develop cho staging, main cho production
+**Khuyên:** Trunk-based; staging tự deploy từ main, production bấm tay
+
+#### B3 · Repo GitHub private hay public, gói gì? (branch protection, người duyệt Environment, gitleaks)
+- Private, gói Free: không có protection, chạy gitleaks bằng CLI
+- Private, gói Team (~4 USD/người/tháng): có protection và người duyệt
+- Public: protection miễn phí
+**Khuyên:** Private gói Team nếu ngân sách cho phép; nếu không thì Free + gitleaks CLI + kỷ luật PR
+
+#### B4 · Môi trường và Supabase
+- 2 project Free (staging + prod), tự tạm dừng khi không dùng
+- Staging Free + Prod Pro (~25 USD/tháng, có backup)
+- Chỉ một project, chưa có staging
+**Khuyên:** Staging Free ngay; Prod Pro khi mở cho người dùng thật
+
+#### B5 · frego.vn chạy gì cho tới khi có bản thật? Staging đặt ở đâu?
+- Giữ DEMO ở frego.vn (không khai biến Supabase) tới M10, staging ở staging.frego.vn
+- DEMO chuyển sang demo.frego.vn ngay, frego.vn chỉ là landing
+**Khuyên:** Giữ DEMO ở frego.vn tới M10 để merge main không bao giờ chạm schema thật; staging ở staging.frego.vn; khi ra mắt mới chuyển DEMO sang demo.frego.vn
+
+#### B6 · EAS: đổi runtimeVersion sang 'fingerprint', chặn quyền RECORD_AUDIO, chuyển người thử sang development build / APK nội bộ?
+- Đồng ý, build lại mọi kênh
+- Giữ sdkVersion và tăng runtimeVersion bằng tay
+- Giữ Expo Go, bỏ các tính năng cần native
+**Khuyên:** Đồng ý; OTA preview tự động khi merge main, production bấm tay
+
+#### B7 · Tài khoản Apple Developer (99 USD/năm) và Google Play (25 USD) dưới pháp nhân công ty
+- Tạo ngay
+- Chỉ Google Play trước, iOS để sau
+- Để sau cả hai
+**Khuyên:** Tạo cả hai ngay; iOS không chặn các việc khác nếu chậm
+
+#### B8 · Theo dõi lỗi
+- Sentry cho app và web (thêm thư viện, gói Free)
+- Tạm dùng log Cloudflare + EAS Insights + ErrorBoundary
+**Khuyên:** Tạm dùng log + EAS Insights tới khi có người dùng thật; thêm Sentry trước khi lên store
+
+#### B9 · Môi trường test SQL
+- Chỉ chạy db:test trên CI (bắt buộc)
+- Cài thêm Postgres 16 trên máy dev
+- Docker + Supabase CLI trên máy dev
+**Khuyên:** CI bắt buộc; cài Postgres 16 trên máy nếu muốn chạy nhanh trước khi đẩy
+
+#### B10 · ESLint cho app mobile (npx expo lint, cài eslint-config-expo)?
+- Thêm
+- Chưa, lint mobile vẫn là tsc, kiểm tiếp cận bằng grep CI
+**Khuyên:** Chưa thêm; dùng grep CI cho accessibilityRole, xem lại sau M4
+
+#### L2 · Tấm kéo trên bản đồ Khám phá: plan.md:771 đã chốt không thêm Reanimated/gesture-handler. Nếu spike S3 cho thấy PanResponder giật trên Android thì sao?
+- Giữ quyết định cũ, chấp nhận hoặc đơn giản hóa tương tác
+- Khi S3 không đạt thì thêm reanimated + gesture-handler (không thêm @gorhom)
+**Khuyên:** Giữ quyết định cũ; chỉ hỏi lại nếu S3 không đạt tiêu chí đo được
+
+#### L3 · Bản đồ native
+- Giữ react-native-maps (Apple/Google) + Leaflet web
+- Google Maps cả iOS (cần key)
+- Chuyển MapLibre RN (thêm mô-đun gốc, viết lại MapSurface/PickMap)
+**Khuyên:** Giữ react-native-maps; chỉ đổi nếu spike S2 không đạt
+
+#### L4 · expo-image: plan.md:771 đã chốt dùng Image có sẵn. Nếu spike S4 không đạt thì sao?
+- Giữ Image có sẵn với require tĩnh
+- Khi S4 không đạt thì thêm expo-image
+**Khuyên:** Giữ Image có sẵn; chỉ hỏi lại nếu S4 không đạt
+
+#### L5 · Ảnh 3D Thiings: mua gói Indie (49 USD) khi nào? Có commit ảnh vào git?
+- Mua ngay, commit ảnh đã xuất (<1,5 MB), ảnh gốc ngoài git
+- Code bằng ảnh 320px bản free, mua trước khi phát hành
+- Không dùng Thiings, vẽ lại
+**Khuyên:** Mua trước khi phát hành store hoặc OTA tới người dùng thật (theo plan.md:553); commit ảnh đã xuất, ghi LICENSES.md
+
+#### L6 · Thư viện expo-notifications (tin đẩy hệ thống và thông báo cục bộ) cho 4f và nhắc báo giá
+- Cài ở M4 đợt 5
+- Không cài, chỉ tin trong app
+**Khuyên:** Theo câu P19; nếu P19 chọn làm thì cài ở M4 đợt 5
+
+#### L7 · Analytics + UTM + sự kiện chuyển đổi (docs/spec.md:75): dùng gì?
+- Thư viện analytics bên ngoài (ví dụ PostHog, cần hỏi gói và chính sách dữ liệu)
+- Tự ghi sự kiện vào bảng Supabase (không thêm thư viện)
+- Để sau phát hành
+**Khuyên:** Tự ghi sự kiện tối thiểu (so giá → mở app hãng → báo giá) vào bảng có RLS; xem lại thư viện khi có người dùng thật
+
+#### P1 · Mốc tính phí đã chốt là 'mở app hãng kèm mã' (plan.md:62). Ghi redemption bằng RPC mark_opened ở màn Mở app (không phải lúc chọn hãng ở So giá). Bấm 'Chép mã' (không mở app) có tính là dùng không?
+- Chỉ bấm 'Mở app' mới tính
+- Cả 'Mở app' và 'Chép mã' đều tính
+**Khuyên:** Chỉ 'Mở app' tính; Chép mã không tính để DN không trả cho mã chưa chắc dùng
+
+#### P2 · Ví không đủ khi trừ hằng ngày
+- Trừ tới 0, phần thiếu ghi nợ, dừng chiến dịch paused_by='wallet'
+- Cho số dư âm
+- record_trip từ chối phát mã khi ví khả dụng < mức giảm + phí, nên không bao giờ thiếu
+**Khuyên:** Kết hợp: record_trip từ chối khi ví khả dụng không đủ; nếu vẫn thiếu thì trừ tới 0, ghi nợ, dừng 'wallet'; chỉ chạy lại được khi đã nạp
+
+#### P3 · Chạy trừ ví và gửi tin đến hạn tự động bằng pg_cron?
+- Bật pg_cron (00:05 trừ ví, mỗi 5 phút gửi tin)
+- Trước mắt chỉ bấm nút trên QT
+**Khuyên:** Nút bấm trên QT ở M3/M5 (lần chạy sau tự trừ các ngày bỏ lỡ); bật pg_cron khi lên production (hỏi lại trước)
+
+#### P4 · Đổi khung giờ / ngày trong tuần của chiến dịch đang chạy có phải duyệt lại?
+- Có
+- Không
+**Khuyên:** Không (chỉ đổi giờ, không đổi tiền hay vị trí); ghi vào campaign_events
+
+#### P16 · Giới hạn mã quán tặng cho mỗi người
+- 1 mã mỗi người mỗi chiến dịch mỗi ngày
+- 1 mã mỗi người mỗi chiến dịch mỗi tuần
+- Không giới hạn theo người (chỉ daily_cap chung)
+**Khuyên:** 1 mã mỗi người mỗi chiến dịch mỗi ngày, kiểm trong SQL và memory.ts
+
+#### P20 · QT 7 canvas ghi 'Hãng báo không có chuyến thì hoàn lại' và có nút 'chạy lại dòng lỗi'. Làm hoàn tiền thủ công?
+- Làm RPC hoàn tiền cho vai accounting (SQL + memory.ts, ghi audit)
+- Bỏ chữ 'hoàn lại' trên canvas, chỉ làm chạy lại dòng lỗi
+**Khuyên:** Làm RPC hoàn tiền thủ công cho accounting; không tự động
+
+#### P21 · Lưu điểm đến của chuyến cho Khám phá và kiểm phát mã
+- Lưu tọa độ làm tròn (~100 m) hoặc chỉ mã ô lục giác; QT đọc qua RPC có ghi nhật ký; thời hạn lưu 12 tháng
+- Lưu tọa độ chính xác
+**Khuyên:** Làm tròn hoặc chỉ mã ô; thời hạn lưu ghi vào spec và chính sách dữ liệu
+
+#### P5 · Phạm vi Rủ bạn (5j) và Lịch hẹn (4j)
+- Làm đủ: spec mới, expo-calendar, expo-notifications, backend hẹn, push, /r
+- Làm bản gọn: mời bằng link + nhắc cục bộ, không push, không danh bạ
+- Để sau
+**Khuyên:** Bản gọn sau M8: link /r, nhắc cục bộ, lịch tùy chọn; push để vòng sau
+
+#### P6 · Danh bạ ở 0e và 5j2 (mục đích 'Kết nối danh bạ' đang chờ chốt, progress.md:168)
+- Đối chiếu SĐT đã băm để tìm bạn (cần đồng ý riêng, khai Play)
+- Chỉ bộ chọn 1 liên hệ của hệ thống + bảng chia sẻ
+- Bỏ hẳn danh bạ và công tắc 'Kết nối danh bạ'
+**Khuyên:** Chỉ bảng chia sẻ + bộ chọn 1 liên hệ; bỏ công tắc 'Kết nối danh bạ'
+
+#### P7 · Nhắc hẹn và lịch trên iOS nếu quyền 'chỉ ghi' không xóa được sự kiện
+- Xin quyền lịch đầy đủ và sửa câu riêng tư
+- Bỏ tự xóa khỏi lịch; nhắc bằng thông báo của Frego
+**Khuyên:** Nhắc bằng thông báo của Frego, lịch chỉ thêm, không tự xóa
+
+#### P8 · Link mời hẹn
+- Route riêng /r/[mã] (mã ≥ 8 ký tự, có hạn) trên frego.vn
+- Gộp vào /moi/[mã]
+**Khuyên:** /r/[mã] riêng trên frego.vn
+
+#### P9 · Chia sẻ Zalo/Messenger
+- Hai nút riêng (cần app_id Meta, đăng ký Zalo developer)
+- Một nút 'Gửi lời mời' mở bảng chia sẻ của máy + 'Chép link'
+**Khuyên:** Một nút bảng chia sẻ + Chép link
+
+#### P10 · Mã ưu đãi tại quầy (G09-B, đã chọn B): ai được kiểm/xác nhận mã? Canvas ghi 'khách đưa mã cho nhân viên quầy' nhưng business_members.role chỉ có owner/accountant (schema.sql:151)
+- Owner + accountant xác nhận
+- Thêm vai 'staff' chỉ được kiểm và xác nhận mã
+- Chỉ owner
+**Khuyên:** Thêm vai 'staff' chỉ kiểm/xác nhận mã (không xem ví, không sửa gì); giới hạn 10 lần kiểm mỗi phút theo tài khoản và theo quán; không tính phí; tiền tố do Frego đặt
+
+#### P11 · Ngành và loại trên bản đồ: 6 ngành canvas và 41 loại địa điểm, trong khi constraint hiện là cafe|book|gym|cake|bowl|tea (schema.sql:124) và 8 loại pois (explore.sql:16-17)
+- Chốt 6 ngành cho DN + bảng map sang 41 loại, đổi constraint (hoặc bảng tham chiếu)
+- Giữ CategoryKey hiện tại
+**Khuyên:** Chốt 6 ngành + bảng map ở catalog.ts; đổi constraint trong migration M3
+
+#### P12 · Phần tính số stats (G04). Phần dự phòng 'Chưa có số liệu' làm ở M5 bất kể câu này
+- RPC refresh_stats chạy hằng đêm hoặc bấm tay, ẩn ô có dưới 5 lượt
+- Tính trực tiếp khi mở báo cáo
+- Chưa làm
+**Khuyên:** refresh_stats với ngưỡng 5 ở M10
+
+#### P13 · Xóa dữ liệu (G23)
+- Giữ tự xóa ngay như code, sửa chữ canvas
+- Theo v3.2: gửi yêu cầu, xử lý trong 30 ngày, QT 12 có nút xóa
+**Khuyên:** Giữ tự xóa ngay, sửa chữ canvas
+
+#### P14 · Khách quen / tặng riêng (G08). Thẻ 'Vì bạn hay đến…' ở Ví, màn 3c và 'đã đến 3 lần' ở KhamPhaQuan cần dữ liệu này
+- Làm (luật số chuyến 30 ngày, DN bật/tắt và đặt số suất), xong trước M4 đợt 4
+- Để sau; sửa canvas trước khi code: bỏ thẻ 'Quà riêng', giữ mã theo vùng
+**Khuyên:** Để sau; sửa canvas trước M4 đợt 4
+
+#### P15 · Ma trận quyền quản trị (G18)
+- ops là siêu vai, canvas 'Chỉ Kế toán' chỉ là gợi ý
+- Tách hẳn: trừ ví và hoàn tiền chỉ accounting, duyệt/khóa chỉ ops; mọi vai xem trang nhưng ẩn nút; vai null không có quyền
+**Khuyên:** Tách hẳn theo canvas, fail-closed; nhắc nạp ví thuộc accounting
+
+#### P17 · Ưu đãi chung của hãng (G12) có trừ vào giá sau giảm ở So giá?
+- Chỉ là dòng ghi chú
+- Trừ vào giá (cần thêm cap và loại xe)
+**Khuyên:** Chỉ ghi chú
+
+#### P18 · Khám phá ghi khi chạy nền: plan.md:443 (đã duyệt 04/12) chốt làm cùng giai đoạn 1, nhưng canvas V32-QuyenDuLieu chỉ ghi 'Khi mở app' và Play/App Store khắt khe với vị trí nền
+- Giữ quyết định 04/12: làm chạy nền trong M8 (khai quyền nền, giải trình store)
+- Đổi: chỉ 'Khi mở app' trong bản này, chạy nền để sau (ghi decisions, sửa plan.md:443, quyết gỡ hay giữ expo-task-manager)
+**Khuyên:** Đổi: chỉ 'Khi mở app' trong bản này, khớp canvas và giảm rủi ro duyệt store
+
+#### P19 · Màn 4f: trạng thái quyền thông báo của máy, nhắc voucher hết hạn trước 3 ngày, nhắc báo giá sau chuyến
+- Làm đủ: expo-notifications, bảng push_tokens có RLS, job nhắc hết hạn, nhắc báo giá bằng thông báo cục bộ, tôn trọng giờ yên lặng
+- Bản gọn: chỉ thông báo cục bộ (nhắc báo giá, hết hạn), chưa có push từ máy chủ
+- Chỉ tin trong app, sửa chữ canvas 4f
+**Khuyên:** Bản gọn ở M4 đợt 5; push từ máy chủ làm cùng M9 hoặc sau phát hành
+
+#### T1 · Điểm thiết kế treo ảnh hưởng thành phần chung: chiều cao nút 52 hay 56; viền ô nhập #C9CDD8 (~1,6:1); gộp cuống cam/tím về một màu (progress.md:277); So giá bỏ thẻ tím?
+- Nút 48 thường, 56 cho cặp Chỉ đường/Đặt xe; viền ô nhập đạt 3:1; giữ hai màu cuống; So giá bỏ thẻ tím
+- Giữ nguyên canvas
+**Khuyên:** Phương án 1; chốt trước M2
+
+#### T2 · Luồng 2a' (chọn loại xe ở Trang chủ)
+- Chế độ của /chuyen/gan-voucher?xe=…
+- Route riêng
+**Khuyên:** Chế độ của /chuyen/gan-voucher; gọi record_trip ở bước chọn hãng
+
+#### T3 · Đổi --color-muted toàn web sang #5F5E5A hay chỉ cho Segmented?
+- Toàn web
+- Chỉ Segmented
+**Khuyên:** Toàn web (tương phản tốt hơn), rà bằng grep trước
+
+#### T4 · Phiên bản iOS tối thiểu cho trang công khai trong Zalo/Facebook (Tailwind v4 cần Safari 16.4+)
+- iOS 16.4+
+- Hỗ trợ cả iOS cũ hơn bằng CSS dự phòng cho landing, /moi, /r
+**Khuyên:** iOS 16.4+, quyết lại sau spike S10
+
+#### T5 · Sidebar quản trị: giữ mục 'Ảnh tại quán' (canvas không có)?
+- Giữ
+- Chuyển vào Duyệt
+**Khuyên:** Chuyển vào tab của Duyệt cho khớp canvas
+
+#### T6 · plan.md mục 9 (bản đồ nhóm 1–2 theo concept Khám phá) vẫn CHỜ DUYỆT; các màn V32 nhóm 1–2 chưa áp concept này. Apple Maps trên iOS không đổi được kiểu nền
+- Làm ở M4 đợt 2 (iOS giữ nền Apple, chỉ đổi ghim và lớp phủ)
+- Bỏ, giữ bản đồ nhóm 1–2 như V32 hiện tại
+**Khuyên:** Bỏ trong bản này; xem lại sau M8 khi lớp bản đồ Khám phá đã ổn
+
+---
+
+# Kế hoạch: nối app v3.2 với quản trị và cổng doanh nghiệp — CHỜ DUYỆT (05/12/2026)
+
+Báo cáo đầy đủ (ma trận 25 tính năng, 24 lỗ hổng đã kiểm chứng): `docs/ra-soat-v32-admin-dn.md`. Mã G01–G24 dưới đây theo báo cáo đó.
+
+## Tóm tắt
+- Đã khớp: ảnh bìa Trang chủ, popup quảng cáo, nạp ví.
+- Lỗi nặng nhất không nằm ở màn hình mà ở lệnh tin cậy:
+  - ví doanh nghiệp chưa bao giờ bị trừ (G01);
+  - máy chủ phát mã quán mà không kiểm vùng, giờ hay giới hạn mỗi ngày (G02);
+  - mã công khai thêm mới không bao giờ lên app (G03);
+  - bảng số liệu `stats` chỉ có dữ liệu mẫu (G04);
+  - tin hẹn gửi của quản trị không tới app (G05).
+- Mọi lệnh tin cậy sửa ở cả `memory.ts` (JS) và `supabase/migrations` (SQL), kèm test vitest và `db:test`. Không chạy migration trên production.
+
+## Đợt 1 · Sửa lệnh tin cậy (code, không cần chốt sản phẩm)
+1. **G01 · Trừ ví.** Thêm RPC `deduct_wallet_daily(day)`:
+   - gom `redemptions` của ngày trước có `deducted_at is null`, theo chiến dịch;
+   - mỗi chiến dịch ghi 1 dòng `wallet_transactions` kind `deduction`, số tiền = −(tổng giảm + phí dịch vụ lấy từ `brand.ts`);
+   - trừ `wallet_balance`, đặt `deducted_at`;
+   - ví về 0 thì tạm dừng chiến dịch.
+
+   Cách chạy trước mắt: nút "Chạy trừ ví" ở QT 7, quyền accounting. Tự chạy lúc 00:05 bằng pg_cron thì hỏi trước.
+2. **G02 · Kiểm điều kiện khi phát mã quán.** `record_trip` nhận tọa độ điểm đến và kiểm:
+   - `radius_m`, `starts_at`/`ends_at`;
+   - khung giờ hoặc giờ mở cửa đúng theo ngày;
+   - `daily_cap`, ngân sách.
+
+   `memory.ts` kiểm thêm ngân sách và kiểm mã `uv:` có thuộc người dùng không.
+3. **G03 · Mã công khai.** QT 3 thêm nút "Cho hiện" (checking → live) và "Cho hết hạn". Có RPC quyền ops, ghi `audit_logs`.
+4. **G05 · Gửi tin hẹn giờ.** RPC `send_due_broadcasts`: tạo `notifications` cho người bật tin khuyến mãi, đặt `sent`, ghi số người nhận thật. Gọi khi mở QT 9 và có nút "Gửi tin đến hạn". pg_cron thì hỏi sau.
+5. **G16 · memory.ts khớp SQL.** Sửa `mark_code_used` cho khớp: kiểm `userId`, tăng `usedCount` của mã Frego.
+6. **G17 · Chặn chèn bộ đếm.** Trigger `before insert` trên `campaigns` ép các bộ đếm về 0, thêm check `>= 0`.
+7. **G18 · Phân quyền quản trị theo `admin_role`.**
+   - Web đọc `adminRole` và ẩn hoặc chặn thao tác ngoài vai.
+   - RLS duyệt và tạm dừng chiến dịch chỉ cho ops.
+   - `set_user_status` chỉ cho ops.
+
+## Đợt 2 · Bổ sung màn DN và QT (code + vẽ canvas, không cần chốt)
+- **G06** DN 3: chọn "Giờ mở cửa" hoặc "Khung giờ riêng" (dùng `hours_from/hours_to` đã có), thêm `days_of_week`, đưa vào `campaigns_public`.
+- **G10** DN 1 và DN 4: thêm ô "Check-in có ảnh" (`business_checkin_count`) và "Người thích quán" (`place_like_counts`), chỉ số tổng, có trong CSV.
+- **G04 (phần nhỏ)** Biểu đồ DN và QT có đường dự phòng, hoặc hiện "Chưa có số liệu" khi `stats` trống.
+- **G11** QT 8: hiện "Đã phát X / Y suất" của quà chào mừng, cho ops nâng quota. Cần xử lý báo khi còn dưới 10 suất.
+- **G15** DN 7 Hồ sơ:
+  - sửa ghim (dùng lại PinMap), địa danh gần quán, giờ mở cửa theo ngày;
+  - đăng ký thêm ô địa danh;
+  - app: địa danh rỗng thì không hiện "Gần ".
+- **G14 (phần nhỏ)** Đổi ngành ở DN 7 thì tính lại loại địa điểm. QT 5 cho ops sửa loại.
+- **G19** "Nhắc nạp ví" ghi vào `campaign_events` và hiện cảnh báo ở Tổng quan DN. Đổi chữ "Đã gửi email" thành "Đã nhắc trong cổng doanh nghiệp".
+- **G20** Badge và Cần xử lý đếm thêm: ảnh tại quán chờ duyệt, lượt giới thiệu bị giữ, phiếu hỗ trợ mở, mã đang kiểm tra.
+- **G21** QT 8:
+  - nhãn luật "Biên nhận email" theo trạng thái thật;
+  - nút Chạy/Tạm dừng cho từng quà đổi điểm.
+- **G12** Bảng `provider_promos` thay ưu đãi hãng ghi cứng trong `catalog.ts`. QT 11 thêm mục "Ưu đãi chung".
+
+## Đợt 3 · Sửa canvas app v3.2 cho khớp code và spec (không cần chốt)
+- **G07** Cùng quán thì cùng HSD; HSD theo hạn chiến dịch còn hiệu lực, không dùng ngày đã qua.
+- **G13** 4h dùng khóa `personalized`, mặc định tắt như 0e.
+- **G22** V32-BaoGia thêm lại ô "Nhập số tiền bạn đã trả · +50 điểm". Lịch sử thêm 1 dòng báo một chạm +10. Thống nhất số mã dùng được giữa các màn.
+
+## Đã chốt (05/12/2026)
+- Phạm vi: **làm canvas trước**, tức vẽ bổ sung màn DN, QT và sửa canvas app. Code các đợt 1–2 chờ duyệt sau.
+- G01: tính phí khi người dùng mở app hãng kèm mã, như code hiện tại.
+- G07: mã đã tặng hết hạn theo hạn chiến dịch. Không thêm cột hạn riêng.
+- G09: chọn (B), làm mã quầy thật.
+  - Mỗi khách một mã (tiền tố quán + 3 ký tự), dùng một lần, hết hạn cuối ngày.
+  - Nhân viên xác nhận ở ô "Xác nhận mã tại quầy" trên cổng DN.
+  - QT duyệt ưu đãi cùng banner.
+  - Khi code thì thêm: cột ưu đãi vào `ad_banners`, bảng `shop_offer_codes` và RPC xác nhận (SQL + memory.ts).
+
+## Cần bạn chốt trước khi làm (câu 2, 3, 5 đã chốt ở trên)
+1. **G04 · Số liệu `stats`.** Tạo bằng job hằng đêm (pg_cron, cần bật extension) hay tính trực tiếp khi mở báo cáo?
+2. **G01 · Mốc tính phí.** Tính khi người dùng mở app kèm mã (như hiện nay) hay khi có báo giá xác nhận?
+3. **G07 · Hạn mã.** Mã đã tặng có hạn riêng (ví dụ 7 ngày) hay theo hạn chiến dịch?
+4. **G08 · Khách quen / tặng chủ động** ("Vì bạn đã đến quán 3 lần").
+   - Hiện lượt đến chỉ lưu trên máy. Muốn làm thì phải đưa số lượt đến lên máy chủ, tức đổi quyết định riêng tư.
+   - Nếu làm: luật do Frego đặt ở QT 8; DN chỉ bật/tắt và đặt số suất.
+5. **G09 · Ưu đãi tại quầy (MAY-2T1).**
+   - (A) Giữ quyết định 27/11 (ưu đãi nằm trong banner) và sửa canvas.
+   - (B) Thêm mã quầy, giờ và lượt dùng vào banner.
+6. **G23 · Xóa dữ liệu.**
+   - Giữ tự xóa ngay như code hiện tại, rồi sửa chữ canvas.
+   - Hoặc theo v3.2: gửi yêu cầu, xử lý trong 30 ngày, QT 12 có nút xóa.
+7. **G24 · Rủ bạn 5j và Lịch hẹn 4j.** Cần:
+   - thư viện `expo-calendar`;
+   - quyền Danh bạ;
+   - chọn link `/r/[ma]` riêng hay dùng chung `/moi/[ma]`.
+
+   Sẽ làm cùng đợt code app v3.2, không làm trong đợt này.
+8. **G19 · Email thật cho DN.** Cần chọn nhà cung cấp email, tức thêm thư viện.
+9. **G14 · Trang quản trị địa điểm.** Có cần `/quan-tri/dia-diem` không? Kế hoạch cũ chỉ nhập địa điểm bằng script.
+
+## Kiểm tra
+- Mỗi RPC có test vitest (memory) và `db:test` (SQL), cùng kịch bản cho hai bên.
+- Chạy `pnpm test`, `pnpm db:test`, `pnpm typecheck`, `pnpm lint` và báo kết quả.
+- Chạy web trên preview: DN tạo chiến dịch có khung giờ riêng; QT cho hiện mã công khai, rồi app thấy mã; chạy trừ ví, rồi ví DN giảm đúng số.
+
 # Kế hoạch: sửa lỗi ưu tiên sau đợt thử vai trò (27/11/2026)
 
 Trạng thái: **đã làm xong 27/11/2026** (chưa chạy test SQL local, chưa thử Google/PayOS thật — xem docs/progress.md). Nguồn: đợt thử người dùng / doanh nghiệp / quản trị ngày 27/11/2026 (tóm tắt ở docs/progress.md).
@@ -783,3 +2659,678 @@ Kiểm tra: `check31.py` cho từng board; xem ở 390×844; ghim/nút vẫn b�
 Cần bạn chốt:
 1. Có đem lớp ô lục giác / vòng 1 km sang nhóm 1–2 không? (đề xuất: không)
 2. Danh sách board ở trên đã đủ chưa?
+
+---
+
+# Kế hoạch: thiết lập skill và vault Obsidian (2026-12-05) — ĐÃ DUYỆT, ĐÃ LÀM
+
+- Đề xuất đầy đủ, có phản biện: `docs/research/de-xuat-skill-vault.md`.
+- Chủ sản phẩm chốt 2026-12-05: vault = `docs/`, link Markdown tương đối; kế hoạch mới nối vào cuối file này (không tạo `docs/plans/<tên>.md`); không thêm quy tắc quyền trong `.claude/settings.json`; vendor `wrangler`, `workers-best-practices` kèm NOTICE.
+- Đã làm: xem mục "2026-12-05 · Thiết lập skill và vault Obsidian" ở cuối `docs/progress.md`.
+- Để sau (theo đề xuất §5, §8): skill `lenh-tin-cay`, `api-d1` (rút ra sau lệnh, bảng, route thật đầu tiên ở MC1a); `docs/checklists/vai-tro-rieng-tu.md` (sau MC1a); dời khối cũ của plan.md và mục cũ của progress.md sang lưu trữ (sau MC0, cần duyệt).
+
+---
+
+# Kế hoạch: v3.2 trên Supabase (phương án A), hoãn khối C — CHỜ DUYỆT (2026-12-05)
+
+Khối này chỉ ghi chỗ **đổi** và chỗ **thêm**. Phần không nhắc tới thì làm theo các khối gốc. Khối này lệch khối trên thì theo khối này.
+
+**Tên gọi tắt**
+- **Khối C**: khối đầu `docs/plan.md`, "Kế hoạch code v3.2 theo phương án C (thuần Cloudflare)".
+- **Khối Supabase**: khối "Kế hoạch code Frego v3.2 và hệ thống build" (`docs/plans/README.md` gọi là "khối v3.2").
+- **Khối Nối app**: khối "Kế hoạch: nối app v3.2 với quản trị và cổng doanh nghiệp".
+- **Bài nghiên cứu**: `docs/research/so-sanh-db-cloudflare-supabase.md`.
+- **PA‑B1, PA‑D**: phương án hạ tầng B1 (Worker + Hyperdrive) và D (PlanetScale) ở bài nghiên cứu §2. Khác mã quyết định **B1** (git nền main) ở khối Supabase §8.
+
+**Về trích dẫn**
+- Số dòng chỉ để tham khảo, đo ngày 05/12/2026.
+- Migration ghi tên rút gọn, đều nằm trong `supabase/migrations/`.
+- Số `docs/plan.md:N` trong khối Supabase đã lệch, phải cộng 1.780. Số `plan.md:N` trong bài nghiên cứu và khối C phải cộng 1.207. Vì vậy khối này trích theo khối và mục.
+
+## 1. Quyết định và phạm vi
+
+- **B4 đổi từ C sang A cho tới khi ra mắt v3.2 (M10).**
+  - Chủ sản phẩm nói ngày 05/12/2026: "Theo tôi chúng ta nên làm ở supabase trong giai đoạn này cho nhanh nên cập nhật lại plan cho tôi."
+  - Lý do đổi: **cho nhanh**.
+- **Kiến trúc A** (bài nghiên cứu §2, §5):
+  - Supabase đặt ở Singapore: Postgres, Auth, Storage.
+  - Cloudflare Workers tiếp tục chạy web `frego-web` và webhook payOS.
+- **Khối C được HOÃN, không hủy.**
+  - Xét lại sau ra mắt (M10).
+  - Điều kiện và thời điểm xét lại do chủ sản phẩm chốt (câu 2, mục 9).
+  - Gợi ý từ bài nghiên cứu §5.6: muốn bỏ hẳn Postgres; đội đã lớn hơn; chấp nhận dời lịch; pháp chế không đòi chốt nước lưu dữ liệu.
+- **Đường trung gian vẫn mở** (bài nghiên cứu §5.6):
+  - PA‑B1 nếu S11 đo thấy chậm;
+  - PA‑D nếu chi phí hoặc độ tin cậy của Supabase thành vấn đề.
+- **Khối C chỉ dùng làm nguồn tham khảo**, không làm theo:
+  - §4.3: mẫu lệnh tiền;
+  - §4.4: các chỗ `memory.ts` lệch SQL;
+  - §4.5: kịch bản test;
+  - §5.3: danh sách lệnh chặn khách;
+  - §5.4: lỗi quyền.
+- **Khối này không tự chốt câu còn mở.** Việc gắn với một câu chưa chốt (CF40, CF41, CF44, P2, P13, P15…) ghi là "nếu …". Khi chưa có câu trả lời thì việc đó chưa làm.
+
+**Ba lý do từng chọn C** (khối Supabase §8, "Đã chốt", ý B4). Bảng chỉ để đối chiếu, không thay quyết định của chủ sản phẩm.
+
+| Lý do | Số liệu | Ý nghĩa trong giai đoạn này |
+|---|---|---|
+| **Chi phí** | Ở mức 1.000 người: A khoảng **30–35 USD/tháng** (Supabase Pro 25 + Workers Paid 5); C khoảng 5 USD (bài nghiên cứu §3.2). Staging chung organization Pro thêm khoảng 10 USD/tháng (chưa kiểm). PITR khoảng 100 USD/tháng. Tiền SMS OTP là khoản lớn nhất ở cả hai phương án | A đắt hơn khoảng 300–360 USD/năm, chưa gồm staging và PITR. Đổi lại, không phải làm thêm 15,5–24 tuần công của C (khối C §6.3) |
+| **Một nhà cung cấp** | A dùng 2 nhà. Supabase giữ dữ liệu, đăng nhập, ảnh. Cloudflare chạy web, webhook, Send SMS Hook, và giữ bản `pg_dump` trên R2 nếu làm | Chưa gom được trong v3.2. Giữ sẵn đường chuyển (mục 3) |
+| **Tốc độ tại VN** | **Chưa đo bên nào.** D1 chỉ gợi ý được vùng `apac`, không chốt nước (khối C §4.1). Supabase chốt được Singapore | Đo bằng S11 (mục 5) |
+| **Cho nhanh** (lý do hôm nay) | Bài nghiên cứu §4.1 ước việc riêng của A là 4–6 ngày. Con số này chưa gồm các lỗi tiền có sẵn (khối C §6.3) | So với khối Supabase: dài thêm khoảng 3–4,5 tuần lịch (mục 4). So với C: vẫn sớm hơn khoảng 2–3 tháng |
+
+## 2. Khối nào còn hiệu lực, khối nào hoãn
+
+| Khối / mục | Trạng thái | Ghi chú |
+|---|---|---|
+| Khối C (toàn bộ) | **HOÃN** | Gồm: MC0 (S‑C1…S‑C6), cổng G‑C, MC1a–MC1d, MC2, MC3, MC4, M1', M0b'; bản D1 của M3/M5/M7/M8; `apps/api`, D1, Durable Objects, R2 `frego-private`/`frego-public`; tên miền `api.*`, `img.*`; quyết định dự kiến 0005–0007; bản nháp sửa CLAUDE.md ở §9 |
+| Khối Supabase §1 | Hiệu lực | A2 ("giữ … Supabase") đúng trở lại. A1 ("Agent không tự sửa `CLAUDE.md`") vẫn áp |
+| Khối Supabase §2 | Hiệu lực, có sửa | Hàng "Bí mật" và "Migration": bỏ GitHub Environments (M0a, mục 4). Hàng "Bảo vệ main" hết hiệu lực theo B3 (GitHub Free): thay bằng kỷ luật PR và mẫu PR có checklist |
+| Khối Supabase §3.1 | Hiệu lực, có bổ sung | Mục 4 (M1, M3, M5). Hàng `trusted_fixes` mở rộng việc tách policy admin (M1 ý 3) |
+| Khối Supabase §3.2 | Hiệu lực | **Giữ test parity** (`packages/core/test/sql-parity.test.ts`) |
+| Khối Supabase §3.3 | Hiệu lực, không đổi | — |
+| Khối Supabase §4 | Hiệu lực, có bổ sung | Mục 4 |
+| Khối Supabase §5 | Hiệu lực, có sửa | M1 chờ S1. M0b tách phần A/B. M0b và M1 nối tiếp trên luồng A (mục 4) |
+| Khối Supabase §6 | Hiệu lực | Thêm S11 (mục 5) |
+| Khối Supabase §7 | Hiệu lực, có bổ sung | Mục 8 |
+| Khối Supabase §8 | Hiệu lực, trừ 5 chỗ | (1) Ý B4 "chọn C… sẽ được thay bằng bản thiết kế cho C" bị khối này thay. (2) Câu "B4 · Môi trường và Supabase" đổi thành câu 12 (gói Supabase), vì mã B4 đang mang hai nghĩa. (3) P3 theo câu 21. (4) Khuyến nghị B1 "nền web-cloudflare" đã bị thay bằng "nền main". (5) B11 đã xong, M0a không còn việc chép tài sản |
+| Khối C §10 "Các câu cũ thay đổi" | Hết hiệu lực | P12, P16, P19, P20, L7 quay về chữ cũ ("SQL + `memory.ts`", "bảng Supabase"). B9 và phần pg_cron của P3 có nghĩa trở lại |
+| Khối Nối app, Đợt 1–2 | **Đã gộp** vào khối Supabase | G01, G02 → M3. G03, G05 → M5 (`admin_ops`). G16, G17, G18 → M1. G12 → M7. Đợt 2 → M3/M5/M7. Phần code chưa làm (grep không ra `deduct_wallet_daily`, `mark_opened`, `canAdmin`, `_service_fee`). Còn treo hai câu chưa có mã: G19 (nhà cung cấp email cho DN, là thêm dịch vụ) và G14 (có làm trang `/quan-tri/dia-diem` không) |
+| Khối Nối app, Đợt 3 | Đã làm (canvas) | — |
+| Khối "thiết lập skill và vault" | Đã làm | Các mốc "Để sau" (MC1a, MC0) đổi hay không: chờ câu 9 |
+| Các khối cũ hơn | Không đổi | — |
+
+## 3. Kiến trúc A (ngắn)
+
+- **App** (Expo) dùng supabase-js qua `createSupabaseDb`, nối Supabase Singapore (`apps/mobile/src/lib/api.tsx`).
+  - Đăng nhập: Phone OTP và Anonymous.
+  - Dữ liệu: RLS và RPC `security definer`.
+  - Ảnh: Storage.
+- **Web**: Next chạy trên Worker `frego-web` (OpenNext, `apps/web/wrangler.jsonc`), dùng `@supabase/ssr` (`apps/web/src/lib/server/data.ts`).
+  - `trustedServerDb()` (service_role) chỉ dùng cho webhook và lệnh hệ thống.
+- **Webhook payOS**: giữ ở `frego.vn/api/payos/webhook` (`apps/web/src/app/api/payos/webhook/route.ts`), gọi `payos_credit_topup`.
+  - Bỏ bước đổi URL sang `api.frego.vn` của khối C.
+  - Mỗi môi trường một URL webhook (khối Supabase §2, hàng "Bí mật").
+- **Send SMS Hook**: một route trong `frego-web` (bài nghiên cứu câu 7; chờ câu 15).
+  - Kiểm chữ ký Standard Webhooks bằng Web Crypto. Không thêm thư viện.
+  - Hook chỉ giới hạn theo số điện thoại. Payload của Hook không có IP người dùng (theo tài liệu Supabase, chưa kiểm). Vì vậy giới hạn theo IP dùng rate limit và CAPTCHA của Supabase Auth.
+- **pg_cron** chạy trong Postgres:
+  - trừ ví lúc `5 17 * * *` (UTC, tức 00:05 giờ VN);
+  - `send_due_broadcasts` mỗi `*/5 * * * *`, nếu tin chỉ ghi vào hộp tin trong app;
+  - cron chỉ gọi **lối vào hệ thống**: hàm chỉ grant cho service_role, actor là `'system'` (bài nghiên cứu §5.2);
+  - cách bật pg_cron theo câu 21. Migration không chạy riêng được cho một môi trường, và Postgres trên CI không có pg_cron (`.github/workflows/ci.yml:31` chỉ cài `postgresql-16 postgresql-contrib-16`).
+- **Worker `frego-cron`**: chỉ làm khi phải gọi API ngoài, ví dụ tin đẩy theo P19 (bài nghiên cứu §5.2).
+- **R2**: chỉ giữ bản `pg_dump` hằng ngày và bản sao bucket `checkin-photos`, nếu làm (bài nghiên cứu §5.5; câu 3).
+- **DEMO**: `createMemoryDb` giữ nguyên (`docs/decisions/0002-che-do-demo.md`).
+- **Quy tắc thường trực**: sửa lệnh tin cậy thì sửa cả `memory.ts` lẫn SQL (CLAUDE.md, mục "Cấu trúc"). Không còn mốc G‑C.
+- **Đề xuất thêm 3 quy tắc** (2 quy tắc đầu theo bài nghiên cứu §4.2 dòng A). Cần duyệt vì phải sửa CLAUDE.md:
+  1. Cron và webhook chỉ gọi RPC, không chứa logic tiền.
+  2. RPC mà cron hoặc webhook gọi phải `revoke … from public, anon, authenticated` và chỉ `grant execute … to service_role`, giống `web_fixes.sql:61-62`.
+  3. Hàm `security definer` mới mà không phải RPC công khai phải revoke khỏi `public, anon, authenticated`. Có test bắt (M1 ý 2).
+- **Giữ đường sang PA‑B1/C** (bài nghiên cứu §5.3). Đưa vào checklist PR:
+  - mọi lệnh tiền hoặc điểm đi qua RPC;
+  - chỉ gọi Supabase qua `createSupabaseDb`, không thêm chỗ gọi thẳng mới. Ngoại lệ đang có: route Gmail (tính năng để sau) và các lời gọi `*.auth.*`;
+  - không đặt logic tiền vào Edge Function hay Realtime;
+  - `supabase/tests` phải chạy được trên Postgres thường.
+
+## 4. Giai đoạn: chỉ ghi phần thêm hoặc sửa so với khối Supabase §4
+
+**Quy ước**
+- Mỗi giai đoạn vẫn kết thúc theo đoạn mở đầu của khối Supabase §4.
+- Mọi test tiền chạy ở cả vitest (memory) và db:test (SQL), dùng chung một bộ kịch bản (khối Supabase §3.2).
+- **(a)**: bắt buộc trước ra mắt. Gồm lỗi tiền và lỗi quyền đang có trong code.
+- **(b)**: có thể dời sau ra mắt. Chủ sản phẩm chọn ở câu 3.
+- Việc ghi "đã có trong khối Supabase" thì không cộng vào ước lượng.
+
+### Thứ tự và người làm
+
+Thay cho chuỗi tuyến tính. Phụ thuộc giữ theo khối Supabase §4: M0b xong trước M3; M5 sau M1, riêng DN 2/3/5/6 và QT 7 cần M3; M4 đợt 3 sau M3 và M7; M6 song song M8.
+
+- **Luồng A** (backend/web, đường găng): M0a (+S1) → M1 → M0b phần A (+S11) → M3 → M7 → M5 → M6 → M10.
+- **Luồng B** (mobile): M2 → M0b phần B (EAS, dev build; B sở hữu `app.json`, `eas.json` theo khối Supabase §5) → M4 đợt 1–2 → M4 đợt 3 → M4 đợt 4–5 → M8 → (M9).
+- **Khác khối Supabase §5:**
+  - M1 chờ S1 xanh.
+  - M0b và M1 cùng người, nên nối tiếp nhau, không song song.
+- **Cách rút ngắn:** giao B phần UI web của M5, như khối C §6.2 đã giao "M5-UI" cho B. Luồng B rảnh khoảng tuần 7–10 (ước).
+
+**Lịch tuần cho 2 người** (ước, chưa kiểm):
+
+| Tuần | Luồng A | Luồng B | Chủ sản phẩm |
+|---|---|---|---|
+| 1 | M0a, S1 | M2 | Duyệt khối; trả lời câu 1–10; nộp brandname SMS; hỏi pháp chế; tạo tài khoản store, Expo, organization Supabase |
+| 1–4 | M1 | M2 (tới khoảng tuần 3), rồi M0b phần B (cần B6, B7) | Trả lời câu 11–20 |
+| 4–6 | M0b phần A, S11 | M4 đợt 1–2 trên DEMO | Pháp chế trả lời trước khi mời người thử thật lên staging |
+| 6–9 | M3 | Xong M4 đợt 1–2; nhận UI web M5 nếu chọn | Brandname xong khoảng tuần 6. Trả lời câu 21–25 trước tuần 6 |
+| 9–10 | M7 | M4 đợt 3 (sau M3, M7) | P17 |
+| 10–14 | M5 | M4 đợt 4–5 | — |
+| Sau | M6, M10 | M8, (M9) | — |
+
+- **Hạn brandname:** nộp tuần 1. Phải xong trước M10 (OTP thật). Trước đó, staging dùng số thử.
+- **Hạn pháp chế (CF1):** trả lời trước khi staging có dữ liệu của người thử thật, khoảng tuần 5–6. Trễ thì không mời người thử thật; code vẫn làm tiếp trên DEMO và staging nội bộ.
+
+### M0a · Tài sản, git, CI (thêm (a) 0,5–1 ngày)
+- **Quyết định:** ghi B4 = A, số file theo câu 4. Nội dung:
+  - lý do của chủ sản phẩm;
+  - C hoãn, điều kiện xét lại theo câu 2;
+  - cách giữ đường chuyển theo bài nghiên cứu §5.3.
+- **CI:** bổ sung hàng "CI" của khối Supabase §2, theo khối C §3:
+  - `permissions: contents: read`;
+  - `concurrency` có cancel-in-progress;
+  - gitleaks CLI ghim phiên bản (B3).
+  - Hiện trạng: `.github/workflows/ci.yml` mới có 1 job `check`, chưa chạy lint, còn `|| true` ở bước cài Postgres (dòng 31).
+- **Bí mật (sửa khối Supabase §2):** GitHub Free không có environment secrets cho repo private (khối C §10, CF16). Vì vậy:
+  - dùng repository secrets;
+  - CI chỉ `db push` lên staging;
+  - `db push` production bấm tay, luôn hỏi trước (B3, CF37).
+- **Đồng bộ tài liệu** (mục 7): một dòng việc riêng, 1–1,5 ngày (ước). Không chặn tiêu chí xong của M0a.
+- **Xong khi:** như khối Supabase, cộng **S1 xanh**: job db chạy `supabase/tests/run-local.sh` trên CI, không còn `|| true`.
+
+### M0b · Staging và EAS (thêm (a) 2–3,5 ngày, (b) 1 ngày; ước)
+
+**Phần A (luồng A)**
+- **Staging** theo câu 12. **Workers Paid** theo câu 14.
+- **Send SMS Hook** ở `frego-web` (1–2 ngày, bài nghiên cứu §4.1):
+  - hàm kiểm chữ ký viết thuần trong `packages/core/src/services/`, cạnh `verifyPayosWebhook` (`payos.ts:57`);
+  - trong lúc chờ brandname, staging dùng số điện thoại thử của Supabase Auth (chưa kiểm).
+- **Chặn SMS pumping** (a; 0,5–1 ngày; bài nghiên cứu §3.4 mục 4):
+  - Hook chỉ nhận số +84;
+  - Hook giới hạn theo số. Bộ đếm lưu theo câu 16;
+  - giới hạn theo IP: cấu hình rate limit và CAPTCHA của Supabase Auth (đổi cấu hình Auth phải hỏi);
+  - Turnstile theo câu 17;
+  - log không chứa số điện thoại hay OTP.
+- **S11** (0,5 ngày), làm sau khi có staging (mục 5).
+- **Sao lưu** (b; khoảng 1 ngày): GitHub Action chạy `pg_dump` và sao bucket ảnh ra R2. Cần R2 bucket và secret DB trong GitHub, phải hỏi.
+
+**Phần B (luồng B)**
+- EAS như khối Supabase M0b: fingerprint, channel, environment, `blockedPermissions`, dev APK. Cần B6, B7.
+
+**Test**
+- Hook trả 401 khi sai chữ ký.
+- Hook từ chối số không phải +84.
+- Hook từ chối khi vượt giới hạn theo số.
+- Snapshot log không có chuỗi số điện thoại.
+
+**Xong khi**
+- Như khối Supabase ("staging.frego.vn chạy và đăng nhập OTP thử được").
+- Cộng thêm: Hook gửi được OTP qua nhà cung cấp tới một số +84 thật. Nếu chưa có brandname thì ghi rõ phần này dời tới trước M10.
+- Nếu làm sao lưu: có một bản `pg_dump` trên R2 khôi phục được vào staging.
+
+### M1 · Lệnh tin cậy nền và quyền QT (thêm (a) 4,5–6,5 ngày, (b) 1–1,5 ngày; ước)
+
+1. **Test "mọi bảng public bật RLS".**
+   - Assert `pg_class.relrowsecurity` trong `supabase/tests/rls.test.sql`.
+   - Lý do: `rls.sql:171` grant mọi bảng cho authenticated.
+2. **Test quyền gọi hàm.**
+   - Duyệt `pg_proc` của schema public. Hàm `security definer` nào cũng phải có `has_function_privilege('anon'/'authenticated', …, 'execute') = false`, trừ allowlist RPC công khai.
+   - Lý do: hiện phải revoke tay từng hàm (`rpc.sql:467-468`, `v3_referral_cover_photo.sql:757-761`). Grep `has_function_privilege` trong `supabase/tests` ra 0 kết quả.
+   - `supabase/tests/auth-stub.sql` thêm grant mặc định cho anon/authenticated/service_role giống Supabase. Hiện file này chỉ tạo role. Supabase cấp sẵn những quyền này (theo tài liệu, chưa kiểm).
+   - Đưa vào checklist lệnh tin cậy.
+3. **Tách policy admin và thu quyền xóa** (mở rộng `trusted_fixes`; ma trận theo P15, câu 19).
+   - Các policy `for all` cho mọi admin: `places_admin` (`rls.sql:71`), `profiles_admin_update` (`:92`), `businesses_admin` (`:117`), `members_admin` (`:123`), `stats_admin` (`:157`), `support_admin` (`:161`).
+   - Accounting được `for all` trên `wallet_transactions` và `invoices` (`:143`, `:146`). Ops được tính là mọi vai (`rls.sql:22`).
+   - `rls.sql:171` cấp DELETE mọi bảng. `rls.sql:189` chỉ thu lại ở `user_vouchers`, `trips`, `points_ledger`, `code_votes`, `redemptions`.
+   - Hậu quả: support tự thêm mình làm owner một quán được; accounting xóa cứng được dòng nạp `done` và hóa đơn; admin xóa quán thì kéo theo ví và hóa đơn (CASCADE, M3 ý 8).
+   - Sửa:
+     - `revoke delete` trên `wallet_transactions`, `invoices`, `businesses`, `campaigns` cho authenticated; sửa qua RPC có audit;
+     - tách theo vai cả 6 policy trên.
+   - **Test:** ma trận `bảng × vai × thao tác`; support không insert được `business_members`; accounting không delete được `wallet_transactions`.
+4. **Chặn khách** (khối C §5.3).
+   - `redeem_reward` (`rpc.sql:235-257`) chưa chặn khách. Theo cả hai lựa chọn của CF40, khách đều không được đổi quà. Vì vậy việc này bắt buộc.
+   - Phần cộng điểm của `report_price` (`v3_referral_cover_photo.sql` khoảng dòng 368–447): theo CF40 (câu 19).
+   - Memory cũng chưa chặn: `memory.ts:617`, `:705`.
+   - Gom về một cách nhận diện khách: `_is_guest` (`v3_referral_cover_photo.sql:12-16`). Hiện có 4 cách khác nhau:
+     - `user_fixes.sql:20`;
+     - `welcome_quota.sql:11` (chỉ xét `is_anonymous`);
+     - `_is_guest`;
+     - memory dùng `!phone` (`memory.ts:366`).
+   - **Test (hai bên):**
+     - khách đổi quà thì nhận lỗi tiếng Việt, điểm không đổi;
+     - khách báo giá thì theo CF40;
+     - tài khoản email không có số: `ensure_welcome_voucher` trả null, `record_trip` có `cp:` bị từ chối.
+5. **Tài khoản bị khóa vẫn dùng được lệnh tiền.**
+   - Hiện chỉ `report_price`, `record_receipt`, `submit_shop_photo` kiểm `locked` (`v3_referral_cover_photo.sql:390, 480, 665`). Bên memory: `memory.ts:621, 968, 1152`.
+   - `redeem_reward`, `record_trip`, `mark_code_used`, `ensure_welcome_voucher` không kiểm. Tài khoản bị khóa vẫn đổi quà và nhận mã `cp:` được, tức là DN vẫn bị tính tiền.
+   - Sửa: `_require_active_user()` ở cả SQL và `memory.ts`. Gọi ở `record_trip`, `mark_opened` (M3), `redeem_reward`, `ensure_welcome_voucher`, `apply_referral_code`.
+   - **Test (hai bên):**
+     - user `locked` gọi `redeem_reward` thì nhận lỗi tiếng Việt, điểm không đổi;
+     - user `locked` gọi `record_trip` có `cp:` thì không phát voucher, `issued_count` không đổi.
+6. **Điểm không âm.**
+   - Thêm CHECK `profiles.points >= 0` (`schema.sql:60`).
+   - `adjust_points` (`rpc.sql:410-419`) từ chối khi trừ quá số dư (khối C, Ghi chú phản biện C2).
+   - Trần mỗi lần: nếu duyệt CF44 (câu 19), con số do chủ sản phẩm đặt.
+   - **Test:** số dư 50, trừ 100 thì lỗi, số dư vẫn 50.
+7. **Trần 300 điểm/ngày bị vượt khi báo song song.**
+   - Tổng trong ngày đang được đọc mà không khóa profile (`v3_referral_cover_photo.sql:393-395`).
+   - Sửa: `for update` trên `profiles` trước khi tính tổng.
+   - Dựng **khung test hai phiên psql** (`pg_sleep`) ngay ở M1. M3 dùng lại.
+   - **Test:** báo song song hai chuyến khác nhau thì tổng trong ngày vẫn ≤ 300.
+8. **`ensure_welcome_voucher` phát trùng khi gọi song song** (`welcome_quota.sql:16`: `exists` mà không khóa).
+   - Sửa: `select … from profiles where id = u for update` trước bước `exists`, giống `redeem_reward` (`rpc.sql:247`).
+   - Không dùng UNIQUE `(user_id, frego_code_id)` đầy đủ, vì `redeem_reward` chèn cùng `frego_code_id` mỗi lần đổi (`rpc.sql:249-251`). `user_vouchers` cũng không có cột phân biệt quà chào mừng (`schema.sql:219-236`).
+   - **Test:**
+     - hai phiên gọi cùng lúc chỉ ra 1 voucher;
+     - đổi cùng một quà 2 lần vẫn được.
+9. **`admin_set_referral_status` cộng điểm không điều kiện** (`v3_referral_cover_photo.sql:343-346`).
+   - Hàm cho chuyển mọi lượt chưa `rewarded` sang `rewarded`.
+   - `_referral_reward` (`:206-230`) không kiểm trần 10 lượt/tháng.
+   - Sửa (câu 19): chỉ cho `held` → `rewarded`. Ngoại lệ ghi vào audit.
+   - **Test (hai bên):** lượt `pending` hoặc `expired` không chuyển sang `rewarded` được.
+10. **`memory.ts` lệch SQL** (khối C §4.4).
+    - Thêm: `rpc()` không quay lui khi lỗi (`memory.ts:322-327`). Sửa: chụp trạng thái trước, có lỗi thì khôi phục.
+    - Đã có trong khối Supabase M1, không cộng thêm: kiểm ngân sách, kiểm vai.
+    - **Test:** `record_trip` của memory lỗi ở mục thứ hai thì không còn voucher thừa.
+11. **Audit gắn người làm.**
+    - Khối Supabase §3.1 ghi "lấy người làm và vai từ `auth.uid()`". Nhưng `audit_logs` không có cột người làm (`schema.sql:383-389`), và các RPC viết cứng vai: `rpc.sql:404` ('accounting'), `:417` ('support').
+    - Sửa: thêm cột `actor_id` trong `trusted_fixes`; vai đọc từ `profiles`.
+    - **Test (hai bên):** ops gọi `confirm_topup` thì audit ghi `actor_id` của ops và vai `ops`.
+12. **Phiên web** (`data.ts:41-55, 99-106`).
+    - `WebSession.adminRole` đã có trong khối Supabase M1.
+    - Thêm: `actor` riêng cho từng request. Lý do: DEMO dùng chung một MemoryDb và gọi `setUser` theo request.
+    - **Test:** hai request song song của hai vai không bị lẫn người.
+13. **`request_id`** (b, câu 20) cho `redeem_reward`, `adjust_points`.
+    - Tham số là tùy chọn, để bản app cũ vẫn chạy (CF33).
+    - **Test:**
+      - gọi lại cùng `request_id` thì chỉ trừ một lần và trả kết quả cũ;
+      - người khác dùng cùng `request_id` thì không đọc được kết quả.
+
+### M2 · Bộ thành phần v3.2
+- Không đổi.
+
+### M3 · Tiền (thêm (a) 5–7 ngày, (b) khoảng 1 ngày; ước)
+1. **Lối vào hệ thống** (bài nghiên cứu §5.2).
+   - `deduct_wallet_daily_system()` chỉ grant cho service_role.
+   - Hàm bọc có `_require_admin('accounting')` cho nút trên QT 7.
+   - Bảng `job_runs`, mỗi lượt chạy một dòng.
+   - Lý do: `_require_admin` cần `auth.uid()` (`rpc.sql:15-20`), mà pg_cron không có.
+   - Lịch cron theo câu 21.
+   - **Test:**
+     - service_role gọi được; anon và authenticated bị từ chối;
+     - mỗi lượt ghi đúng một dòng `job_runs`;
+     - QT 7 hiện lần chạy gần nhất và số dòng lỗi.
+2. **`_campaign_guard`: đã có trong khối Supabase §3.1** (`wallet_deduction`), không cộng thêm.
+   - Chỉ ghi rõ: lỗi đang ẩn. CHECK `paused_by` chưa có `'wallet'` (`paused_by.sql:5`), còn guard cho chạy lại mọi `paused_by` khác `'frego'` (`:19-29`).
+   - Thêm `'wallet'` mà không sửa guard thì lỗi xảy ra ngay.
+3. **Số dư ví không âm.**
+   - `wallet_balance` chưa có CHECK (`schema.sql:133`; grep ra 0 kết quả). Checklist `docs/checklists/lenh-tin-cay.md` §3 ghi đây là bất biến bắt buộc.
+   - Sửa: thêm CHECK `wallet_balance >= 0` trong `wallet_deduction`. Phần thiếu xử lý theo P2 (ghi nợ hay dừng).
+   - **Test:** ví còn 5.000đ mà phải trừ 20.000đ thì số dư không âm, phần thiếu xử lý theo P2.
+4. **N1: một voucher `uv:` bị tính tiền hai lần.**
+   - `record_trip` dùng lại voucher đang `active` cho chuyến mới (`user_fixes.sql:31-32, 43`).
+   - `mark_code_used` cập nhật voucher mà không lọc `status='active'`, và cộng `spent` mỗi lần (`honest_code_used.sql:34-39`). Memory làm giống hệt (`memory.ts:556-574`).
+   - Sửa:
+     - UNIQUE `redemptions(user_voucher_id)` cho dòng khác null;
+     - UNIQUE `redemptions(trip_id)`;
+     - `mark_opened` chỉ nhận voucher đang `active`.
+   - **Test:** chọn hãng hai lần rồi mở cả hai chuyến thì DN chỉ bị trừ một lần.
+5. **Máy chủ không kiểm hạn voucher.**
+   - Nhánh `uv:` của `record_trip` chỉ lọc `status = 'active'` (`user_fixes.sql`).
+   - `mark_code_used` không kiểm hạn hay trạng thái chiến dịch (`honest_code_used.sql:34-39`).
+   - Không job nào chuyển voucher sang `expired`. Memory chỉ gán `expiresAt` (`memory.ts:501, 731, 796`), không đọc lại.
+   - Sửa: `record_trip` (nhánh `uv:`) và `mark_opened` kiểm `expires_at > now()`, ở cả hai bên.
+   - Voucher đã phát có dùng được khi chiến dịch đang dừng vì ví hay không: theo P2 (câu 23).
+   - **Test:**
+     - voucher hết hạn 1 phút: `record_trip` báo "Mã không còn dùng được"; `mark_opened` không tạo redemption; `spent` không đổi;
+     - mốc 23:59/00:01 giờ VN, dùng `_now()` đổi được trong test (khối C R6).
+6. **Nạp tay cộng theo số DN tự khai** (nếu duyệt CF41, câu 22).
+   - `confirm_topup` cộng `tx.amount` (`rpc.sql:398-402`).
+   - DN tự khai số tiền (`business.ts:889`).
+   - RLS cho mọi thành viên chèn dòng `pending` (`rls.sql:141-142`).
+   - Sửa: kế toán nhập số thực nhận và mã giao dịch ngân hàng. `confirm_topup` và `payos_credit_topup` dùng chung bước `pending → done`.
+   - Khớp tay và webhook chạy song song: Postgres đã khóa dòng (`rpc.sql:399`, `web_fixes.sql:37`). Vẫn thêm test.
+   - **Test:**
+     - DN khai 10.000.000đ, kế toán nhập 1.000.000đ thì ví chỉ +1.000.000đ;
+     - khớp tay và webhook song song trên cùng đơn thì chỉ cộng một lần.
+7. **Webhook payOS.**
+   - Hiện `paid = body.code === '00' && (d.code === undefined || d.code === '00')` (`route.ts:37`). Khi `data.code` vắng, trường `code` ngoài cùng (không có chữ ký) quyết định.
+   - Sửa (a): chỉ tin `data.code === '00'`. Tách thành hàm thuần trong `packages/core/src/services/payos.ts`.
+   - Lưu bản thô vào bảng `payos_events`: (b).
+   - **Test (vitest):** `code='00'` mà thiếu `data.code` thì không cộng tiền.
+8. **CASCADE trên bảng tiền và xóa tài khoản** (khối C R12).
+   - Đang có cascade:
+     - `trips.user_id` (`schema.sql:279`), `points_ledger.user_id` (`:305`);
+     - `campaigns.business_id` (`:158`), `wallet_transactions.business_id` (`:334`), `invoices.business_id` (`:346`).
+   - Mọi admin xóa được quán (`rls.sql:117`), nên ví và hóa đơn bị xóa theo.
+   - `redemptions.user_voucher_id` không có ON DELETE (`:357`). Vì vậy `delete_my_account` (`user_fixes.sql:83`) có thể hỏng với người đã dùng voucher (chưa chạy thử).
+   - Sửa trong M3: chỉ đổi ON DELETE sang `SET NULL` hoặc `RESTRICT`, để xóa tài khoản không hỏng và không mất số tiền.
+   - Xóa tài khoản là ẩn danh hóa hay xóa hẳn: theo P13/CF45 (câu 24), chờ pháp chế.
+   - **Test:** xóa tài khoản đã dùng voucher thì thành công; `spent`, `wallet_balance`, Σredemptions không đổi.
+9. **Bất biến kế toán** chạy sau mọi kịch bản trong db:test (khối C §4.5 mục 5, chỉnh cho Postgres).
+   - Σ`points_ledger` = `profiles.points`.
+   - `spent` khớp Σredemptions.
+   - `wallet_balance` (trừ nợ, nếu P2 chọn ghi nợ) = Σnạp − Σtrừ + Σhoàn.
+   - Công thức cụ thể chưa kiểm.
+10. **Test đồng thời hai phiên.**
+    - Đã tính trong 1,5–2 ngày của bài nghiên cứu: trừ ví, `mark_opened`, `payos_credit_topup`.
+    - Thêm: `redeem_reward`, `report_price` (khối C §4.5 mục 4).
+11. **`request_id`** cho RPC hoàn tiền (P20): (b), câu 20. `mark_opened` đã idempotent theo chuyến.
+12. **Giữ suất 2 giờ (CF26):** chỉ làm nếu P2 chọn phương án 3. Chưa ước.
+
+### M7 · Ưu đãi chung của hãng
+- Không đổi.
+
+### M4 · Luồng người dùng
+- Không đổi.
+- Riêng đợt 1, nếu chốt CF21 (khách chuyển lên số điện thoại mà giữ dữ liệu):
+  - hiện `verifyOtp` đăng nhập thẳng (`api.tsx:167-189`);
+  - `profiles.phone` chỉ được gán lúc tạo tài khoản, vì trigger chỉ chạy `after insert` (`auth.sql:2-19`). Khách đã đổi sang số vẫn bị `_is_guest` coi là khách;
+  - thêm trigger `after update` trên `auth.users` để đồng bộ `phone`;
+  - **Test:** khách đổi sang số điện thoại thì không còn là khách;
+  - chưa ước lượng.
+
+### M5 · Web DN/QT (thêm (a) 1,5–2,5 ngày; ước)
+- **`send_due_broadcasts` qua lối vào hệ thống.**
+  - `send_due_broadcasts_system()` chỉ grant cho service_role, ghi `job_runs`.
+  - Hàm bọc `_require_admin('ops')` cho nút QT. Bảng `broadcasts` thuộc ops (`rls.sql:165`).
+  - Đánh dấu "đã gửi" trong cùng giao dịch, dùng `skip locked`.
+  - **Test:**
+    - anon và authenticated bị từ chối;
+    - hai lượt chạy song song không gửi trùng.
+- **Quyền DN ở lớp database.**
+  - Owner ghi thành viên tùy ý (`rls.sql:121-122`).
+  - Mọi thành viên đọc mọi cột `businesses` (`rls.sql:115`).
+  - Thay `members[0]` bằng `activeBusinessId` (`data.ts`).
+  - **Test:**
+    - accountant không thêm được thành viên;
+    - kết quả service DN không có `user_id` hay `phone`.
+- **Lời mời DN gắn theo email trước khi email được xác minh** (`auth.sql:11-13`).
+  - Sửa: chỉ gắn sau khi xác minh.
+  - **Test:** user chưa xác minh email thì chưa thành thành viên.
+- **`my_referrals` ghi ngầm khi đọc** (`perform _referral_expire_for`, `v3_referral_cover_photo.sql` khoảng dòng 302).
+  - Sửa: tính hết hạn lúc đọc, không ghi.
+  - **Test:** gọi đọc không đổi dữ liệu bảng.
+- **Các chỗ ghi thẳng bảng tiền** (`business.ts:1174, 1197, 1309, 1319`): chuyển sang RPC khi sửa tới màn tương ứng.
+
+### M6, M8
+- Không đổi.
+
+### M9 · Rủ bạn, Lịch hẹn (CÓ ĐIỀU KIỆN)
+- Không đổi.
+- Cộng khoảng 1 ngày cho Worker `frego-cron` nếu có tin đẩy (P19).
+
+### M10 · Phát hành
+**Thêm vào khối Supabase M10**
+- Supabase production gói Pro (hỏi trước).
+- Bật lịch pg_cron ở production (hỏi trước, câu 21).
+- Ngưỡng bật PITR (câu 12).
+- Đủ 3 cảnh báo: cron lỗi, payOS 5xx, OTP tăng bất thường.
+- Thử khôi phục một lần trên staging (0,5 ngày, ước). Nếu có `payos_events` thì có bước phát lại.
+- Đối soát payOS cho đơn `pending` quá 30 phút (tùy chọn).
+- CF19 nếu được chốt.
+- Pháp chế (CF1, CF45).
+- **Checklist `docs/phat-hanh.md`:** bản production (EAS và `frego-web`) phải có biến Supabase. Lý do: `api.tsx:31` tự rơi về DEMO khi thiếu biến.
+
+**Xong khi** (thêm)
+- Mỗi cảnh báo đã được kích thử một lần và tới đúng người nhận.
+- Lần thử khôi phục có ghi thời gian và kết quả.
+
+### Ước lượng mới (thô, chưa kiểm)
+
+| Giai đoạn | Khối Supabase | Thêm (a) | Thêm (b) |
+|---|---|---|---|
+| M0a | 2–3 ngày | 0,5–1 ngày | — |
+| M0b | khoảng 1 tuần | 2–3,5 ngày | 1 ngày (sao lưu) |
+| M1 | khoảng 1,5 tuần | 4,5–6,5 ngày | 1–1,5 ngày (`request_id`) |
+| M3 | khoảng 2 tuần | 5–7 ngày | khoảng 1 ngày (`payos_events`, `request_id` hoàn tiền) |
+| M5 | khoảng 3 tuần | 1,5–2,5 ngày | — |
+| Đồng bộ tài liệu | — | 1–1,5 ngày | — |
+| Các giai đoạn khác | như khối Supabase | 0 | — |
+
+- **Phần thêm (a):** 14,5–22 ngày, tức khoảng 3–4,5 tuần công. **Phần (b):** 3–3,5 ngày.
+- **M0a–M7: khoảng 17–20,5 tuần công** (chỉ tính nhóm a), so với 14–16 ở khối Supabase §4. Nếu làm cả nhóm b thì cộng khoảng 0,6–0,7 tuần.
+- **Hai người: khoảng 12–15,5 tuần lịch**, so với 9–11. Lý do: phần thêm nằm hết trên luồng A, cũng là đường găng. Giao B phần UI web của M5 thì rút được khoảng 1–2 tuần (ước).
+- **Chưa gồm trong tổng** (có điều kiện):
+  - CF21;
+  - CF26;
+  - PA‑B1 làm trước M3 (+2 tuần, bài nghiên cứu §4.1);
+  - `frego-cron` (+1 ngày).
+- Khám phá thêm 3 tuần, Rủ bạn thêm 3 tuần, như cũ.
+- **So với C** (khối C §6.3), cùng phạm vi M0a–M7:
+  - tuần công: C 29,5–40 (không gồm M10); A 17–20,5;
+  - tuần lịch: C 23–31, đã gồm M10 (1,5–2) và MC4 (0,5). A cộng M10 theo cùng ước của khối C thì khoảng 13,5–17,5.
+
+## 5. Spike
+
+- **Bỏ (hoãn cùng C):** S‑C1…S‑C6 và cổng G‑C.
+- **Giữ:** S0–S10 (khối Supabase §6).
+  - **S1 làm đầu tiên.** Nó chặn M1 và M3, và db:test chưa từng chạy cho các migration gần đây.
+- **Thêm S11: đo độ trễ** (bài nghiên cứu §5.4; khoảng 0,5 ngày; sau M0b phần A).
+  - Đo cả màn So giá, từ `planTrip` tới compare. Lấy p50/p95 trên 4G của Viettel, Vina và Mobi.
+  - Bắt buộc đo đường (a): điện thoại → Supabase Singapore.
+  - Đường (b) Worker/Hyperdrive và (c) D1 là tùy chọn. Hai đường này cần tài nguyên `frego-spike-*` (câu 10).
+  - Dùng cách đo của S‑C1: đo riêng từng đoạn, tắt router và geocoder.
+  - **Ngưỡng phải chốt trước khi đo** (câu 18). Không tự đặt.
+  - **M3 không chờ S11.** Nếu S11 trượt:
+    - M3 vẫn làm trên Postgres;
+    - PA‑B1 dời tới sau M10 (bài nghiên cứu §4.1: "Không dời nếu làm sau M10");
+    - nếu chọn PA‑B1 trước M3 thì lịch dài thêm khoảng 2 tuần, và thư viện `pg` phải hỏi trước (bài nghiên cứu §4.2, dòng B1).
+- Skill `spike-report` sửa cho S0–S11 hay không: theo câu 9.
+
+## 6. Các quyết định CF đã chốt
+
+| CF | Nội dung (khối C §10 "Đã chốt") | Với A |
+|---|---|---|
+| CF2 | Cho tạo tài nguyên `frego-spike-*` và cài thư viện trong thư mục spike | **Giữ nguyên như đã chốt** tới khi có câu 10. Có thể cần cho S2, S5, S7 (cài thư viện trong thư mục spike) và S11 đường (b)/(c) (tài nguyên). Xóa tài nguyên vẫn phải hỏi |
+| CF3 | Workers Paid, chủ sản phẩm tự nâng gói | **Còn hiệu lực.** Chi phí A đã tính 5 USD này (bài nghiên cứu §3.2). Không còn gấp từ tuần này. Thời điểm bật: câu 14 |
+| CF19 | Thêm `expo-secure-store` | **Còn được duyệt, nhưng chưa cài.** App đang dùng `@react-native-async-storage/async-storage` 2.2.0 (`apps/mobile/package.json:10`). Phiên Supabase để ở AsyncStorage, không mã hóa (`api.tsx:101-103`). Dùng hay bỏ: câu 26 |
+| CF39 | Không miễn trừ tới cổng G‑C | **Hết là câu hỏi.** "Sửa lệnh tin cậy thì sửa cả `memory.ts` lẫn SQL" thành quy tắc thường trực của A (CLAUDE.md, mục "Cấu trúc") |
+
+- **Câu CF còn mở mà vẫn có nghĩa với A:**
+  - CF1, CF4;
+  - CF5 (thành ngưỡng S11);
+  - CF16 ý (a) và ý (b);
+  - CF21, CF23 (= P15), CF24, CF25 (= P10), CF26;
+  - CF29 (thành P3);
+  - CF30, CF32, CF33, CF35;
+  - CF36 (quay về L7);
+  - CF37, CF40, CF41, CF44, CF45.
+- Các câu CF khác hoãn cùng C.
+
+## 7. Đồng bộ tài liệu
+
+**Lưu ý chung**
+- Agent không tự sửa `CLAUDE.md`. Bản sửa soạn sẵn để duyệt (khối Supabase §1, giả định A1; bài nghiên cứu §4.2).
+- Đổi tên file, và sửa giữa `plan.md` hoặc `progress.md`, phải hỏi trước (CLAUDE.md "Dừng lại hỏi khi", mục 5).
+- Sửa tại chỗ một dòng thì không làm lệch số dòng (`docs/journal/known-issues/chung.md`, mục "Số dòng plan.md lệch…").
+
+**A. Làm ngay sau khi duyệt khối này (câu 1)**
+- **Đã làm ngay 2026-12-05** (chỉ ghi trạng thái theo quyết định B4 = A của chủ sản phẩm, sửa tại chỗ, không thêm dòng): dòng 1 `docs/plan.md` (khối C ghi HOÃN); `docs/README.md` dòng 22, 24, 25; `docs/plans/README.md` (trạng thái khối 1, khối v3.2, khối Nối app; thêm hàng khối 14, 15); `docs/progress.md` dòng 3, tiêu đề dòng 333 và mục bàn giao cuối file; `CLAUDE.md` dòng 14 (chỉ câu trạng thái, chưa thêm 3 quy tắc ở mục 3). Phần còn lại của nhóm A dưới đây vẫn chờ duyệt.
+- **`docs/README.md`** dòng 22, 24, 25:
+  - khối C hoãn;
+  - khối Supabase hiệu lực cả UI lẫn backend.
+- **`docs/plans/README.md`:**
+  - dòng 8, 13: số dòng, số khối;
+  - dòng 17: thêm trạng thái `hoan`;
+  - dòng 21: khối C ghi `hoan`;
+  - dòng 22: khối Supabase ghi `hieu-luc`;
+  - dòng 23: khối Nối app "gộp vào khối v3.2 (§3.1, §4)", bỏ "rồi khối C";
+  - thêm hàng cho khối 14 (skill và vault) và khối này.
+- **`docs/decisions/README.md`:**
+  - dòng 16: 0001 phần Postgres/RLS tiếp tục hiệu lực;
+  - dòng 17: đề xuất `FREGO_MODE` hoãn cùng C;
+  - dòng 33, 35, 39: B4 = C và "Hướng đi C" ghi hoãn; CF39 thành quy tắc thường trực;
+  - thêm dòng "B4 = A".
+- **`docs/checklists/README.md`** dòng 7–8: bỏ S‑C4, CF39, MC1a.
+- **`docs/checklists/lenh-tin-cay.md`:**
+  - dòng 8–16: đổi nguồn sang khối Supabase §3.1, §3.2, §4 M1/M3 và khối này;
+  - §2: viết R1–R12 cho Postgres (`for update`, `RAISE EXCEPTION`, `FOUND`, `skip locked`);
+  - thêm "quyền gọi hàm" (M1 ý 2);
+  - §4: "Nhánh CF39" đổi thành "Hai bên: `memory.ts` và SQL"; phần "Sau G‑C" ghi hoãn;
+  - §5–§6: bỏ D1 và Vitest 4;
+  - phụ lục S‑C4 đổi thành test đồng thời M3 trên Postgres.
+- **Known Issues:**
+  - `docs/journal/known-issues/README.md` dòng 12–13;
+  - `tien-quyen.md`: thêm trạng thái "hết hiệu lực" dưới mục CF39 (dòng 11); dòng 34, 37: M1' đổi thành M1;
+  - `chung.md`: dòng 23 (B9 có nghĩa lại); dòng 25, 26, 28 (nguồn khối C §3 → khối Supabase §2); thêm trạng thái dưới mục dòng 47, không xóa.
+- **`docs/templates/plan.md`** dòng 46: bỏ "(khi CF39 còn hiệu lực)".
+- **`docs/progress.md`:**
+  - nối mục bàn giao mới vào cuối, ghi B4 = A và bước tiếp theo theo mục 10;
+  - sửa tại chỗ dòng 3 và tiêu đề dòng 333, không thêm dòng.
+
+**B. Chờ câu 4 (số file quyết định)**
+- `docs/decisions/README.md` dòng 18–25.
+- `docs/templates/decision.md` dòng 8.
+
+**C. Chờ câu 9 (mốc skill và vault)**
+- `.claude/skills/README.md` dòng 16, 20, 23, 27, 28.
+- `.claude/skills/spike-report/SKILL.md`: viết lại cho S0–S11; mục "Riêng S‑C4" đổi thành "Riêng S11".
+- `.claude/skills/session-handoff/SKILL.md` dòng 36, 63, 71–72, 81–82, 85.
+- `docs/templates/spike.md`.
+- Sửa tại chỗ `docs/plan.md` dòng 2670 (mốc "Để sau").
+- `.claude/skills/VENDOR-cloudflare-skills-NOTICE.md` dòng 62.
+- Ghi chú đầu file `docs/research/de-xuat-skill-vault.md`.
+
+**D. `CLAUDE.md`** (bản sửa chờ duyệt riêng)
+- Dòng 14: đổi câu "Đang chuyển sang thuần Cloudflare… CF39".
+- Dòng 38: theo câu 10.
+- Dòng 39: thêm `supabase db push`, `supabase link`, đổi cài đặt Auth/Storage/pg_cron vào danh sách phải hỏi.
+- Dòng 46: bỏ "sau này `commands`".
+- Dòng 47: hàng "`apps/api`, D1, R2" đổi thành Worker `frego-web`, webhook payOS, Workers Builds, deploy.
+- Dòng 48: hàng "Spike MC0" đổi thành "Spike S0–S11".
+- Thêm 3 quy tắc ở mục 3.
+
+**E. Tùy chọn**
+- `docs/journal/known-issues/supabase.md` (câu 28).
+- `cloudflare.md` dòng 8.
+- `giao-dien.md` dòng 40–41.
+- `known-issues/README.md` dòng 22.
+
+## 8. Rủi ro: thay đổi so với khối Supabase §7
+
+**Thêm**
+
+| Rủi ro | Mức | Cách giảm |
+|---|---|---|
+| SMS pumping làm tốn tiền SMS | Cao | Hook chỉ nhận +84 và giới hạn theo số; rate limit, CAPTCHA của Supabase Auth; Turnstile (câu 17); cảnh báo OTP tăng bất thường (M0b, M10) |
+| Khách vãng lai cày điểm và đổi quà | Cao | Chặn đổi quà; điểm báo giá theo CF40; gom về `_is_guest` (M1) |
+| Tài khoản bị khóa vẫn đổi quà, nhận mã `cp:` | Cao | `_require_active_user()` ở cả hai bên (M1) |
+| Admin xóa cứng dòng nạp, hóa đơn, quán; support tự làm owner của quán | Cao | Tách policy theo vai, `revoke delete` (M1); bỏ CASCADE (M3) |
+| Hàm `security definer` mới gọi được qua `/rpc` khi quên revoke | Cao | Test `has_function_privilege`; auth-stub giống Supabase (M1) |
+| Kế toán khớp nạp tay theo số DN tự khai (`rpc.sql:398-402`) | Cao | Nếu duyệt CF41: cộng theo số thực nhận, có mã giao dịch ngân hàng (M3) |
+| Một voucher `uv:` bị tính tiền hai lần (N1); voucher hết hạn vẫn bị tính tiền | Cao | UNIQUE `redemptions(user_voucher_id)`; chỉ nhận voucher `active` và còn hạn (M3) |
+| Ví âm khi trừ song song hoặc khi ví thiếu | Cao | CHECK `wallet_balance >= 0`; phần thiếu theo P2 (M3) |
+| pg_cron không có `auth.uid()`, trừ ví báo lỗi | Cao nếu bỏ sót | Lối vào hệ thống chỉ grant service_role (M3, M5) |
+| Migration bật pg_cron làm đỏ db:test trên CI, hoặc tự áp lên production | Trung bình | Theo câu 21 (khuyên cách 1) |
+| Webhook tin trường `code` không có chữ ký (`route.ts:37`) | Trung bình. Chưa có tiền thật, frego.vn còn DEMO | Chỉ tin `data.code` (M3) |
+| Trần 300 điểm/ngày bị vượt khi báo song song; QT cộng thưởng giới thiệu không điều kiện | Trung bình | Khóa profile, test hai phiên; chỉ `held` → `rewarded` (M1) |
+| Staging gói Free bị tạm dừng, làm hỏng `db push` trên CI | Trung bình | Câu 12 |
+| Bản production âm thầm rơi về DEMO khi thiếu biến (`api.tsx:31`) | Trung bình | Checklist phát hành (M10) |
+| Độ trễ tại VN chưa đo | Trung bình | S11; M3 không chờ; PA‑B1 sau M10 nếu cần (mục 5) |
+| Hai bản logic (`memory.ts` và SQL) lệch nhau lâu dài | Trung bình | Test parity có allowlist, kịch bản chung, `rpc()` của memory quay lui khi lỗi (M1) |
+| Backup Supabase không gồm Storage | Trung bình | `pg_dump` và bản sao ảnh ra R2 (câu 3); diễn tập khôi phục |
+| Dữ liệu cá nhân lưu ở Singapore | Chưa rõ | Hỏi pháp chế tuần 1 (CF1), có hạn trả lời (mục 4). Nếu luật buộc lưu trong nước thì mọi phương án đều phải xét lại |
+| Phần thêm làm chậm "cho nhanh" | Trung bình | Tách nhóm (b) để dời được (câu 3); giao B phần UI web M5 |
+
+**Sửa hàng cũ**
+- "Lỗi SQL phần tiền": thêm cách giảm `job_runs`, test hai phiên, bất biến kế toán.
+- "Chiến dịch dừng vì ví được chạy lại": ghi rõ lỗi đang ẩn, vì CHECK chưa có `'wallet'` (`paused_by.sql:5`).
+- "Thiếu máy thật hoặc tài khoản store": B7 chuyển lên câu cần trả lời ngay (câu 7).
+
+## 9. Câu cần chủ sản phẩm chốt (theo thứ tự cần trả lời)
+
+**Ngay (tuần này)**
+1. **Duyệt khối này?** B4 = A tới ra mắt đã do chủ sản phẩm chốt ngày 05/12. Câu này duyệt phần chi tiết: C hoãn; khối Supabase có hiệu lực lại; các sửa lỗi ở mục 4.
+   - **Khuyên:** duyệt.
+2. **Điều kiện và thời điểm xét lại C.**
+   - **Khuyên:** xét lại sau M10, theo số đo thật (S11, chi phí tháng, sự cố). Gợi ý của bài nghiên cứu §5.6 chỉ để tham khảo.
+3. **Nhóm (b): làm trước ra mắt hay dời?** Gồm: sao lưu `pg_dump` ra R2, `request_id`, `payos_events`.
+   - **Khuyên:** làm sao lưu trước M10, vì ảnh check-in hiện không có bản sao. `request_id` và `payos_events` dời được.
+4. **Số file quyết định.** Hai nguồn lệch nhau:
+   - khối Supabase §2 hàng "Tài liệu" và `docs/decisions/README.md` dòng 18–19: đổi `0002-web-cloudflare.md` thành 0003;
+   - bài nghiên cứu §6 câu 8: hoặc B4 lấy 0003, hoặc đổi `0002-che-do-demo.md` thành 0003 rồi B4 lấy 0005.
+   - **Khuyên:** đổi `0002-web-cloudflare.md` thành 0003, theo mục lục hiện có. B4 = A lấy `0005-giu-supabase.md`. 0006–0007 ghi "hoãn cùng C". Đổi tên file phải duyệt.
+5. **Nhà cung cấp SMS và brandname** (CF4, bài nghiên cứu câu 2).
+   - **Khuyên:** tuần này xin báo giá eSMS và Stringee. Nộp brandname và mẫu tin OTP bằng giấy đăng ký kinh doanh. Việc này mất khoảng 5 tuần.
+6. **Pháp chế về nơi lưu dữ liệu** (CF1, bài nghiên cứu câu 5).
+   - **Khuyên:** hỏi tuần 1, nêu cả bản `pg_dump` trên R2. Hạn trả lời: trước khi mời người thử thật lên staging.
+7. **B7: tài khoản Apple Developer và Google Play** dưới pháp nhân công ty, cộng tài khoản Expo.
+   - **Khuyên:** tạo ngay (khối Supabase §8, B7). iOS chậm thì không chặn việc khác.
+8. **P22** (nới phạm vi): như khối Supabase §8.
+9. **Mốc skill và vault** (khối "thiết lập skill và vault" đã duyệt):
+   - đổi các mốc MC0/MC1a sang M1?
+   - skill `api-d1` bỏ, hay thay bằng skill migration/RLS cho Supabase?
+   - `spike-report` mở rộng cho S0–S11?
+   - **Khuyên:** đổi sang M1; thay `api-d1` bằng skill migration/RLS; mở rộng `spike-report`.
+10. **CF2 còn áp dụng cho spike nào trong S0–S11?**
+    - **Khuyên:** giữ cho cả S0–S11. S11 chỉ đo đường (a) trước; đo (b)/(c) khi (a) vượt ngưỡng.
+
+**Trước M0b**
+11. **B2, B5, B6:** như khối Supabase §8. B5: frego.vn giữ DEMO tới M10.
+12. **Gói Supabase** (bài nghiên cứu câu 3; thay câu "B4 · Môi trường và Supabase" cũ).
+    - **Khuyên:**
+      - staging chung organization Pro (khoảng +10 USD/tháng, chưa kiểm);
+      - production Pro từ M10;
+      - bật PITR khi tổng số dư ví DN vượt 100.000.000đ.
+13. **Token Cloudflare riêng** (khối Supabase §2, hàng "Bí mật") **và CF16 (b)** (tách tài khoản Cloudflare cho production).
+    - **Khuyên:** token riêng ngay. (b) xét trước M10. Với A, Cloudflare không giữ dữ liệu tiền, nên (b) nhẹ hơn ở C.
+14. **CF3 Workers Paid: bật lúc nào?**
+    - **Khuyên:** bật khi dựng staging ở M0b. Chưa kiểm OpenNext có vượt 10 ms CPU của gói Free không.
+15. **Send SMS Hook đặt ở đâu** (bài nghiên cứu câu 7).
+    - **Khuyên:** Worker `frego-web`, dùng Web Crypto, không thêm thư viện.
+16. **Bộ đếm giới hạn OTP theo số lưu ở đâu?**
+    - Lựa chọn:
+      - bảng Postgres, ghi qua RPC chỉ grant service_role;
+      - binding Rate Limiting hoặc KV của Cloudflare (thêm tài nguyên, phải hỏi).
+    - **Khuyên:** bảng Postgres, vì không thêm tài nguyên.
+17. **Turnstile** là dịch vụ ngoài. Bản cho app có thể cần `react-native-webview` (thư viện mới).
+    - **Khuyên:** M0b dùng Turnstile cho web, kèm CAPTCHA của Supabase Auth. Với app, quyết sau khi có số liệu OTP.
+18. **Ngưỡng S11** (CF5).
+    - **Khuyên:** p95 của màn So giá ≤ 300 ms (đề xuất của bài nghiên cứu, chưa kiểm). Chốt trước khi đo.
+
+**Trước M1**
+19. **P15, CF40, CF44, và các sửa quyền mới** (M1 ý 3, 5, 9).
+    - **Khuyên:**
+      - ma trận quyền fail-closed;
+      - khách không được cộng điểm;
+      - `adjust_points` có trần mỗi lần;
+      - chặn tài khoản bị khóa;
+      - tách policy admin, `revoke delete`;
+      - chỉ `held` → `rewarded`.
+20. **`request_id` chống gửi trùng** (làm rộng phạm vi, nhóm b).
+    - **Khuyên:** làm cho `redeem_reward` và `adjust_points` ở M1, RPC hoàn tiền ở M3. Tham số là tùy chọn (CF33).
+
+**Trước M2:** L2, L4, T1–T3, T6, như khối Supabase §8.
+
+**Trước M3**
+21. **P3 và cách bật pg_cron** (bài nghiên cứu câu 4).
+    - Cách 1: migration chỉ tạo hàm và lối vào hệ thống. Lịch `cron.schedule` đặt tay trên từng môi trường; production hỏi trước.
+    - Cách 2: migration có guard theo extension, và db:test bỏ qua phần này.
+    - **Khuyên:** cách 1, cộng nút trên QT 7. Chạy thử một lần trên staging.
+22. **CF41:** khuyên làm.
+23. **P2**, gồm:
+    - phần ví thiếu (ghi nợ hay dừng);
+    - voucher đã phát có dùng được khi chiến dịch dừng vì ví không;
+    - CF26: chỉ làm nếu chọn phương án 3.
+24. **P13/CF45:** xóa tài khoản là ẩn danh hóa hay xóa hẳn. Chờ pháp chế. M3 chỉ sửa ON DELETE.
+25. **P1, P4, P16, P20, P21, P11:** như khối Supabase.
+
+**Theo giai đoạn**
+26. **CF19 `expo-secure-store`: dùng cho phiên Supabase hay bỏ?**
+    - **Khuyên:** giữ duyệt, quyết ở M10 khi rà bảo mật đăng nhập. Trước đó dành 0,5 ngày kiểm giới hạn kích thước giá trị với SDK 58 (chưa kiểm). Bỏ nếu phải thêm thư viện khác.
+27. **M9 có giữ không?**
+    - **Khuyên:** giữ CÓ ĐIỀU KIỆN như khối Supabase. Quyết sau P5–P9. Chỉ làm `frego-cron` nếu P19 làm tin đẩy.
+28. **Có tạo `docs/journal/known-issues/supabase.md` không?**
+    - **Khuyên:** có.
+29. **B9:** giữ "db:test chỉ chạy trên CI, Postgres trên máy là tùy chọn" (khối Supabase §2, hàng "Máy dev").
+    - **Khuyên:** giữ.
+30. **CF21** (trước M4 đợt 1). **P14, P19** (trước M4 đợt 4–5). **P17** (trước M7). **T3–T5** (trước M5). **P10** (trước M6). **P18, L3** (trước M8).
+31. **Trước M10:**
+    - người nhận cảnh báo (bài nghiên cứu câu 6). Khuyên: email cho một người cố định. Nếu cần dịch vụ gửi email mới thì phải hỏi;
+    - R2 bucket và secret DB cho `pg_dump`;
+    - B8, L5, L7;
+    - CF45, P12, P13;
+    - G19 (email cho DN), G14 (`/quan-tri/dia-diem`).
+
+## 10. Bước tiếp theo ngay
+
+- **Chủ sản phẩm:**
+  - duyệt khối này và trả lời câu 1–10;
+  - nộp brandname SMS;
+  - hỏi pháp chế;
+  - tạo tài khoản Apple/Google Play, Expo, và organization Supabase. Chủ sản phẩm tự đăng nhập; agent không nhập mật khẩu hay token.
+- **Luồng A** (backend/web), sau khi được duyệt:
+  - M0a: git nền main, CI theo mục 4, S1 xanh;
+  - đồng bộ tài liệu nhóm A ở mục 7, soạn bản sửa `CLAUDE.md` để duyệt;
+  - rồi làm M1 bản Supabase, sửa cả `memory.ts` lẫn SQL;
+  - M0b phần A khi có câu 11–18; S11 sau M0b.
+- **Luồng B** (mobile): M2, rồi M0b phần B (khi có B6, B7), rồi M4 đợt 1–2 trên DEMO.
+- **Cuối phiên:** chạy skill `session-handoff`, nối bàn giao vào cuối `docs/progress.md`.
