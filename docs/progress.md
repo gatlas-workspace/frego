@@ -377,3 +377,17 @@ Luồng: kế hoạch. Chưa sửa code.
   - Chủ sản phẩm: duyệt khối mới, trả lời câu 1–10; nộp brandname SMS; hỏi pháp chế nơi lưu dữ liệu; tạo tài khoản Apple/Google Play, Expo, organization Supabase.
   - Luồng A sau khi duyệt: M0a (git nền main, CI, S1 xanh), đồng bộ tài liệu, rồi M1.
   - Luồng B: M2, rồi M0b phần B, rồi M4 đợt 1–2 trên DEMO.
+
+## 2026-12-06 · Dựng toàn bộ front-end v3.2 trên DEMO
+
+Luồng: B (front-end). Nhánh cục bộ `dong-bo-may` (nền `origin/web-cloudflare` ec21477), 3 commit 11e9b0b, ec6aa03, 427eaf7. Chưa push.
+
+- Chủ sản phẩm chốt: làm "App + web, gồm cả M9"; "Giữ nguyên canvas" (bảng V32 thắng code); "UI xong, nối service sẵn có"; dựng theo thành phần tái sử dụng. Kế hoạch: khối "dựng toàn bộ front-end v3.2 trước" ở cuối `docs/plan.md`. Rà code cũ: `docs/research/ra-soat-frontend-v32.md`.
+- Đã làm:
+  - Đợt 0: token v3.2 (`apps/mobile/src/theme/tokens.ts`, `apps/web/src/app/globals.css`), bộ `components/ui` app (Price, Code, FilterChip, Selectable, Ticket, StateView, Toast, Hero...), bộ `components/web` (CopyText có fallback, Sheet, Dialog, RoleGate fail-closed, PendingAction...), 65 ảnh 3D, hàm giá "~7.000đ" trong `format.ts`.
+  - Đợt 1–8: tài khoản, trang chủ/bản đồ, chuyến và báo giá, ví/mã/điểm, Khám phá, DN 0–8, QT 1–13, landing, `/moi`, điều khoản; M9 Rủ bạn/Lịch hẹn và `/r` chỉ chạy DEMO (`services/meetup.ts`).
+- Tiền và quyền: không đổi `memory.ts`, `supabase/`, test cũ. Thao tác cần lệnh tin cậy chưa có: app ẩn nút, web khoá bằng `PendingAction` ("Chưa bật: chờ nối hệ thống").
+- Kiểm tra: `pnpm test` 16 file, 220 test xanh (5 file test mới đọc dữ liệu); `typecheck`, `lint` xanh. Chụp app 390×844 (trang chủ, ví, khám phá) và web (DN tổng quan, QT tổng quan, landing): hiện đủ dữ liệu.
+- Còn lệch so với bảng: WelcomeArt tự vẽ; MapSurface còn ghim cũ; Selectable thiếu chấm radio; hero ví "6 mã đã dùng" lệch seed; nút tim Khám phá tự dựng; DN1 thiếu "Frego đã nhắc nạp", DN2/3/6 thiếu ngày trong tuần, DN5 dùng khối chuyển khoản thay QR; seed FREGO20 4/50 (bảng 8/50); web thiếu token app-err, on-hero, xanh "đã chép"; 5j1 nền còn MapRoute; vài thành phần trùng cần gộp (ObjectNote ×2, GoodNote/InfoNote, TextLink, MapCard, SquareButton, ZoomButtons).
+- Cần chủ sản phẩm chốt: gộp `category` vào ShopPhotoStateView; nút "Đã gắn" tím đặc; DN3 giữ ô "Tên chiến dịch"; DN5 QR hay chuyển khoản; P11 ghép 6 ngành vào loại bản đồ; nhãn "Cách dùng" viết hoa; tông chip mã công khai; nguồn Green SM; thư viện expo-calendar, contacts, notifications, haptics (chưa cài); chép bảng canvas vào repo.
+- Bước tiếp theo: chủ sản phẩm trả lời các câu trên và duyệt khối Supabase; sau đó sửa phần lệch, rồi nối lệnh tin cậy theo khối Supabase (M1, M3).
