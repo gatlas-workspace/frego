@@ -87,6 +87,7 @@ export { Checklist, type ChecklistProps } from './Checklist';
 export { isChecklistComplete, type ChecklistItem } from './checklist-utils';
 export { RoleGate, hasAdminRole, roleOnlyText, ADMIN_ROLE_LABEL, type RoleGateProps, type RoleGateRenderProps } from './RoleGate';
 export { PinMap, type PinMapProps, type PinMapLatLng } from './PinMap';
+export { PendingAction, PENDING_ACTION_NOTE, type PendingActionProps } from './PendingAction';
 export { StandalonePage, StepList, FregoLogo } from './Frame';
 export { NavSearch, type NavSearchItem } from './NavSearch';
 
