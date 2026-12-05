@@ -391,3 +391,58 @@ Luồng: B (front-end). Nhánh cục bộ `dong-bo-may` (nền `origin/web-cloud
 - Còn lệch so với bảng: WelcomeArt tự vẽ; MapSurface còn ghim cũ; Selectable thiếu chấm radio; hero ví "6 mã đã dùng" lệch seed; nút tim Khám phá tự dựng; DN1 thiếu "Frego đã nhắc nạp", DN2/3/6 thiếu ngày trong tuần, DN5 dùng khối chuyển khoản thay QR; seed FREGO20 4/50 (bảng 8/50); web thiếu token app-err, on-hero, xanh "đã chép"; 5j1 nền còn MapRoute; vài thành phần trùng cần gộp (ObjectNote ×2, GoodNote/InfoNote, TextLink, MapCard, SquareButton, ZoomButtons).
 - Cần chủ sản phẩm chốt: gộp `category` vào ShopPhotoStateView; nút "Đã gắn" tím đặc; DN3 giữ ô "Tên chiến dịch"; DN5 QR hay chuyển khoản; P11 ghép 6 ngành vào loại bản đồ; nhãn "Cách dùng" viết hoa; tông chip mã công khai; nguồn Green SM; thư viện expo-calendar, contacts, notifications, haptics (chưa cài); chép bảng canvas vào repo.
 - Bước tiếp theo: chủ sản phẩm trả lời các câu trên và duyệt khối Supabase; sau đó sửa phần lệch, rồi nối lệnh tin cậy theo khối Supabase (M1, M3).
+
+## 2026-12-06 · Front-end v3.2 đợt 2: thư viện máy, gộp thành phần, web theo bảng mới
+
+Luồng: B (front-end). Nhánh cục bộ `dong-bo-may`, commit 1da0eeb (canvas) và 01237ea (code). Chưa push.
+
+- Chủ sản phẩm chốt (06/12):
+  - DN5 giữ như hiện tại (PayOS VietQR hoặc chuyển khoản); thẻ qua VNPay làm sau.
+  - DN3 giữ ô "Tên chiến dịch".
+  - Nguồn Green SM: greensm.com.
+  - Cài expo-calendar, expo-contacts, expo-notifications, expo-haptics.
+  - Chép canvas vào repo.
+  - Duyệt khối Supabase khi làm backend.
+  - Quyết định 29: nút trên vé ghi "Chọn".
+  - Quyết định 30: landing giữ nhãn viết hoa.
+  - Cả hai quyết định ghi trong `docs/design/v32/DECISIONS.md`.
+- Canvas: `docs/design/v32/canvas/` gồm 105 bảng, bản `1796492303-24af`. Trong lúc làm, chủ sản phẩm sửa 18 bảng (chủ yếu web QT/DN) và thêm 2 bảng landing v3.2. Code đã theo 18 bảng sửa; 2 landing mới CHƯA dựng.
+- Đã làm:
+  - **Thư viện trên máy:**
+    - `apps/mobile/src/lib/device/`: lịch, nhắc cục bộ có giờ yên lặng, danh bạ chỉ đọc trên máy, trạng thái thông báo.
+    - Áp ở 4j, 5j1/5j2/5j3/5j5, L6.
+    - Rung qua `lib/haptics.ts`.
+  - **Thành phần:** Selectable `radio`, IconButton thích, TextLink, ObjectNote chung, InfoNote `sm`, MapCard, MapSquareButton, ZoomButtons, Button `deal`/`textNeutral`, ListRow `dimmed`/`titleSuffix`, 5 token bóng.
+  - **Bản đồ:** ghim theo bảng, bỏ gom cụm.
+  - **Tài khoản:** WelcomeArt theo bảng; người mới có `returnTo` vẫn qua ThongTin.
+  - **Web:**
+    - QT: tổng quan "Cần xử lý" đếm theo dữ liệu, số chờ duyệt dùng chung với thanh bên, kho mã, ưu đãi chung của hãng, quà đổi điểm, thanh toán, thông báo.
+    - DN: tổng quan có "đã nhắc nạp", báo cáo tương tác, chi tiết/tạo chiến dịch, hồ sơ.
+    - Lệnh ghi chưa có thì khoá bằng PendingAction.
+- Kiểm tra:
+  - `test` 20 file, 236 xanh; `typecheck`, `lint` xanh; đã chạy `db:seed:gen` (`supabase/seed.sql` khớp seed).
+  - Đã chụp: app (ví, lịch hẹn, cài đặt thông báo) và web 1440 (DN tạo chiến dịch, QT tổng quan, kho mã); console sạch.
+  - Chưa chạy trên máy thật: thư viện native mới cần build lại dev build.
+- Còn mở:
+  - **2 landing mới (V32-Landing, V32-LandingDoanhNghiep):** chờ chốt có thay `/` không và đường dẫn trang doanh nghiệp.
+  - **Rủ bạn:** chưa có lối vào `/ru-ban` (nút "Bạn bè" ẩn chờ M9).
+  - **G06 (ngày trong tuần):** chip ngày DN3 khoá, DN2 không ghi ngày.
+  - **G19:** nhắc nạp từ QT chưa ghi vào `campaign_events`.
+  - **Duyệt/Từ chối:** server chưa kiểm vai Vận hành (P15/G18).
+  - **Dữ liệu mẫu lệch bảng:**
+    - QT tổng quan ra 5 việc, bảng ghi 6: thiếu GRABXMAS, muốn thêm thì phải đổi test `admin-dot6`.
+    - Số chờ duyệt ra 7 vì có tính ảnh tại quán; bảng ghi 6.
+- Câu cho chủ sản phẩm (gom từ báo cáo rà):
+  - **Lịch:** xin quyền Lịch đầy đủ (P7); tắt "Tự thêm vào lịch" thì giữ hay xoá sự kiện đã ghi; DEMO có ghi hẹn mẫu vào lịch thật.
+  - **Bản đồ:** 6 loại trên bản đồ (P11); ghim dùng logo quán hay vật 3D; có bỏ hẳn gom cụm không; ô SponsorCounter.
+  - **QT:** số chờ duyệt có tính ảnh tại quán; "Hẹn gửi"/"Lưu nháp" tin ưu đãi đang chạy thật; có thêm GRABXMAS vào DEMO không.
+  - **Seed:** al-qt-3 có đổi giờ và bỏ chữ "email" không.
+- Code chết (báo, không xoá):
+  - app: `screens/flow/CodeGroup.tsx`, `screens/wallet/TextLink.tsx`, `screens/account/ObjectNote.tsx`, `screens/account/WelcomeIllustration.tsx`, `MapButtons.MapCardButton`, re-export `ZoomButtons` ở `map/MapControls.tsx`;
+  - web: `doanh-nghiep/(cong)/vi/_components/TransferQr.tsx`, `CopyField.tsx`, `moi/[ma]/_components/InviteCode.tsx`;
+  - token: `mapCluster*`.
+- Gotcha mới: `expo install` lỗi ENOENT khi dev server đang chạy (`docs/journal/gotcha-log.md`).
+- Bước tiếp theo:
+  1. Chủ sản phẩm chốt 2 landing và các câu trên.
+  2. Dựng landing mới.
+  3. Build dev client để thử lịch, thông báo, danh bạ trên máy.
