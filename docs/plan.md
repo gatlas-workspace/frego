@@ -3601,3 +3601,49 @@ Chủ sản phẩm yêu cầu ngày 2026-12-06: bấm "Chỉ đường" ở tấ
 - Cách code đổi theo (bước 1, 2, 3, 5): một giá trị tiến độ t (0 tới 1, chậm dần đầu và cuối, JS driver) điều khiển cả hai: avatar ở `pointAlong(coords, t)`, đường vẽ là phần tuyến từ đầu tới t (thêm `sliceAlong(coords, t)` ở `geo.ts`, có vitest). Cắt toạ độ thay cho mẹo nét đứt nên đường ước tính nét đứt cũng vẽ dần được. Tuyến vẫn lấy từ `roadRoute` (Valhalla `motor_scooter`) như Đặt xe; khung bản đồ khớp theo cả tuyến, không theo phần đã vẽ.
 - Rủi ro thêm: native đổi toạ độ `Polyline` mỗi khung trong 2,4 s (cùng nhịp khoảng 30 lần/giây như avatar). Android vẽ lại lớp tuyến; iOS (Apple Maps) gỡ rồi thêm lại lớp tuyến mỗi lần đổi, có thể nháy: thử cả iPhone và Android thật, nháy thì hạ nhịp cập nhật đường (15–20 lần/giây). Thêm "đường vẽ dần" vào phần chưa kiểm cạnh "marker chạy".
 - Tiêu chí xong bổ sung: ở `localhost:8081/kham-pha` bấm Chỉ đường thấy đường vẽ dần cùng avatar (avatar luôn ở đầu đường) rồi dừng ở đích; nút Google Maps mở Google Maps tới đúng nơi; giảm chuyển động thì đường vẽ sẵn, avatar ở điểm xuất phát; không còn nút Xem lại.
+
+---
+
+# Kế hoạch: sửa CI bước SQL của PR #1 (chờ duyệt, 2026-12-06)
+
+## Hiện trạng (kiểm 2026-12-06, số dòng để tham khảo)
+- Nhánh `dong-bo-may` (ad031a7) đã đẩy lên, PR #1 mở, CI đỏ ở bước "Migration, seed, RLS trên Postgres 16" trong `.github/workflows/ci.yml`. Chưa gộp.
+- Vì CI đỏ nên chưa gộp, frego.vn (nhánh `web-cloudflare`, chậm 25 commit) và frego.expo.app đều là bản cũ.
+- Chạy lại bước này trên máy bằng PGlite (Postgres trong Node, thư mục nháp ngoài repo, mỗi câu lệnh tự commit như `psql -f`): migration đều qua, nhưng có 8 câu lỗi ở `seed.sql` và `supabase/tests/rls.test.sql`. Thử bộ sửa bên dưới trên bản sao thì migration, seed và toàn bộ 124 assert đều qua.
+
+## Nguyên nhân
+1. **RPC `record_ad_view`** (`supabase/migrations/20261127000800_ad_banners.sql`): biến khai báo tên `code` trùng cột `user_vouchers.code`, nên câu `select campaign_id into cid from user_vouchers where id = substr(code->>'refId', 4) ...` báo lỗi 42702 "column reference code is ambiguous" khi mã quán dạng `uv:`. Đây là lỗi thật của lệnh tin cậy. Bản JS `record_ad_view` trong `packages/core/src/db/memory.ts` không có lỗi này.
+2. **Script sinh seed** (`packages/core/scripts/gen-seed-sql.ts`, hàm `lit()`): mảng rỗng hoặc mảng chuỗi luôn ghi thành `'{}'` (cú pháp mảng Postgres). Cột `jsonb` (`trips.attached`) nhận `'{}'` thành object rỗng thay vì mảng, nên các truy vấn `attached @> '[...]'` và `jsonb_array_elements` hỏng trên 5 chuyến mẫu.
+3. **Thiết lập test trong `rls.test.sql`** (thêm ở commit c72846a2, chưa từng xanh):
+   - Khoảng dòng 116–117: test sửa tên đổi Minh Anh thành "Minh Anh Nguyễn" mà không trả lại, nên các assert sau ở dòng 343 và 580 (đang mong "Minh A.", đúng với seed) đều trượt.
+   - Khoảng dòng 279: `(select id from public.trips limit 1)` khi đang là Gia Huy giờ lấy được chuyến của chính Gia Huy (`trip-qt-gh-1`), nên câu "không ghi lượt xem cho chuyến người khác" không còn thử đúng điều nó muốn thử.
+   - Dòng 409–439: khối ảnh tại quán đóng vai Gia Huy (0002) và lấy "chuyến tài trợ mới nhất", trong khi chú thích nói chuyến đó tạo ở khối `record_ad_view`, mà khối ấy đóng vai Minh Anh (0001). Khối duyệt ảnh (khoảng dòng 456) và assert dòng 482 (`active_home_cover`) hỏng theo.
+
+## Các bước (giữ nguyên mọi giá trị expected)
+1. **F1, lệnh tin cậy**: thêm migration mới `supabase/migrations/20261206001500_fix_record_ad_view.sql`, `create or replace function public.record_ad_view` y như bản cũ, chỉ đổi tên biến `code` thành `v_item`. Không sửa file migration cũ, vì chưa biết nó đã chạy trên Supabase nào chưa. `memory.ts` không đổi (JS không có lỗi này); ghi rõ trong chú thích đầu migration. Test tái hiện: assert hiện có trong `rls.test.sql` (bỏ F1 thì báo đúng lỗi 42702).
+2. **F2, seed**: viết test tái hiện trước, thêm assert ở đầu `rls.test.sql`: `assert (select count(*) from public.trips where jsonb_typeof(attached) <> 'array') = 0, 'seed: trips.attached luôn là mảng JSON'` (đã thử: trượt với seed cũ). Sau đó sửa `lit()` nhận thêm tên cột: cột thuộc tập `JSONB_COLUMNS = {attached, auto_topup, notify_prefs, open_hours}` luôn dùng `JSON.stringify`; các cột `text[]` (conditions, interests, notes, reasons, vehicle_classes, vehicle_prefs) giữ như cũ. Chạy `pnpm db:seed:gen` để sinh lại `supabase/seed.sql` (dự kiến chỉ 5 dòng trips đổi `'{}'` thành `'[]'`). CI kiểm `git diff --exit-code supabase/seed.sql` nên phải sinh bằng script, không sửa tay.
+3. **F3**: dòng khoảng 279 đổi thành `perform public.record_ad_view(jsonb_build_object('tripId', 'trip-today'));` (chuyến của Minh Anh, thử đúng ca "người khác").
+4. **F4**: sau assert "sửa được tên gọi" thêm `update public.profiles set display_name = 'Minh Anh';` để trả lại tên trong seed. Không đổi chữ "Minh A." ở các assert sau.
+5. **F5**: khối ảnh tại quán đóng vai Minh Anh (0001), chọn chuyến bằng `attached @> '[{"code":"MAY7K2Q"}]'` (chuyến Cà phê Mây tạo ở khối `record_ad_view`), đổi đường dẫn storage và chú thích theo; khối duyệt ảnh đổi `user_id` và phần kiểm điểm sang 0001. Số điểm mong đợi giữ nguyên.
+6. **Kiểm trên máy**: chạy lại bằng PGlite trong thư mục nháp; `npx -y pnpm@10.28.0 test`, `typecheck`, `lint`.
+7. **Đẩy lên** (cần chủ sản phẩm cho phép `git push`): commit vào `dong-bo-may`, chờ CI chạy trên Postgres 16 thật.
+8. **Sau khi CI xanh** (mỗi bước hỏi riêng): gộp PR #1; cập nhật nhánh `web-cloudflare` để frego.vn tự build; `expo export --platform web` rồi `eas deploy --prod` cho frego.expo.app.
+
+## Rủi ro
+- PGlite báo PostgreSQL 19, CI dùng 16: kết quả trên máy chỉ để tham khảo, phải chờ CI xác nhận.
+- Nếu migration `20261127000800` đã chạy trên một dự án Supabase nào đó thì migration mới (bước 1) vẫn áp được, không cần sửa lịch sử. Không chạy migration trên production khi chưa hỏi.
+- Đổi `lit()` có thể làm đổi thêm dòng seed ngoài trips nếu có cột jsonb khác chứa mảng rỗng: xem diff `seed.sql` trước khi commit, báo lại nếu đổi quá 5 dòng.
+
+## Tiêu chí xong
+- PGlite: migration, seed và toàn bộ `rls.test.sql` (124 + 1 assert mới) qua.
+- `pnpm test`, `typecheck`, `lint` đạt.
+- CI của PR #1 xanh ở mọi bước, kể cả `git diff --exit-code supabase/seed.sql`.
+
+## Câu cần chủ sản phẩm chốt
+1. Duyệt sửa RPC `record_ad_view` bằng migration mới (bước 1), thay vì sửa thẳng file cũ.
+2. Duyệt đổi thiết lập test F3–F5 (không đổi expected) và thêm assert seed.
+3. Cho phép `git push` lên `dong-bo-may` sau khi kiểm trên máy xong.
+
+## Liên quan
+- `docs/checklists/lenh-tin-cay.md`; KI `docs/journal/known-issues/tien-quyen.md`.
+- `supabase/tests/run-local.sh`, `supabase/tests/auth-stub.sql`, `.github/workflows/ci.yml`.

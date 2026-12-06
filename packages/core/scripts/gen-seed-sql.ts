@@ -19,11 +19,16 @@ const ORDER: BaseTableName[] = [
 
 const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
-function lit(v: unknown): string {
+// Cột jsonb của các bảng (tên snake_case). Mảng ở các cột này phải ghi thành mảng JSON ('[]'), không phải
+// mảng Postgres ('{}' = object rỗng khi ép sang jsonb). Thêm cột jsonb mới vào bảng thì thêm tên vào đây.
+const JSONB_COLUMNS = new Set(['attached', 'auto_topup', 'notify_prefs', 'open_hours']);
+
+function lit(v: unknown, col?: string): string {
   if (v === null || v === undefined) return 'null';
   if (typeof v === 'boolean') return v ? 'true' : 'false';
   if (typeof v === 'number') return Number.isFinite(v) ? String(v) : 'null';
   if (typeof v === 'string') return q(v);
+  if (col && JSONB_COLUMNS.has(col)) return q(JSON.stringify(v));
   if (Array.isArray(v) && v.every((x) => typeof x === 'string')) {
     return q('{' + v.map((x) => '"' + String(x).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"').join(',') + '}');
   }
@@ -74,7 +79,7 @@ for (const table of ORDER) {
   const colSql = cols.map(snakeKey);
   out.push(`-- ${table} (${rows.length})`);
   out.push(`insert into public.${table} (${colSql.join(', ')}) values`);
-  out.push(rows.map((r) => '  (' + cols.map((c) => (r[c] === undefined ? 'default' : lit(r[c]))).join(', ') + ')').join(',\n'));
+  out.push(rows.map((r) => '  (' + cols.map((c) => (r[c] === undefined ? 'default' : lit(r[c], snakeKey(c)))).join(', ') + ')').join(',\n'));
   const updates = colSql.filter((c) => c !== pk).map((c) => `${c} = excluded.${c}`);
   out.push(`on conflict (${pk}) do update set ${updates.join(', ')};`);
   out.push('');

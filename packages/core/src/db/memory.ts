@@ -937,7 +937,7 @@ export function createMemoryDb(seed: Seed, opts: MemoryDbOptions = {}): MemoryDb
       return { points: profile(target).points };
     },
 
-    // Giống SQL record_ad_view (supabase/migrations/20261127000800_ad_banners.sql).
+    // Giống SQL record_ad_view (supabase/migrations/20261127000800_ad_banners.sql, bản sửa 20261206001500_fix_record_ad_view.sql).
     record_ad_view({ tripId }) {
       const u = requireUser();
       const trip = tripOf(tripId, u);

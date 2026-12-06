@@ -13,6 +13,11 @@ begin
   perform set_config('request.jwt.claims', '', false);
 end $$;
 
+-- Seed: cột jsonb chứa danh sách phải là mảng JSON (script sinh seed từng ghi mảng rỗng thành '{}' = object).
+do $$ begin
+  assert (select count(*) from public.trips where jsonb_typeof(attached) <> 'array') = 0, 'seed: trips.attached luôn là mảng JSON';
+end $$;
+
 -- Số kỳ vọng tính từ dữ liệu (seed có thể thêm dòng), đọc bằng quyền chủ CSDL trước khi đóng vai.
 create temp table expect as select
   (select count(*) from public.businesses where status in ('active', 'locked')) as biz_public,
@@ -111,10 +116,11 @@ do $$ begin
   raise exception 'người dùng không được sửa điểm';
 exception when insufficient_privilege then null;
 end $$;
--- Được sửa tên gọi.
+-- Được sửa tên gọi (trả lại tên cũ để các test sau dùng tên trong seed).
 do $$ begin
   update public.profiles set display_name = 'Minh Anh Nguyễn';
   assert (select display_name from public.profiles) = 'Minh Anh Nguyễn', 'sửa được tên gọi';
+  update public.profiles set display_name = 'Minh Anh';
 end $$;
 -- Không tự tạo voucher.
 do $$ begin
@@ -276,7 +282,7 @@ end $$;
 -- Không ghi lượt xem cho chuyến của người khác.
 do $$ begin perform pg_temp.act_as('00000000-0000-4000-8000-000000000002'); end $$;
 do $$ begin
-  perform public.record_ad_view(jsonb_build_object('tripId', (select id from public.trips limit 1)));
+  perform public.record_ad_view(jsonb_build_object('tripId', 'trip-today'));
   raise exception 'không được ghi lượt xem cho chuyến không phải của mình';
 exception when insufficient_privilege then null;
 end $$;
@@ -406,31 +412,31 @@ begin
 end $$;
 do $$ begin perform pg_temp.reset(); end $$;
 
--- Ảnh tại quán: Gia Huy chụp ở Cà phê Mây sau chuyến dùng mã của quán (chuyến tạo ở khối record_ad_view phía trên).
-do $$ begin perform pg_temp.act_as('00000000-0000-4000-8000-000000000002'); end $$;
+-- Ảnh tại quán: Minh Anh chụp ở Cà phê Mây sau chuyến dùng mã của quán (chuyến tạo ở khối record_ad_view phía trên).
+do $$ begin perform pg_temp.act_as('00000000-0000-4000-8000-000000000001'); end $$;
 do $$
 declare tid text; r jsonb;
 begin
-  select id into tid from public.trips where attached @> '[{"source":"sponsor"}]' order by created_at desc limit 1;
+  select id into tid from public.trips where attached @> '[{"code":"MAY7K2Q"}]' order by created_at desc limit 1;
   begin
-    perform public.submit_shop_photo(jsonb_build_object('tripId', tid, 'storagePath', '00000000-0000-4000-8000-000000000002/a.jpg',
+    perform public.submit_shop_photo(jsonb_build_object('tripId', tid, 'storagePath', '00000000-0000-4000-8000-000000000001/a.jpg',
       'sha256', repeat('a', 64), 'takenAt', now(), 'lat', 10.7833, 'lng', 106.699));
     raise exception 'ảnh xa quán phải bị chặn';
   exception when raise_exception then
     if sqlerrm not like 'Vị trí chụp cách quán%' then raise; end if;
   end;
   begin
-    perform public.submit_shop_photo(jsonb_build_object('tripId', tid, 'storagePath', '00000000-0000-4000-8000-000000000001/a.jpg',
+    perform public.submit_shop_photo(jsonb_build_object('tripId', tid, 'storagePath', '00000000-0000-4000-8000-000000000002/a.jpg',
       'sha256', repeat('a', 64), 'takenAt', now(), 'lat', 10.7734, 'lng', 106.699));
     raise exception 'ảnh ở thư mục người khác phải bị chặn';
   exception when raise_exception then
     if sqlerrm <> 'Ảnh không hợp lệ' then raise; end if;
   end;
-  r := public.submit_shop_photo(jsonb_build_object('tripId', tid, 'storagePath', '00000000-0000-4000-8000-000000000002/a.jpg',
+  r := public.submit_shop_photo(jsonb_build_object('tripId', tid, 'storagePath', '00000000-0000-4000-8000-000000000001/a.jpg',
     'sha256', repeat('a', 64), 'takenAt', now(), 'lat', 10.7734, 'lng', 106.699));
   assert r->>'status' = 'pending' and (r->>'distance_m')::int <= 150, 'ảnh tại quán chờ duyệt';
   begin
-    perform public.submit_shop_photo(jsonb_build_object('tripId', tid, 'storagePath', '00000000-0000-4000-8000-000000000002/b.jpg',
+    perform public.submit_shop_photo(jsonb_build_object('tripId', tid, 'storagePath', '00000000-0000-4000-8000-000000000001/b.jpg',
       'sha256', repeat('b', 64), 'takenAt', now(), 'lat', 10.7734, 'lng', 106.699));
     raise exception 'mỗi chuyến một ảnh';
   exception when raise_exception then
@@ -453,11 +459,13 @@ do $$ begin perform pg_temp.act_as('00000000-0000-4000-8000-0000000000a1'); end 
 do $$
 declare pid text; before int; r jsonb;
 begin
-  select id into pid from public.shop_photos where user_id = '00000000-0000-4000-8000-000000000002' and status = 'pending';
-  select points into before from public.profiles where id = '00000000-0000-4000-8000-000000000002';
+  -- Seed đã có ảnh chờ duyệt khác của Minh Anh (sph-banh-moc): lọc đúng ảnh vừa gửi ở Cà phê Mây.
+  select id into strict pid from public.shop_photos where user_id = '00000000-0000-4000-8000-000000000001' and status = 'pending'
+    and business_id = 'biz-cafe-may';
+  select points into before from public.profiles where id = '00000000-0000-4000-8000-000000000001';
   r := public.review_shop_photo(jsonb_build_object('id', pid, 'approve', true));
   assert r->>'status' = 'approved', 'đã duyệt';
-  assert (select points from public.profiles where id = '00000000-0000-4000-8000-000000000002') = before + 50, '+50 điểm';
+  assert (select points from public.profiles where id = '00000000-0000-4000-8000-000000000001') = before + 50, '+50 điểm';
   begin
     perform public.review_shop_photo(jsonb_build_object('id', pid, 'approve', true));
     raise exception 'không duyệt hai lần';
