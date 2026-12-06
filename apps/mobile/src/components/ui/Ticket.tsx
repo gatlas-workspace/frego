@@ -1,7 +1,7 @@
-import { useRef, type ReactNode } from 'react';
-import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Animated, Platform, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { formatVndSpoken, MINUS, serviceShortLabel, type Object3DKey, type ProviderId, type VehicleClass } from '@frego/core';
-import { Pop, useReducedMotion } from '@/components/motion';
+import { easeOut, isReducedMotion, Pop, useReducedMotion } from '@/components/motion';
 import { haptics } from '@/lib/haptics';
 import { button, colors, elevation, gradient, iconSize, motion, price, priceWeight, sel, shadow, ticket } from '@/theme/tokens';
 import { Button, focusRingStyle, pressFeedback, useFocusRing } from './Button';
@@ -74,12 +74,28 @@ export interface TicketProps {
   sourceLabel?: string;
   /** Thay toàn bộ hình trên cuống (hiếm dùng; VD logo hãng 48 của mã công khai đang tạm ẩn). */
   stubArt?: ReactNode;
+  /**
+   * Vé vừa xé (V32-QuaChaoMung): lỗ bấm tròn 14 trên cuống (màu `notchColor`, bóng trong) hiện ở 640ms, rồi cuống dịch −4
+   * ở 720ms. Giảm chuyển động: vẽ ngay trạng thái cuối, không chuyển động.
+   */
+  punched?: boolean;
 
   /* ── Thân ── */
   /** Chip đầu thân vé, VD `{ text: 'Quà chào mừng' }` (V32-XacNhan, V32-TrangChu). */
   chip?: TicketChip;
   /** Tên mã hoặc tên quán (t-card), VD "FREGO20", "Cà phê Mây", "Đổi từ 500 điểm". */
   title: string;
+  /**
+   * Phần bên phải hàng tên, căn trên (V32-MaKhongConDung "Tạm ẩn": chip trạng thái cùng hàng với tên hãng).
+   * Có `titleAside` hoặc `titleBelow` thì tên nằm trong cột trái, khoảng 8 với phần bên phải.
+   */
+  titleAside?: ReactNode;
+  /** Nội dung dưới tên, trong cột trái của hàng tên, khoảng 4 (V32-MaKhongConDung: chip "Mã công khai"). */
+  titleBelow?: ReactNode;
+  /**
+   * Thân vé chỉ là một câu (V32-QuangCao "Vé quà"): `title` vẽ 14/20/600 (`meta`), thân căn giữa theo chiều dọc, khoảng 8.
+   */
+  note?: boolean;
   /**
    * Dòng "Dùng cho …" (t-sub) ngay dưới tên. Mặc định tự ghép từ `providerId` + `vehicleClass` ("Dùng cho Grab ô tô").
    * Truyền chuỗi để thay phần sau "Dùng cho"; `null` để ẩn.
@@ -147,8 +163,12 @@ export function Ticket(props: TicketProps) {
     vehicleClass,
     sourceLabel,
     stubArt,
+    punched = false,
     chip: topChip,
     title,
+    titleAside,
+    titleBelow,
+    note = false,
     serviceText,
     sub,
     address,
@@ -167,6 +187,29 @@ export function Ticket(props: TicketProps) {
   } = props;
   const reduced = useReducedMotion();
   const ring = useFocusRing();
+
+  // Vé vừa xé: cuống dịch −4 (q31Tear 180ms, trễ 720ms). Giảm chuyển động: đứng yên ở trạng thái cuối.
+  const tear = useRef(new Animated.Value(punched && !isReducedMotion() ? 0 : 1)).current;
+  useEffect(() => {
+    if (!punched) return;
+    if (isReducedMotion()) {
+      tear.setValue(1);
+      return;
+    }
+    tear.setValue(0);
+    const a = Animated.timing(tear, {
+      toValue: 1,
+      duration: motion.fast,
+      delay: PUNCH.tearDelay,
+      easing: easeOut,
+      useNativeDriver: Platform.OS !== 'web',
+    });
+    a.start();
+    return () => a.stop();
+  }, [punched, tear]);
+  useEffect(() => {
+    if (punched && reduced) tear.setValue(1);
+  }, [punched, reduced, tear]);
 
   // Bật nhẹ cuống mỗi lần vừa gắn (gvPunch .96 → 1, 180ms); bỏ gắn thì không.
   const punch = useRef({ last: attach?.attached ?? false, n: 0 });
@@ -206,7 +249,7 @@ export function Ticket(props: TicketProps) {
         paddingHorizontal: ticket.stubPaddingHorizontal,
       }}
     >
-      {art}
+      {punched && art ? <View style={{ marginTop: PUNCH.artOffset }}>{art}</View> : art}
       {typeof amount === 'number' ? (
         <Price amount={amount} discount size="stub" color={look.color} align="center" numberOfLines={1} adjustsFontSizeToFit />
       ) : amountText ? (
@@ -232,16 +275,41 @@ export function Ticket(props: TicketProps) {
     </View>
   );
 
-  const stub = (
-    <View
+  const stubStyle: ViewStyle = {
+    width: ticket.stubWidth,
+    flexDirection: 'row',
+    overflow: 'hidden',
+    borderTopLeftRadius: ticket.radius - bw,
+    borderBottomLeftRadius: ticket.radius - bw,
+  };
+  // Lỗ bấm 14 giữa cuống, cách mép trên 10 (q31Hole: hiện dần và nở từ .9, 120ms, trễ 640ms).
+  const hole = punched ? (
+    <Pop
+      from={0.9}
+      duration={motion.press}
+      delay={PUNCH.holeDelay}
       style={{
-        width: ticket.stubWidth,
-        flexDirection: 'row',
-        overflow: 'hidden',
-        borderTopLeftRadius: ticket.radius - bw,
-        borderBottomLeftRadius: ticket.radius - bw,
+        position: 'absolute',
+        top: PUNCH.holeTop,
+        left: (ticket.stubWidth - ticket.dashWidth - PUNCH.hole) / 2,
       }}
     >
+      <View
+        accessible={false}
+        aria-hidden
+        pointerEvents="none"
+        style={{
+          width: PUNCH.hole,
+          height: PUNCH.hole,
+          borderRadius: PUNCH.hole / 2,
+          backgroundColor: notchColor,
+          boxShadow: shadow.hole,
+        }}
+      />
+    </Pop>
+  ) : null;
+  const stubContent = (
+    <>
       <GradientFill spec={look.spec} />
       {attach ? (
         <Pop from={0.96} fade={false} duration={motion.fast} skipMount trigger={punch.current.n} style={{ flex: 1 }}>
@@ -255,7 +323,17 @@ export function Ticket(props: TicketProps) {
       ) : (
         <DashLine color={look.dash} thickness={ticket.dashWidth} />
       )}
-    </View>
+      {hole}
+    </>
+  );
+  const stub = punched ? (
+    <Animated.View
+      style={[stubStyle, { transform: [{ translateX: tear.interpolate({ inputRange: [0, 1], outputRange: [0, PUNCH.tear] }) }] }]}
+    >
+      {stubContent}
+    </Animated.View>
+  ) : (
+    <View style={stubStyle}>{stubContent}</View>
   );
 
   const notch = (pos: 'top' | 'bottom') => (
@@ -337,6 +415,21 @@ export function Ticket(props: TicketProps) {
     ? { size: TICKET_SUB_COMPACT.size, lineHeight: TICKET_SUB_COMPACT.lineHeight }
     : { lineHeight: TICKET_LINE.sub };
 
+  const titleRow = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      {titleObject ? <Object3D name={titleObject} size="inline" /> : null}
+      {note ? (
+        <T variant="meta" style={{ flexShrink: 1 }}>
+          {title}
+        </T>
+      ) : (
+        <T variant="card" lineHeight={TICKET_LINE.card} style={{ flexShrink: 1 }}>
+          {title}
+        </T>
+      )}
+    </View>
+  );
+
   const body = (
     <View
       style={{
@@ -346,16 +439,22 @@ export function Ticket(props: TicketProps) {
         paddingRight: ticket.bodyPadding.right,
         paddingBottom: ticket.bodyPadding.bottom,
         paddingLeft: ticket.bodyPadding.left,
-        gap: ticket.bodyGap,
+        gap: note ? TICKET_NOTE_GAP : ticket.bodyGap,
+        justifyContent: note ? 'center' : undefined,
       }}
     >
       {topChip ? <Chip text={topChip.text} tone={topChip.tone ?? 'brand'} size="sm" /> : null}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-        {titleObject ? <Object3D name={titleObject} size="inline" /> : null}
-        <T variant="card" lineHeight={TICKET_LINE.card} style={{ flexShrink: 1 }}>
-          {title}
-        </T>
-      </View>
+      {titleAside || titleBelow ? (
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+          <View style={{ flexShrink: 1, minWidth: 0, alignItems: 'flex-start', gap: 4 }}>
+            {titleRow}
+            {titleBelow}
+          </View>
+          {titleAside ? <View style={{ flexShrink: 0 }}>{titleAside}</View> : null}
+        </View>
+      ) : (
+        titleRow
+      )}
       {service ? (
         <T variant="sub" {...subSize}>
           {`Dùng cho ${service}`}
@@ -449,3 +548,10 @@ export function Ticket(props: TicketProps) {
 const TICKET_LINE = { card: 20, sub: 19 } as const;
 /** Chữ phụ gọn trên vé (`compactSub`, V32-ViVoucher): 12/17, ghim 14. */
 const TICKET_SUB_COMPACT = { size: 12, lineHeight: 17, icon: 14 } as const;
+/** Thân vé một câu (`note`, V32-QuangCao `.tk-body` `gap:8px`). */
+const TICKET_NOTE_GAP = 8;
+/**
+ * Vé vừa xé (`punched`, V32-QuaChaoMung `.hole`, `.tear`): lỗ 14 cách mép trên 10, vật 3D lùi xuống 10;
+ * lỗ hiện ở 640ms, cuống dịch −4 ở 720ms (sau khi vé trồi lên).
+ */
+const PUNCH = { hole: 14, holeTop: 10, artOffset: 10, holeDelay: 640, tearDelay: 720, tear: -4 } as const;

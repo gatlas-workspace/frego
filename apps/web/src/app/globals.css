@@ -415,3 +415,26 @@ body {
   box-shadow: var(--shadow-lp-btn-o), 0 0 0 4px var(--color-app-surface);
 }
 /* ==================== hết khối LANDING v3.2 ==================== */
+
+/* ======================================================================
+ * Ảnh bìa mặc định Trang chủ "Sài Gòn tím" (UiBannerTrangChu) — bản web tĩnh ở
+ * src/components/app/HomeCoverDefault.tsx, xem trước ở QT 13 (WebQtAnhBia).
+ * Giá trị chép từ colors.cover* trong apps/mobile/src/theme/tokens.ts. Chỉ THÊM.
+ * Màu khác dùng lại token sẵn có: app-primary, app-ink, app-veh-light, app-veh-tail,
+ * app-deal-dash (ticketDash), app-deal-ink (dealInk).
+ * ==================================================================== */
+@theme {
+  --color-app-cover-sky-top: #4442dc;
+  --color-app-cover-sky-bottom: #2c2aa8;
+  --color-app-cover-glow: #7c7af6;
+  --color-app-cover-ring: #5250e0;
+  --color-app-cover-back: #4b49de;
+  --color-app-cover-tower: #5856e6;
+  --color-app-cover-tower-line: #6e6cf0;
+  --color-app-cover-tower-2: #5452e4;
+  --color-app-cover-front: #605eea;
+  --color-app-cover-window: #8a88f5;
+  --color-app-cover-road-top: #2a2898;
+  --color-app-cover-road-bottom: #1f1e7c;
+  --color-app-cover-car-glass: #c9d4f2;
+}

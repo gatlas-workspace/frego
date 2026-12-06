@@ -108,6 +108,9 @@ export function HeroPerforation({ notchColor = colors.bg }: HeroPerforationProps
 
 /* ───────────────────────── Hero ───────────────────────── */
 
+/** Dòng 18 của nhãn và chữ phụ 13 khi `compactText` (V32-ViVoucher `font-size:13px;line-height:18px`). */
+const HERO_COMPACT_LINE = 18;
+
 export interface HeroAction {
   label: string;
   onPress: () => void;
@@ -128,6 +131,11 @@ export interface HeroProps {
    * không thì nằm dưới số chính (V32-ViVoucher).
    */
   sub?: string;
+  /**
+   * Nhãn và chữ phụ cỡ 13/18 (nhãn đậm 600, không giãn chữ), như thẻ tiết kiệm ở V32-ViVoucher.
+   * Mặc định: nhãn t-label 12/16, chữ phụ t-sub 13/20.
+   */
+  compactText?: boolean;
   /** Vật 3D bên phải (trang trí), VD `coins` (Điểm thưởng), `wallet` (Ví). */
   object?: Object3DKey;
   /** Cỡ vật: mặc định `card` (56). V32-ViVoucher dùng 96. */
@@ -170,6 +178,7 @@ export function Hero({
   unit,
   value,
   sub,
+  compactText = false,
   object,
   objectSize = 'card',
   progress,
@@ -195,9 +204,15 @@ export function Hero({
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
       <View style={{ flex: 1, minWidth: 0 }}>
         {label ? (
-          <T variant="label" color={colors.onHero}>
-            {label}
-          </T>
+          compactText ? (
+            <T variant="sub" weight={600} lineHeight={HERO_COMPACT_LINE} color={colors.onHero}>
+              {label}
+            </T>
+          ) : (
+            <T variant="label" color={colors.onHero}>
+              {label}
+            </T>
+          )
         ) : null}
         {value ??
           (valueText ? (
@@ -213,7 +228,7 @@ export function Hero({
             </View>
           ) : null)}
         {sub && !hasProgress ? (
-          <T variant="sub" color={colors.onHero}>
+          <T variant="sub" lineHeight={compactText ? HERO_COMPACT_LINE : undefined} color={colors.onHero}>
             {sub}
           </T>
         ) : null}
@@ -232,7 +247,7 @@ export function Hero({
         <View style={{ height: 8, width: `${pct}%`, borderRadius: 4, backgroundColor: colors.white }} />
       </View>
       {sub ? (
-        <T variant="sub" color={colors.onHero}>
+        <T variant="sub" lineHeight={compactText ? HERO_COMPACT_LINE : undefined} color={colors.onHero}>
           {sub}
         </T>
       ) : null}

@@ -252,6 +252,8 @@ export const shadow = {
   segment: '0 1px 3px rgba(20,21,43,0.12)',
   /** Núm công tắc */
   knob: '0 1px 3px rgba(20,21,43,0.25)',
+  /** Lỗ đục trên cuống vé quà chào mừng (V32-QuaChaoMung `.hole`) */
+  hole: 'inset 0 1px 2px rgba(20,21,43,0.25)',
   /** Logo hãng gắn góc ô minh họa xe */
   logoBadge: '0 2px 6px rgba(20,21,43,0.18)',
   /** Nhãn điểm đi/đến trên bản đồ */

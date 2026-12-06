@@ -137,6 +137,7 @@ export default function LichHenScreen() {
                 title="Quyền truy cập Lịch"
                 trail="done"
                 doneLabel="Đã cho phép"
+                doneChev
                 dimmed={!cal.on}
                 onPress={() => router.push('/quyen-du-lieu')}
                 style={{ minHeight: 60 }}

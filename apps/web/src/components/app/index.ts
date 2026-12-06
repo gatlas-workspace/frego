@@ -12,3 +12,4 @@ export { VehicleArt, type VehicleBrand, type VehicleKind } from "./VehicleArt";
 export { ProviderLogo, type ProviderLogoProps } from "./ProviderLogo";
 export { MerchantLogo, type MerchantLogoKind, type MerchantLogoProps } from "./MerchantLogo";
 export { AdPopup, type AdPopupProps } from "./AdPopup";
+export { HomeCoverDefault, type HomeCoverDefaultProps } from "./HomeCoverDefault";

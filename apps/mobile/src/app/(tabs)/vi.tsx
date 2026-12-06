@@ -96,6 +96,7 @@ export default function WalletScreen() {
             label="Bạn đã tiết kiệm"
             value={<Price amount={saved} size="hero" color={colors.white} />}
             sub={savedSub(profile.savedCount, w?.gifts.length ?? 0)}
+            compactText
             object="wallet"
             objectSize={96}
           />

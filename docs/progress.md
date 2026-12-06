@@ -477,3 +477,33 @@ Luồng: B (front-end). Nhánh cục bộ `dong-bo-may`, commit 1da0eeb (canvas)
   - Tên địa điểm nền vẽ trên canvas: bàn phím và trình đọc màn hình không tới được (đường thay thế: tìm kiếm, danh sách Địa điểm của bạn).
   - Nút định vị bên phải chưa thử được trên máy có quyền vị trí (trình duyệt xem thử không cấp vị trí).
   - Chưa đăng lên frego.expo.app.
+
+## 2026-12-06 · Đợt 9: sửa lệch giao diện theo báo cáo so sánh v3.2 (17b2948 + vòng 2)
+
+- Báo cáo `docs/research/so-sanh-giao-dien-v32-2026-12-06.md`: 109 dòng bảng ↔ màn, không thiếu màn, không lệch lớn; 36 lệch vừa và 121 lệch nhỏ đã qua phản biện (thêm SS-01 thấy qua ảnh chụp).
+- Đã sửa 133 lệch trong hai vòng: mỗi nhóm có agent rà lại so với bảng rồi sửa tiếp.
+  - Thành phần chung, chỉ thêm prop/biến thể mới (chỗ gọi cũ không đổi):
+    - icon `navHome/navTicket/navBell/navUser`, `pinOff`, `zoomIn`, `refresh`, `store`, `calendarCheck`, `calendarX`, `trashBin`, `bike`;
+    - `Halo` có `tone`, mỗi quầng một id gradient riêng (trước đây các quầng trên web dùng chung id nên lấy màu của quầng đầu);
+    - `Button` `surfaceDanger`; `Ticket` `punched/titleAside/titleBelow/note`; `Hero` `compactText`; `ListRow` `doneChev`;
+    - token `shadow.hole`, `st.empty.gapCard`;
+    - `autoPromoChip/autoPromoLabel` trong catalog;
+    - web: `PinMap` `hideActions`, `HomeCoverDefault` (banner mặc định "Sài Gòn tím" tĩnh, token `app-cover-*`).
+  - Màn: chữ Green SM không còn lặp tên hãng; Khám phá: tên ghim Frego không chồng nhau, thẻ trạng thái là hộp quà, thẻ quyền vị trí theo bảng, nút xoá màu đỏ; khối trống và khối cho khách có quầng; Trang chủ có trạng thái "Chưa lấy được vị trí"; web DN xem trước ưu đãi, QT duyệt/kho mã/điểm/ảnh bìa.
+- Kiểm tra: `test` 256 ca xanh (thêm 3 file test core), `typecheck`, `lint` sạch.
+  - Ảnh: Khám phá và Thông báo khách trên `localhost:8081` khớp hơn bảng.
+  - Chưa chụp so phần vòng 2: vé quà chào mừng, Ví, Lịch hẹn, Hồ sơ DN, Ảnh bìa QT. Trình duyệt trong app từ chối mở lại localhost.
+- Chưa làm:
+  - Chờ chủ sản phẩm chốt: G-MK-02 (Green SM nhận điểm đến), QT8-01/02 (đếm quà chào mừng), QT7-01, QT8-07, QT10-01, QT6-01, DN-DK-02, RB-13, nút 52/56, kiểu nút đóng tấm.
+  - Cần ghi thành quyết định: WP-01/02, LD-01..03.
+  - Cần lệnh ghi hoặc dữ liệu mới:
+    - QT2-02, QT5-01;
+    - G-TK-01 (khách không đọc được dịch vụ của mã chào mừng);
+    - G-BG-01, VI-08, QT2-03, QT9-03, DN-DK-01.
+  - Chờ chọn hoặc chưa an toàn:
+    - KP-04 (nón hướng cần đọc la bàn);
+    - RB-05 (bảng không vẽ trạng thái trống khi chưa gõ);
+    - RB-03 (tấm Rủ bạn che thanh tab);
+    - icon nét ô tô (không bảng nào vẽ);
+    - KP-05 (tên dưới chấm, có ghi lý do trong code).
+- Chưa push, chưa deploy (frego.vn và frego.expo.app vẫn bản cũ; 739e5d6 cũng chưa lên frego.expo.app).

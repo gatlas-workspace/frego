@@ -218,6 +218,8 @@ export const icons = {
   calendarX: [r(4, 5, 16, 15, 3), p('M8 3v4'), p('M16 3v4'), p('M4 10h16'), p('m10 13.5 4 4M14 13.5l-4 4')],
   /** Thùng rác nắp liền (V32-KhamPhaHanhTrinh "Xóa dữ liệu khám phá") */
   trashBin: [p('M4.5 7h15M10 4h4M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12M10 11v6M14 11v6')],
+  /** Xe máy nét (chip loại xe "Xe máy", V32-GanVoucherXe) */
+  bike: [p('M6 18.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM18 18.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 15.5l3.5-6h5l3.5 6M9.5 9.5 8 6.5H5.5')],
 } satisfies Record<string, IconShape[]>;
 
 export type IconName = keyof typeof icons;

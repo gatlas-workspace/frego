@@ -439,7 +439,7 @@ function AttachByVehicle({ vehicleClass }: { vehicleClass: VehicleClass }) {
       />
       <Sheet
         title={plan.title}
-        header={<TripMeta lead={<Chip text={kindLabel} tone="brand" size="sm" />} items={tripMetaItems(plan.subtitle)} />}
+        header={<TripMeta lead={<Chip text={kindLabel} tone="brand" size="sm" icon={vehicleClass === 'bike' ? 'bike' : undefined} />} items={tripMetaItems(plan.subtitle)} />}
         contentStyle={{ paddingTop: space[4], paddingHorizontal: space[4], paddingBottom: space[6], gap: space[3] }}
         footer={
           <BottomBar flat>

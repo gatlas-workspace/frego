@@ -56,6 +56,7 @@ export default function QuaChaoMungScreen() {
                 amount={gift.amount ?? brand.welcomeAmount}
                 amountText={gift.amount == null ? gift.amountText : undefined}
                 object="coupon"
+                punched
                 chip={{ text: 'Quà chào mừng' }}
                 title={service ? `Mã ${code} cho chuyến ${service}` : `Mã ${code}`}
                 serviceText={null}

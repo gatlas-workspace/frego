@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useId, useRef, useState, useTransition, type DragEvent, type FormEvent, type ReactNode } from 'react';
 import { brand, coverContrastFromPixels, HOME_COVER_RULES, type AdminRole, type HomeCoverRowView } from '@frego/core';
 import { Button, Callout, Input, RoleGate, Segmented, Status, WebIcon, cx, hasAdminRole } from '@/components/web';
+import { HomeCoverDefault } from '@/components/app';
 import { deleteCoverAction, saveCoverAction } from '../actions';
 
 const ACCEPT = HOME_COVER_RULES.types.join(',');
@@ -382,9 +383,8 @@ export function CoverEditor({ list, cover, defaults, startsText, endsText, greet
                   />
                 </>
               ) : (
-                <div className="flex size-full items-end justify-end bg-app-primary p-3 text-[11px] font-semibold text-app-on-primary-soft">
-                  Ảnh mặc định “Sài Gòn tím” do app vẽ
-                </div>
+                // WebQtAnhBia: ảnh mặc định là banner Trang chủ "Sài Gòn tím" (UiBannerTrangChu) đúng như app vẽ.
+                <HomeCoverDefault width={320} height={172} />
               )}
             </div>
             <div className="absolute inset-x-4 top-10 flex items-center justify-between gap-2">

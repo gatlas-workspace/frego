@@ -872,6 +872,44 @@ export default function ThanhPhan() {
               notchColor={colors.surface}
             />
           </View>
+          <Caption>Vé vừa xé (punched, V32-QuaChaoMung): lỗ bấm 14 trên cuống, cuống dịch −4; giảm chuyển động thì đứng yên.</Caption>
+          <View style={[elevation.e0, { borderRadius: radius.feature, padding: space[4] }]}>
+            <Ticket
+              tone="brand"
+              object="coupon"
+              punched
+              amount={20000}
+              chip={{ text: 'Quà chào mừng' }}
+              title="Mã FREGO20 cho chuyến Be xe máy"
+              serviceText={null}
+              sub="Đã có trong Ví voucher."
+              notchColor={colors.surface}
+            />
+          </View>
+          <Caption>Hàng tên tự dựng (titleBelow, titleAside, V32-MaKhongConDung): chip trạng thái cùng hàng với tên.</Caption>
+          <Ticket
+            tone="brand"
+            inactive
+            stubArt={<BrandLogo kind="grab" size={48} radius={14} frame="badge" />}
+            sourceLabel="Grab"
+            title="Grab"
+            titleBelow={<Chip text="Mã công khai" tone="neu" size="sm" />}
+            titleAside={<Chip text="Tạm ẩn" tone="deal" size="sm" />}
+            serviceText={null}
+          />
+          <Caption>Thân vé một câu (note, V32-QuangCao): 14/20/600, căn giữa theo chiều dọc.</Caption>
+          <View style={[elevation.e0, { borderRadius: radius.feature, padding: space[4] }]}>
+            <Ticket
+              tone="deal"
+              amount={20000}
+              providerId="grab"
+              vehicleClass="car4"
+              title={`Voucher ${formatDiscount(20000)} Grab ô tô chuyến này là quà của Cà phê Mây.`}
+              note
+              serviceText={null}
+              notchColor={colors.surface}
+            />
+          </View>
         </Section>
 
         {/* ───── Thẻ tím ───── */}
@@ -888,6 +926,7 @@ export default function ThanhPhan() {
             label="Bạn đã tiết kiệm"
             value={<Price amount={95000} size="hero" color={colors.white} />}
             sub="Từ 6 chuyến trong tháng 12"
+            compactText
             object="wallet"
             objectSize={96}
           />
@@ -1015,9 +1054,9 @@ export default function ThanhPhan() {
                 ))}
               </Row>
             </Cell>
-            <Cell caption="Bổ sung: pinOff, zoomIn, refresh, store, calendarCheck, calendarX, trashBin">
+            <Cell caption="Bổ sung: pinOff, zoomIn, refresh, store, calendarCheck, calendarX, trashBin, bike">
               <Row gap={space[3]}>
-                {(['pinOff', 'zoomIn', 'refresh', 'store', 'calendarCheck', 'calendarX', 'trashBin'] as const).map((n) => (
+                {(['pinOff', 'zoomIn', 'refresh', 'store', 'calendarCheck', 'calendarX', 'trashBin', 'bike'] as const).map((n) => (
                   <Icon key={n} name={n} size={iconSize.md} />
                 ))}
               </Row>
@@ -1050,6 +1089,7 @@ export default function ThanhPhan() {
               onAction={noop}
             />
             <ListRow lead="mono" mono="VP" title="VPBank" sub="Thẻ tín dụng · hợp mã VPBTRANSPORT" subWrap trail="done" onDone={noop} />
+            <ListRow lead="none" title="Quyền truy cập Lịch" trail="done" doneLabel="Đã cho phép" doneChev onPress={noop} />
             <ListRow
               lead="none"
               title="Voucher tặng riêng"

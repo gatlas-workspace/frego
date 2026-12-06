@@ -46,7 +46,25 @@ export type PinMapProps = {
       saveLabel?: string;
       /** Có → hiện nút phụ "Hủy" cạnh nút lưu (Hồ sơ: thoát chế độ sửa ghim). */
       onCancel?: () => void;
+      /** Báo toạ độ tâm khung mỗi khi kéo/dịch bản đồ (tuỳ chọn). */
+      onCenterChange?: (p: LatLng) => void;
+      hideActions?: false;
       height?: never;
+    }
+  | {
+      /**
+       * Trang cha tự vẽ nút "Hủy"/"Lưu" (Hồ sơ WebDnHoSo: cặp nút sm ở đầu khung).
+       * Bản đồ vẫn kéo được, nhưng không có hàng toạ độ và nút bên dưới.
+       */
+      hideActions: true;
+      readOnly?: false;
+      /** Báo toạ độ tâm khung (đầu ghim) mỗi khi kéo/dịch bản đồ; tâm ban đầu là `initial`. */
+      onCenterChange: (p: LatLng) => void;
+      height?: never;
+      saving?: never;
+      onSave?: never;
+      saveLabel?: never;
+      onCancel?: never;
     }
   | {
       /**
@@ -60,6 +78,8 @@ export type PinMapProps = {
       onSave?: never;
       saveLabel?: never;
       onCancel?: never;
+      onCenterChange?: never;
+      hideActions?: never;
     }
 );
 
@@ -100,7 +120,12 @@ export function PinMap(props: PinMapProps) {
     }
   }
 
-  const panBy = (dx: number, dy: number) => setCenter(unproject(c.x + dx, c.y + dy, zoom));
+  const onCenterChange = props.readOnly ? undefined : props.onCenterChange;
+  const moveTo = (p: LatLng) => {
+    setCenter(p);
+    onCenterChange?.(p);
+  };
+  const panBy = (dx: number, dy: number) => moveTo(unproject(c.x + dx, c.y + dy, zoom));
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture?.(e.pointerId);
     drag.current = { x: e.clientX, y: e.clientY, cx: c.x, cy: c.y };
@@ -108,7 +133,7 @@ export function PinMap(props: PinMapProps) {
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     if (!d) return;
-    setCenter(unproject(d.cx - (e.clientX - d.x), d.cy - (e.clientY - d.y), zoom));
+    moveTo(unproject(d.cx - (e.clientX - d.x), d.cy - (e.clientY - d.y), zoom));
   };
   const onUp = () => {
     drag.current = null;
@@ -174,36 +199,41 @@ export function PinMap(props: PinMapProps) {
     );
   }
 
+  const mapBox = (
+    <div
+      ref={box}
+      role="application"
+      aria-label={
+        ariaLabel ??
+        'Bản đồ ghim vị trí cửa hàng. Kéo bản đồ hoặc dùng phím mũi tên để ghim giữa khung nằm đúng cửa hàng; phím + và − để phóng to, thu nhỏ.'
+      }
+      tabIndex={0}
+      onPointerDown={onDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={onUp}
+      onKeyDown={onKey}
+      className="relative h-[320px] w-full cursor-grab touch-none select-none overflow-hidden rounded-frame border border-line bg-hover outline-offset-2 focus-visible:outline-2 focus-visible:outline-blue active:cursor-grabbing max-[480px]:h-[260px]"
+    >
+      {tileImgs}
+      {pin}
+      <div className="absolute right-2 top-2 flex flex-col gap-1">
+        <Button type="button" variant="secondary" size="sm" aria-label="Phóng to" onClick={() => setZoom((z) => Math.min(MAX_Z, z + 1))}>
+          +
+        </Button>
+        <Button type="button" variant="secondary" size="sm" aria-label="Thu nhỏ" onClick={() => setZoom((z) => Math.max(MIN_Z, z - 1))}>
+          −
+        </Button>
+      </div>
+      {credit}
+    </div>
+  );
+  if (props.hideActions) return mapBox;
+
   const { saving, onSave, saveLabel = 'Lưu vị trí ghim', onCancel } = props;
   return (
     <div className="flex flex-col gap-2">
-      <div
-        ref={box}
-        role="application"
-        aria-label={
-          ariaLabel ??
-          'Bản đồ ghim vị trí cửa hàng. Kéo bản đồ hoặc dùng phím mũi tên để ghim giữa khung nằm đúng cửa hàng; phím + và − để phóng to, thu nhỏ.'
-        }
-        tabIndex={0}
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={onUp}
-        onKeyDown={onKey}
-        className="relative h-[320px] w-full cursor-grab touch-none select-none overflow-hidden rounded-frame border border-line bg-hover outline-offset-2 focus-visible:outline-2 focus-visible:outline-blue active:cursor-grabbing max-[480px]:h-[260px]"
-      >
-        {tileImgs}
-        {pin}
-        <div className="absolute right-2 top-2 flex flex-col gap-1">
-          <Button type="button" variant="secondary" size="sm" aria-label="Phóng to" onClick={() => setZoom((z) => Math.min(MAX_Z, z + 1))}>
-            +
-          </Button>
-          <Button type="button" variant="secondary" size="sm" aria-label="Thu nhỏ" onClick={() => setZoom((z) => Math.max(MIN_Z, z - 1))}>
-            −
-          </Button>
-        </div>
-        {credit}
-      </div>
+      {mapBox}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[12px] text-ink-2 tabular-nums">
           Ghim: {center.lat.toFixed(5)}, {center.lng.toFixed(5)}

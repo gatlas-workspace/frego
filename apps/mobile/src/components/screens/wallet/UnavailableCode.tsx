@@ -55,12 +55,10 @@ export function UnavailableCode(props: UnavailableCodeProps) {
         stubArt={<BrandLogo kind={c.providerId} size={48} radius={14} frame="badge" />}
         sourceLabel={d.providerName}
         title={d.providerName}
+        titleBelow={<Chip text="Mã công khai" tone="neu" size="sm" />}
+        titleAside={<Chip text={stateChip} tone="deal" size="sm" />}
         serviceText={null}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <Chip text="Mã công khai" tone="neu" size="sm" />
-          <Chip text={stateChip} tone="deal" size="sm" />
-        </View>
         <CodeBox code={c.code} struck stateText={expired ? 'đã hết hạn' : 'đang tạm ẩn'} style={{ marginTop: 4 }} />
       </Ticket>
     );

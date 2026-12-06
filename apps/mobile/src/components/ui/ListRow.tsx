@@ -76,6 +76,11 @@ export interface ListRowProps {
   /** Bấm chip "Đã liên kết" (VD mở hộp hỏi huỷ liên kết, V32-LienKet). Không có thì chip chỉ hiển thị. */
   onDone?: () => void;
   /**
+   * Hàng điều hướng có trail = done (V32-LichHen "Quyền truy cập Lịch"): chip `c-good` không icon kèm mũi tên 20 (`ink2`,
+   * mờ thì `muted`). Chỉ có tác dụng khi có `onPress` (cả hàng là link) và không có `onDone`.
+   */
+  doneChev?: boolean;
+  /**
    * Bấm cả hàng: điều hướng (trail chev/external), bật/tắt (trail toggle → role switch), hoặc chọn (truyền `selected`).
    * Không có thì hàng chỉ hiển thị. Hàng có nút riêng (action, done bấm được) thì không nên truyền `onPress` (không lồng nút).
    */
@@ -128,6 +133,7 @@ export function ListRow(props: ListRowProps) {
     onAction,
     doneLabel = 'Đã liên kết',
     onDone,
+    doneChev = false,
     onPress,
     selected,
     accessibilityLabel,
@@ -232,7 +238,15 @@ export function ListRow(props: ListRowProps) {
       </View>
     ) : null;
 
-  const doneChip = <Chip text={doneLabel} tone={dimmed ? 'neu' : 'good'} icon="check" />;
+  const doneLink = doneChev && !!onPress && !onDone;
+  const doneChip = doneLink ? (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Chip text={doneLabel} tone={dimmed ? 'neu' : 'good'} />
+      <Icon name="chev" size={iconSize.md} color={dimmed ? colors.muted : colors.ink2} />
+    </View>
+  ) : (
+    <Chip text={doneLabel} tone={dimmed ? 'neu' : 'good'} icon="check" />
+  );
   const trailEl =
     trail === 'chev' ? (
       <Icon name="chev" size={iconSize.md} color={colors.muted} />

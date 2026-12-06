@@ -72,6 +72,12 @@ export function ProfileForm({ view, members }: { view: BizProfileView; members: 
   const [pinEdit, setPinEdit] = useState(false);
   const [pinResult, setPinResult] = useState<{ ok: boolean; text: string; rereview: number } | null>(null);
   const [pinSaving, startPin] = useTransition();
+  // Tâm khung bản đồ lúc sửa ghim (PinMap báo về); nút "Lưu ghim" ở đầu khung lưu toạ độ này.
+  const [pinCenter, setPinCenter] = useState({ lat: view.lat, lng: view.lng });
+  const startPinEdit = () => {
+    setPinCenter({ lat: view.lat, lng: view.lng });
+    setPinEdit(true);
+  };
   const savePin = (p: { lat: number; lng: number }) =>
     startPin(async () => {
       const r = await savePinAction(p.lat, p.lng);
@@ -217,9 +223,20 @@ export function ProfileForm({ view, members }: { view: BizProfileView; members: 
               <>
                 <Status text={pin.text} tone={pin.tone} />
                 {!pinEdit && !locked ? (
-                  <Button variant="secondary" size="sm" onClick={() => setPinEdit(true)}>
+                  <Button variant="secondary" size="sm" onClick={startPinEdit}>
                     Sửa ghim
                   </Button>
+                ) : null}
+                {/* Bảng WebDnHoSo: khi sửa ghim, cặp "Hủy" / "Lưu ghim" cỡ sm, không icon, ở đầu khung. */}
+                {pinEdit ? (
+                  <>
+                    <Button type="button" variant="secondary" size="sm" disabled={pinSaving} onClick={() => setPinEdit(false)}>
+                      Hủy
+                    </Button>
+                    <Button type="button" size="sm" disabled={pinSaving} onClick={() => savePin(pinCenter)}>
+                      {pinSaving ? 'Đang lưu…' : 'Lưu ghim'}
+                    </Button>
+                  </>
                 ) : null}
               </>
             }
@@ -233,10 +250,8 @@ export function ProfileForm({ view, members }: { view: BizProfileView; members: 
             {pinEdit ? (
               <PinMap
                 initial={{ lat: view.lat, lng: view.lng }}
-                saving={pinSaving}
-                onSave={savePin}
-                onCancel={() => setPinEdit(false)}
-                saveLabel="Lưu ghim"
+                hideActions
+                onCenterChange={setPinCenter}
                 ariaLabel="Bản đồ sửa ghim cửa hàng. Kéo bản đồ hoặc dùng phím mũi tên để ghim giữa khung nằm đúng cửa quán; phím + và − để phóng to, thu nhỏ."
               />
             ) : (

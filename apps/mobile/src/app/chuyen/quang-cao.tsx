@@ -96,6 +96,7 @@ export default function SponsorAdScreen() {
         providerId={openView.providerId}
         vehicleClass={openView.vehicleClass}
         title={ad.giftText}
+        note
         serviceText={null}
         notchColor={colors.surface}
       />
