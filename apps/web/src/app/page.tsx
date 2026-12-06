@@ -42,9 +42,9 @@ export default function Page() {
     <LandingShell>
       <LandingJsonLd description={DESCRIPTION} />
       <Hero />
-      <HowItWorks />
-      <CodeSources />
       <Sponsored />
+      <CodeSources />
+      <HowItWorks />
       <Rewards />
       <Promises />
       <BusinessBand />

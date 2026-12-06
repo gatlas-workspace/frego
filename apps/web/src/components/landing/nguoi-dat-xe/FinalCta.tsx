@@ -8,7 +8,7 @@ export function FinalCta() {
     <section id="dung-ngay" aria-labelledby="h-final" className="pb-28">
       <Wrap>
         <FinalCta32
-          title={<>Chuyến tới, gắn voucher trước khi&nbsp;đặt.</>}
+          title={<>Mở bản đồ, xem quanh bạn có quán&nbsp;nào.</>}
           lead={
             <>
               Đăng nhập lần đầu để nhận {brand.welcomeCode} giảm {formatVnd(brand.welcomeAmount)}, dành cho{" "}

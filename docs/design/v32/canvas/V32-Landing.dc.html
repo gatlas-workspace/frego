@@ -84,7 +84,7 @@ html{scroll-behavior:smooth}
 /* Bố cục trang */
 .wrap{max-width:1264px;margin:0 auto;padding:0 32px}
 .sec{padding:112px 0}
-.lp-h1{font-size:64px;line-height:72px;font-weight:800;letter-spacing:-.025em}
+.lp-h1{font-size:62px;line-height:68px;font-weight:800;letter-spacing:-.025em}
 .lp-h2{font-size:40px;line-height:48px;font-weight:700;letter-spacing:-.02em}
 .lp-lead{font-size:19px;line-height:30px;color:#4A4E66}
 .eyebrow{font-size:14px;line-height:20px;font-weight:700;color:#3D3BD4}
@@ -100,7 +100,7 @@ html{scroll-behavior:smooth}
 .mnav-panel{position:absolute;right:0;top:52px;width:240px;padding:8px;border-radius:20px;display:flex;flex-direction:column;z-index:5}
 .hero-grid{display:flex;align-items:center;justify-content:space-between;gap:56px}
 .hero-copy{flex:0 1 600px;min-width:0;display:flex;flex-direction:column;gap:28px}
-.hero-art{flex:0 0 520px;position:relative;display:flex;justify-content:center}
+.hero-art{flex:0 0 540px;position:relative;height:600px;border-radius:40px;background:#3D3BD4}
 .cta-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
 .step{border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:16px}
@@ -126,10 +126,89 @@ html{scroll-behavior:smooth}
 .foot a{min-height:36px;display:flex;align-items:center;font-size:14px;font-weight:500;color:#4A4E66}
 .foot-base{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
 .tk-list{display:flex;flex-direction:column;gap:12px}
+/* Khung điện thoại (giống landing cũ): viền tối, tai thỏ, màn 390×844 thu 0,7795 */
+.dev{position:relative;width:324px;height:678px;padding:10px;border-radius:54px;background:#14152B;box-shadow:0 40px 80px -30px rgba(20,21,43,.55),inset 0 0 0 2px #2A2C48}
+.dev-scr{position:relative;width:304px;height:658px;border-radius:44px;overflow:hidden;background:#F4F5FA}
+.dev-in{width:390px;height:844px;transform:scale(.7795);transform-origin:0 0}
+.dev-notch{position:absolute;left:50%;top:20px;width:96px;height:26px;margin-left:-48px;border-radius:13px;background:#14152B;z-index:9}
+.scr{position:relative;width:390px;height:844px;overflow:hidden;display:flex;flex-direction:column;color:#14152B;text-align:left}
+.scr main>*,.scr>div>*{flex-shrink:0}
+.sg-num{font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1,"lnum" 1}
+.stage-bg{position:absolute;inset:0;border-radius:40px;overflow:hidden}
+.stage-chip{position:absolute;left:20px;top:20px;background:rgba(255,255,255,.16);color:#FFFFFF}
+.float{position:absolute;z-index:2}
+.kp-fl{color:#14152B}
+.scr *{scrollbar-width:none}
+.scr ::-webkit-scrollbar{display:none}
+.hero-pill{align-self:flex-start;display:flex;align-items:center;gap:8px;min-height:36px;padding:4px 14px 4px 6px;border-radius:18px;background:#FFFFFF;box-shadow:0 1px 2px rgba(20,21,43,.06),0 6px 14px -8px rgba(41,43,120,.3);font-size:14px;line-height:20px;font-weight:700;color:#4A4E66}
+.hero-pill-tag{height:24px;padding:0 10px;border-radius:12px;background:#ECEBFF;color:#2E2CB0;font-size:12px;font-weight:800;display:flex;align-items:center;flex:none}
+.hero-logo{width:40px;height:40px;flex:none;border-radius:12px;background:#FFFFFF;border:2px solid #FFFFFF;box-shadow:0 2px 6px rgba(20,21,43,.14);object-fit:cover;display:block}
+/* Màn Khám phá trong khung máy (chép từ bảng V32-KhamPha, sửa theo DECISIONS #31, #32, #34, #38) */
+.fchip{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #E8EAF2;background:#FFFFFF;color:#14152B;display:inline-flex;align-items:center;gap:6px;font-size:14px;line-height:20px;font-weight:600;white-space:nowrap}
+.fchip.on{background:#14152B;border-color:#14152B;color:#FFFFFF}
+.kp-map{position:absolute;inset:0}
+.kp-layer{position:absolute;inset:0}
+.kp-km{position:absolute;transform:translate(-50%,-50%);padding:2px 8px;border-radius:8px;font-size:12px;line-height:16px;font-weight:800;color:#3D3BD4;white-space:nowrap}
+.kp-halo{text-shadow:0 0 3px #FFFFFF,0 0 3px #FFFFFF,0 0 3px #FFFFFF}
+.kp-at{position:absolute}
+.kp-at-gp{z-index:1;transform:translate(-50%,-11px)}
+.kp-gp{display:flex;flex-direction:column;align-items:center;gap:2px}
+.kp-gp-dot{width:22px;height:22px;border-radius:11px;border:1.5px solid #FFFFFF;box-shadow:0 1px 3px rgba(20,21,43,.3);display:flex;align-items:center;justify-content:center}
+.kp-gp-name{font-size:10px;line-height:14px;font-weight:400;color:#5F6368;white-space:nowrap}
+.kp-at-fav{z-index:2;transform:translate(-50%,-22px)}
+.kp-at-deal{z-index:3;transform:translate(-50%,-100%)}
+.kp-fav{min-width:44px;display:flex;flex-direction:column;align-items:center;gap:4px;color:#3D3BD4}
+.kp-fav-box{position:relative;width:44px;height:44px;border-radius:14px;background:#FFFFFF;border:1px solid #EEF0F5;box-shadow:0 6px 14px -4px rgba(20,21,43,.35);display:flex;align-items:center;justify-content:center}
+.kp-fav-tile{width:32px;height:32px;border-radius:10px;background:#ECEBFF;display:flex;align-items:center;justify-content:center}
+.kp-fav-name{font-size:12px;line-height:16px;font-weight:800;white-space:nowrap}
+.kp-heart{position:absolute;right:-6px;bottom:-6px;width:20px;height:20px;border-radius:10px;background:#D63A3A;border:2px solid #FFFFFF;display:flex;align-items:center;justify-content:center}
+.kp-heart-top{top:-8px;bottom:auto}
+.kp-deal{min-width:44px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.kp-pill{position:relative;display:flex;align-items:center;gap:6px;height:38px;padding:0 12px 0 4px;border-radius:19px;background:#FFFFFF;border:1px solid #EEF0F5;box-shadow:0 1px 2px rgba(20,21,43,.06),0 8px 16px -8px rgba(20,21,43,.4)}
+.kp-pill-ic{flex:none;width:30px;height:30px;border-radius:15px;background:#FFF0E5;display:flex;align-items:center;justify-content:center}
+.kp-pill-amt{font-size:13px;line-height:18px;font-weight:800;color:#9A3412;white-space:nowrap}
+.kp-tail{display:block;width:0;height:0;margin-top:-1px;border-left:7px solid transparent;border-right:7px solid transparent;border-top:8px solid #FFFFFF;filter:drop-shadow(0 2px 1px rgba(20,21,43,.12))}
+.kp-me{position:absolute;width:18px;height:18px;transform:translate(-50%,-50%);z-index:2}
+.kp-me-dot{position:absolute;inset:0;border-radius:9px;background:#3D3BD4;border:3px solid #FFFFFF;box-shadow:0 2px 6px rgba(20,21,43,.3)}
+.kp-top{position:absolute;top:52px;left:16px;right:16px;z-index:4;display:flex;flex-direction:column;gap:10px}
+.kp-status{flex:1;min-width:0;min-height:56px;padding:3px 4px 3px 3px;border-radius:16px;display:flex;align-items:center;gap:6px;color:#14152B}
+.kp-sq{flex:none;width:46px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;color:#14152B}
+.kp-tile{flex:none;width:40px;height:40px;border-radius:12px;background:#ECEBFF;display:flex;align-items:center;justify-content:center}
+.kp-tile-lg{width:48px;height:48px;border-radius:14px}
+.kp-chips{display:flex;gap:8px;overflow:hidden;margin:0 -16px;padding:2px 16px 6px}
+.kp-chips .fchip{padding:0 16px;box-shadow:0 6px 14px -8px rgba(20,21,43,.3)}
+.kp-bottom{position:absolute;left:16px;right:16px;bottom:40px;z-index:4;display:flex;flex-direction:column;gap:10px}
+.kp-round{flex:none;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;color:#3D3BD4}
+.kp-find{height:52px;padding:0 16px;border-radius:16px;display:flex;align-items:center;gap:10px;color:#62677E;font-size:16px;line-height:22px}
+/* Phần Khám phá trên landing */
+.kp-panel{position:relative;border-radius:40px;padding:72px;display:flex;align-items:center;justify-content:space-between;gap:56px}
+.kp-copy{flex:0 1 520px;min-width:0;display:flex;flex-direction:column;gap:24px}
+.kp-art{flex:0 0 460px;position:relative;display:flex;justify-content:center}
+.kp-feat{display:flex;flex-direction:column;gap:20px}
+.kp-feat li{display:flex;gap:16px;align-items:flex-start}
+.kp-feat-ic{flex:none;width:56px;height:56px;border-radius:18px;background:#FFFFFF;display:flex;align-items:center;justify-content:center}
+.kp-feat-ic .o3{width:42px;height:42px}
+/* Nguồn mã ghép với mockup So giá: 3 thẻ xếp dọc, icon trái chữ phải; điện thoại nhỏ thì icon lên trên như bản gốc */
+.ma-cards{grid-template-columns:minmax(0,1fr);gap:14px}
+.ma-cards>div{display:grid !important;grid-template-columns:auto minmax(0,1fr);gap:4px 18px !important;align-items:start;padding:20px 22px !important}
+.ma-cards>div>span:first-child{grid-row:span 2;align-self:center}
+@media (max-width:640px){.ma-cards>div{display:flex !important;gap:14px !important}}
+/* máy bên trái, chữ bên phải; khi xếp dọc (<=1100) chữ vẫn lên trước vì .hero-grid đổi sang column */
+.cd-grid{flex-direction:row-reverse}
+/* mockup So giá đặt nghiêng (góc 3/4) thay vì nhìn thẳng; cạnh máy dày hiện bằng bóng lệch trái */
+.dev-tilt{transform:perspective(2000px) rotateY(18deg) rotateX(8deg) rotateZ(-5deg);transform-origin:50% 40%}
+.dev-tilt .dev{box-shadow:-10px 8px 0 -1px #0B0C1C,-14px 34px 60px -18px rgba(20,21,43,.55),inset 0 0 0 2px #2A2C48}
+/* h1 hai dòng: cột chữ hẹp dần từ 1440 xuống 1101 nên cỡ chữ co theo, tối đa 62px */
+@media (min-width:1101px){.lp-h1{font-size:min(62px,calc(5.8vw - 16px));line-height:1.1}}
 @media (max-width:1100px){
 .hero-grid{flex-direction:column;align-items:stretch}
 .hero-copy{flex:none}
-.hero-art{flex:none;width:100%}
+.nav-links,.nav-right .hide-m{display:none}
+.mnav{display:block}
+.hero-art{flex:none;width:100%;max-width:540px;margin:24px auto 0}
+.kp-panel{flex-direction:column;align-items:stretch;padding:56px 48px}
+.kp-copy{flex:none}
+.kp-art{flex:none;width:100%}
 .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
 .split{flex-direction:column;align-items:stretch}
 .split.flip{flex-direction:column-reverse}
@@ -138,8 +217,6 @@ html{scroll-behavior:smooth}
 .final{flex-direction:column;align-items:flex-start;padding:48px 40px}
 }
 @media (max-width:860px){
-.nav-links,.nav-right .hide-m{display:none}
-.mnav{display:block}
 .three{grid-template-columns:minmax(0,1fr)}
 .after{flex-direction:column;align-items:stretch;padding:24px}
 .biz{flex-direction:column;align-items:flex-start;padding:28px 24px}
@@ -149,7 +226,7 @@ html{scroll-behavior:smooth}
 @media (max-width:640px){
 .wrap{padding:0 20px}
 .sec{padding:72px 0}
-.lp-h1{font-size:38px;line-height:46px}
+.lp-h1{font-size:35px;line-height:43px}
 .lp-h2{font-size:30px;line-height:38px}
 .lp-lead{font-size:17px;line-height:27px}
 .steps,.promises{grid-template-columns:minmax(0,1fr)}
@@ -158,7 +235,12 @@ html{scroll-behavior:smooth}
 .step .tile img{width:44px!important;height:44px!important}
 .step-txt{gap:4px}
 .cta-row .btn{width:100%}
-.phone{transform:scale(.86);transform-origin:top center;margin-bottom:-110px}
+.hero-art{height:560px;margin-bottom:96px}
+.hero-art .dev,.kp-art .dev{transform:scale(.9);transform-origin:50% 0}
+.fl-tr,.kp-fl,.stage-chip{display:none!important}
+.fl-bl{left:50%!important;top:auto!important;bottom:-84px;width:300px!important;transform:translateX(-50%) rotate(-2deg)!important}
+.kp-panel{padding:40px 20px 0;border-radius:28px;overflow:hidden}
+.kp-art{height:600px}
 .tk-list{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:4px 20px 8px}
 .tk-list>*{flex:0 0 88%;scroll-snap-align:start}
 .qpanel{padding:20px!important}
@@ -173,8 +255,9 @@ html{scroll-behavior:smooth}
 <div class="wrap nav">
 <a href="#dau-trang" aria-label="Frego, về đầu trang" style="min-height:44px;display:flex;align-items:center;gap:10px;color:#14152B"><img src="/_blob/962e8ab7e43feeace4a817023e926ebe" alt="" width="36" height="36" style="width:36px;height:36px;border-radius:11px;display:block"><span style="font-size:22px;line-height:28px;font-weight:800;letter-spacing:-.02em" aria-hidden="true">Fre<span style="color:#3D3BD4">go</span></span></a>
 <nav aria-label="Mục chính" class="nav-links">
-<a class="nav-link" href="#cach-dung">Cách dùng</a>
+<a class="nav-link" href="#kham-pha">Khám phá</a>
 <a class="nav-link" href="#quan-tang-ma">Quán tặng mã</a>
+<a class="nav-link" href="#cach-dung">Cách dùng</a>
 <a class="nav-link" href="#diem-thuong">Điểm thưởng</a>
 <a class="nav-link" href="#cau-hoi">Câu hỏi</a>
 </nav>
@@ -184,8 +267,9 @@ html{scroll-behavior:smooth}
 <details class="mnav">
 <summary aria-label="Mở menu"><svg class="ic24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"></path><path d="M4 12h16"></path><path d="M4 17h16"></path></svg></summary>
 <nav aria-label="Mục chính trên điện thoại" class="mnav-panel e1">
-<a class="nav-link" href="#cach-dung">Cách dùng</a>
+<a class="nav-link" href="#kham-pha">Khám phá</a>
 <a class="nav-link" href="#quan-tang-ma">Quán tặng mã</a>
+<a class="nav-link" href="#cach-dung">Cách dùng</a>
 <a class="nav-link" href="#diem-thuong">Điểm thưởng</a>
 <a class="nav-link" href="#cau-hoi">Câu hỏi</a>
 <a class="nav-link" href="https://frego.expo.app" style="color:#3D3BD4;font-weight:700">Dùng ngay</a>
@@ -196,12 +280,12 @@ html{scroll-behavior:smooth}
 </header>
 
 <main>
-<section aria-labelledby="h-hero" style="background:#F4F5FA;padding:72px 0 96px">
+<section id="kham-pha" aria-labelledby="h-hero" style="background:#F4F5FA;padding:72px 0 120px">
 <div class="wrap hero-grid">
 <div class="hero-copy">
-<span class="chip c-brand" style="align-self:flex-start;height:32px;padding:0 14px;font-size:13px">Miễn phí · Ở TP.HCM</span>
-<h1 id="h-hero" class="lp-h1">Gắn voucher trước, so giá&nbsp;sau.</h1>
-<p class="lp-lead">Mã của Grab, Be, Green SM và quà nhãn hàng tặng riêng. Gắn mã rồi mới so giá, nên giá bạn thấy là giá sau&nbsp;giảm.</p>
+<p class="hero-pill"><span class="hero-pill-tag">Khám phá</span>Bản đồ quán tặng mã ở TP.HCM</p>
+<h1 id="h-hero" class="lp-h1" style="font-size: 52px">Vi vu Khám phá,<br><span style="color: rgb(61, 59, 212)">cùng voucher giảm giá.</span></h1>
+<p class="lp-lead" style="max-width:560px">Mở bản đồ xem quán quanh bạn đang tặng mã đi xe. Đặt xe tới đó, Frego gắn sẵn voucher Grab, Be, Green SM nên giá bạn thấy đã trừ&nbsp;mã.</p>
 <div style="display:flex;flex-direction:column;gap:12px">
 <div class="cta-row">
 <a href="https://frego.expo.app" class="btn btn-lg">Dùng ngay, miễn phí<svg class="ic20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></a>
@@ -209,122 +293,163 @@ html{scroll-behavior:smooth}
 </div>
 <p class="t-sub">Chạy trên trình duyệt, đăng nhập bằng số điện thoại. App iOS, Android: sắp&nbsp;có.</p>
 </div>
-<div class="tk e1" style="max-width:460px">
-<div class="tk-stub stub-brand"><img class="o3" src="/_blob/5b8d260343eba656d3c9c331db565eff" alt="" width="40" height="40" style="width:40px;height:40px"><span class="p-card">−20.000<span class="dd">đ</span></span><span class="t-label">Frego</span></div>
-<span aria-hidden="true" class="tk-n t"></span><span aria-hidden="true" class="tk-n b"></span>
-<div class="tk-body" style="justify-content:center">
-<p class="t-sub">Dùng cho Be xe máy</p>
-<p class="t-card">Quà chào mừng FREGO20</p>
-<p class="t-sub">Đăng nhập lần đầu để nhận. 50 suất, hết suất thì&nbsp;dừng.</p>
-</div>
-</div>
-<div style="display:flex;flex-direction:column;gap:8px">
-<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-<span style="display:flex;align-items:center;gap:6px" aria-hidden="true"><img src="/_blob/ab80fec63726111eceb73d887e9d77d3" alt="" width="32" height="32" style="width:32px;height:32px;border-radius:10px;display:block"><img src="/_blob/b90207cb2c67cd6f805f575a4eb5b032" alt="" width="32" height="32" style="width:32px;height:32px;border-radius:10px;display:block"><img src="/_blob/a3e7501ff13d903a509fd9e9085ab27b" alt="" width="32" height="32" style="width:32px;height:32px;border-radius:10px;display:block"></span>
-<p class="t-meta" style="color:#14152B">Dùng với app Grab, Be, Green SM bạn đang&nbsp;có.</p>
-</div>
-<p class="t-sub">Ứng dụng độc lập, không thuộc Grab, Be hay Green&nbsp;SM.</p>
+<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:4px">
+<span style="display:flex;gap:6px" aria-hidden="true"><img class="hero-logo" src="/_blob/ab80fec63726111eceb73d887e9d77d3" alt="" width="40" height="40"><img class="hero-logo" src="/_blob/b90207cb2c67cd6f805f575a4eb5b032" alt="" width="40" height="40"><img class="hero-logo" src="/_blob/a3e7501ff13d903a509fd9e9085ab27b" alt="" width="40" height="40"></span>
+<p class="t-body" style="color:#4A4E66">Dùng với app Grab, Be, Green SM bạn đang&nbsp;có.<br>Ứng dụng độc lập, không thuộc Grab, Be hay Green&nbsp;SM.</p>
 </div>
 </div>
 
 <div class="hero-art">
-<div class="phone" role="img" aria-label="Màn So giá sau voucher của Frego, minh hoạ: tuyến Landmark 81 tới Chợ Bến Thành, xe máy. Be khoảng 7.000 đồng sau khi trừ 20.000 đồng mã FREGO20, rẻ nhất. Grab khoảng 21.000 đồng sau khi trừ 10.000 đồng mã của Quán bún Ngõ Nhỏ. Green SM tự giảm 25%, chưa có giá khu này." style="position:relative;width:380px;border-radius:44px;background:#FFFFFF;padding:10px;box-shadow:0 1px 2px rgba(20,21,43,.06),0 40px 80px -36px rgba(20,21,43,.45),0 0 0 1px #E8EAF2">
-<div style="border-radius:34px;background:#F4F5FA;overflow:hidden;display:flex;flex-direction:column">
-<div style="padding:22px 18px 14px;background:#FFFFFF;display:flex;flex-direction:column;gap:12px">
-<div style="display:flex;align-items:center;justify-content:space-between"><p class="t-screen">So giá sau voucher</p><span class="chip c-neu">Minh hoạ</span></div>
-<div class="e0" style="border-radius:16px;padding:10px 12px;display:flex;gap:10px;align-items:stretch">
-<span aria-hidden="true" style="flex:none;width:12px;display:flex;flex-direction:column;align-items:center;padding:5px 0"><span style="width:10px;height:10px;border-radius:5px;border:2.5px solid #3D3BD4"></span><span style="flex:1;width:2px;margin:3px 0;background:repeating-linear-gradient(#C9CDD8 0 3px,transparent 3px 6px)"></span><span style="width:10px;height:10px;border-radius:3px;background:#3D3BD4"></span></span>
-<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px"><span class="t-card" style="font-weight:600">Landmark 81</span><span class="t-card">Chợ Bến Thành</span></span>
-<span class="t-sub" style="align-self:flex-end;white-space:nowrap">5,8 km · ~20 phút</span>
-</div>
-<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
-<span class="sel-on" style="border-radius:16px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><img class="o3" src="/_blob/e5c073976b9f6160fcc47d28b9246a0d" alt="" width="40" height="40" style="width:40px;height:40px;transform:translateY(.4%) scale(.87)"><span class="t-label" style="color:#14152B">Xe máy</span></span>
-<span class="sel-off" style="border-radius:16px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><img class="o3" src="/_blob/da69342baf1e4559560d78a35a81ced9" alt="" width="40" height="40" style="width:40px;height:40px;transform:translateY(4.9%) scale(1.12)"><span class="t-label" style="color:#14152B">Ô tô 4 chỗ</span></span>
-<span class="sel-off" style="border-radius:16px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><img class="o3" src="/_blob/f749e28b583e43765a0a802f7805bbec" alt="" width="40" height="40" style="width:40px;height:40px;transform:translateY(1.6%) scale(1)"><span class="t-label" style="color:#14152B">Ô tô 7 chỗ</span></span>
-</div>
-</div>
-<div style="padding:14px 14px 0;display:flex;flex-direction:column;gap:8px">
-<div class="sel-on" style="min-height:76px;padding:10px 14px 10px 10px;border-radius:16px;display:flex;align-items:center;gap:12px">
-<span class="vt"><span class="vt-box"><img class="o3" src="/_blob/6a4400acbb8229222a7ff9de755edcaf" alt="" width="44" height="44" style="width:44px;height:44px;transform:translateY(.4%) scale(.87)"></span><img class="vt-logo" src="/_blob/b90207cb2c67cd6f805f575a4eb5b032" alt="" width="24" height="24"></span>
-<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="display:flex;align-items:center;gap:6px"><span class="t-card">Be</span><span class="chip c-good" style="height:24px">Rẻ nhất</span></span><span class="t-sub">FREGO20</span></span>
-<span style="flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="p-card"><span class="ap">~</span>7.000<span class="dd">đ</span></span><span class="chip c-deal" style="height:24px;padding:0 8px">−20.000đ</span></span>
-</div>
-<div class="sel-off" style="min-height:76px;padding:10px 14px 10px 10px;border-radius:16px;display:flex;align-items:center;gap:12px">
-<span class="vt"><span class="vt-box"><img class="o3" src="/_blob/b47ab929d5d6d9f6c13df39361aaf922" alt="" width="44" height="44" style="width:44px;height:44px;transform:translateY(.4%) scale(.87)"></span><img class="vt-logo" src="/_blob/ab80fec63726111eceb73d887e9d77d3" alt="" width="24" height="24"></span>
-<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span class="t-card">Grab</span><span class="t-sub">Quán bún Ngõ Nhỏ</span></span>
-<span style="flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="p-row"><span class="ap">~</span>21.000<span class="dd">đ</span></span><span class="chip c-deal" style="height:24px;padding:0 8px">−10.000đ</span></span>
-</div>
-<div style="min-height:76px;padding:10px 14px 10px 10px;border-radius:16px;border:2px dashed #C9CDD8;background:#FFFFFF;display:flex;align-items:center;gap:12px">
-<span class="vt"><span class="vt-box"><img class="o3" src="/_blob/4d8b010d85fecf7934f7f6d683e58c39" alt="" width="44" height="44" style="width:44px;height:44px;transform:translateY(.4%) scale(.87)"></span><img class="vt-logo" src="/_blob/a3e7501ff13d903a509fd9e9085ab27b" alt="" width="24" height="24"></span>
-<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span class="t-card">Green SM</span><span class="t-sub">Tự giảm 25%, không cần mã</span></span>
-<span class="chip c-brand" style="height:24px;flex:none">Báo giá ×2</span>
-</div>
-<p class="t-sub" style="padding:2px 4px 18px;color:#62677E">Giá là ước tính sau voucher; giá cuối cùng do app hãng hiển&nbsp;thị.</p>
-</div>
-</div>
-</div>
-</div>
-</div>
-</section>
+<div class="stage-bg" aria-hidden="true"><svg viewBox="0 0 540 600" width="540" height="600" preserveAspectRatio="xMaxYMin slice" style="position:absolute;left:0;top:0;width:100%;height:100%;display:block"><circle cx="520" cy="40" r="170" fill="#4B49E0"></circle><circle cx="40" cy="600" r="150" fill="#5A58EA"></circle></svg></div>
+<div style="position:absolute;left:50%;top:-26px;margin-left:-162px">
+<div class="dev" role="img" aria-label="Màn Khám phá của Frego, minh hoạ: bản đồ quanh Chợ Bến Thành với vòng 1 km quanh vị trí của bạn; 4 quán đang tặng mã từ 10.000 đến 20.000 đồng; Công viên 23/9 là nơi bạn thích; ô tìm quán, địa điểm ở cuối màn.">
+<div class="dev-scr" aria-hidden="true"><div class="dev-in">
+<div class="scr" style="background:#EEF1F4">
+<div style="position:relative;flex:1;min-height:0;overflow:hidden">
 
-<section id="cach-dung" aria-labelledby="h-cach-dung" class="sec">
-<div class="wrap" style="display:flex;flex-direction:column;gap:48px">
-<div style="display:flex;flex-direction:column;gap:16px;max-width:720px">
-<p class="eyebrow">Cách dùng</p>
-<h2 id="h-cach-dung" class="lp-h2">Bốn bước trước mỗi chuyến</h2>
-<p class="lp-lead">Frego không đặt xe thay bạn. Frego tìm mã, trừ sẵn vào giá, rồi mở app hãng cho&nbsp;bạn.</p>
-</div>
-<ol class="steps">
-<li class="e1 step"><span class="tile" style="width:72px;height:72px"><img class="o3" src="/_blob/efed6dbfaa2be636045f9e1a2a3189fd" alt="" width="56" height="56" style="width:56px;height:56px"></span><div class="step-txt"><span class="t-label" style="color:#3D3BD4">Bước 1</span><h3 class="t-sec">Nhập điểm đến</h3><p class="t-body" style="color:#4A4E66">Gõ nơi bạn muốn tới hoặc chọn trên bản&nbsp;đồ.</p></div></li>
-<li class="e1 step"><span class="tile" style="width:72px;height:72px"><img class="o3" src="/_blob/9ab4580c5da6979105201a8be1f981af" alt="" width="56" height="56" style="width:56px;height:56px"></span><div class="step-txt"><span class="t-label" style="color:#3D3BD4">Bước 2</span><h3 class="t-sec">Gắn voucher</h3><p class="t-body" style="color:#4A4E66">Frego gắn sẵn mã giảm nhiều nhất cho từng hãng và loại xe. Bạn đổi được.</p></div></li>
-<li class="e1 step"><span class="tile" style="width:72px;height:72px"><img class="o3" src="/_blob/0da51f0edfa31cabb550a0c4e312f361" alt="" width="56" height="56" style="width:56px;height:56px"></span><div class="step-txt"><span class="t-label" style="color:#3D3BD4">Bước 3</span><h3 class="t-sec">So giá sau voucher</h3><p class="t-body" style="color:#4A4E66">Giá bạn thấy đã trừ mã. Hãng rẻ nhất có nhãn “Rẻ&nbsp;nhất”.</p></div></li>
-<li class="e1 step"><span class="tile" style="width:72px;height:72px"><img class="o3" src="/_blob/e5c073976b9f6160fcc47d28b9246a0d" alt="" width="56" height="56" style="width:56px;height:56px;transform:translateY(.4%) scale(.87)"></span><div class="step-txt"><span class="t-label" style="color:#3D3BD4">Bước 4</span><h3 class="t-sec">Mở app hãng kèm mã</h3><p class="t-body" style="color:#4A4E66">Grab mở sẵn điểm đến. Với Be, Green SM, Frego chép sẵn địa chỉ để bạn&nbsp;dán.</p></div></li>
-</ol>
-<div class="after hero">
-<span class="tile" style="width:88px;height:88px;border-radius:24px;background:rgba(255,255,255,.14)"><img class="o3" src="/_blob/597bc0dc2401ed8409582c10b2ed288f" alt="" width="64" height="64" style="width:64px;height:64px"></span>
-<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
-<p class="t-label" style="color:#E3E2FF">Sau chuyến</p>
-<h3 class="t-screen" style="font-size:22px;line-height:30px">Báo giá thật để nhận điểm</h3>
-<p class="t-body" style="color:#E3E2FF">Frego nhắc bạn báo số tiền đã trả. Càng nhiều người báo, giá ước tính càng sát.</p>
-</div>
-<div aria-hidden="true" style="flex:0 0 340px;max-width:100%;border-radius:20px;background:#FFFFFF;color:#14152B;padding:14px 16px;display:flex;gap:12px;align-items:center">
-<img src="/_blob/962e8ab7e43feeace4a817023e926ebe" alt="" width="36" height="36" style="width:36px;height:36px;border-radius:11px;display:block;flex:none">
-<span style="flex:1;min-width:0;display:flex;flex-direction:column"><span class="t-card" style="font-size:14px;line-height:20px">Chuyến Be với mã FREGO20 thế nào?</span><span class="t-sub">Chạm để báo giá</span></span>
-<span class="chip c-brand" style="flex:none">+10 điểm</span>
-</div>
-</div>
-</div>
-</section>
 
-<section id="ma" aria-labelledby="h-ma" class="sec" style="background:#F4F5FA">
-<div class="wrap" style="display:flex;flex-direction:column;gap:48px">
-<div style="display:flex;flex-direction:column;gap:16px;max-width:720px">
-<p class="eyebrow">Nguồn mã</p>
-<h2 id="h-ma" class="lp-h2">Chỉ hiện mã bạn dùng được</h2>
-<p class="lp-lead">Mỗi hãng dùng 1 mã mỗi chuyến. Frego chọn mã giảm nhiều nhất cho hãng và loại xe bạn&nbsp;chọn.</p>
+<div class="kp-map" style="transform:translateY(0px)">
+<div class="kp-layer"><svg viewBox="0 0 390 844" width="390" height="844" preserveAspectRatio="xMidYMin slice" style="display:block">
+<rect width="390" height="844" fill="#EEF1F4"></rect>
+<path d="M304 0C344 120 282 236 332 364S402 520 360 640S330 780 352 844H390V0Z" fill="#D6E6F5"></path>
+<rect x="24" y="116" width="76" height="58" rx="10" fill="#DCEBDD"></rect>
+<rect x="222" y="178" width="62" height="50" rx="10" fill="#DCEBDD"></rect>
+<rect x="36" y="566" width="112" height="72" rx="12" fill="#DCEBDD"></rect>
+<rect x="120" y="368" width="58" height="38" rx="6" fill="#E1E4EB"></rect>
+<g stroke="#FFFFFF" stroke-width="10" fill="none" stroke-linecap="round"><path d="M0 256L390 200"></path><path d="M72 0L152 844"></path><path d="M0 560L330 500"></path><path d="M216 0L240 844"></path><path d="M0 732L390 668"></path></g>
+<g stroke="#FFFFFF" stroke-width="5" fill="none" stroke-linecap="round"><path d="M0 462L300 406"></path></g>
+<g stroke="#FFFFFF" stroke-width="4" fill="none" stroke-linecap="round"><path d="M112 0L96 844"></path><path d="M150 636L390 604"></path><path d="M0 150L204 122"></path><path d="M262 286L390 306"></path><path d="M30 844L48 600"></path><path d="M268 0L292 330"></path><path d="M0 340L110 326"></path></g>
+<g font-family="'Be Vietnam Pro','Segoe UI',system-ui,sans-serif" font-size="12" font-weight="600" fill="#62677E">
+<text x="24" y="452" transform="rotate(-10.6 24 452)">Lê Thánh Tôn</text>
+<text x="20" y="249" transform="rotate(-8.2 20 249)">Lê Lợi</text>
+<text x="233" y="560" transform="rotate(88 233 560)">Nam Kỳ Khởi Nghĩa</text>
+<text x="112" y="360">Chợ Bến Thành</text>
+</g>
+</svg></div>
+
+
+
+<div class="kp-layer" style="z-index:0"><svg viewBox="0 0 390 844" width="390" height="844" preserveAspectRatio="xMidYMin slice" style="display:block"><circle cx="183" cy="455" r="175" fill="#3D3BD4" fill-opacity="0.05" stroke="#3D3BD4" stroke-opacity="0.6" stroke-width="1.5" stroke-dasharray="6 6"></circle></svg><span class="e1 kp-km" style="left:307px;top:579px">1 km</span></div>
+
+
+
+<div class="kp-at kp-at-gp" style="left:118px;top:598px"><span class="kp-gp"><span class="kp-gp-dot" style="background:#0F766E"><svg viewBox="0 0 24 24" width="13" height="13" style="display:block;fill:none;stroke:#FFFFFF;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M3.5 9 12 4.5 20.5 9"></path><path d="M4.5 19.5h15"></path><path d="M6.5 10v7M10 10v7M14 10v7M17.5 10v7"></path></svg></span><span class="kp-gp-name kp-halo">Bảo tàng Mỹ thuật</span></span></div>
+
+<div class="kp-at kp-at-gp" style="left:258px;top:462px"><span class="kp-gp"><span class="kp-gp-dot" style="background:#3949AB"><svg viewBox="0 0 24 24" width="13" height="13" style="display:block;fill:none;stroke:#FFFFFF;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><rect x="6" y="3.5" width="12" height="13" rx="3"></rect><path d="M6 11h12"></path><path d="M9 14h.01M15 14h.01"></path><path d="m8.5 16.5-2 4M15.5 16.5l2 4"></path></svg></span><span class="kp-gp-name kp-halo">Ga metro Bến Thành</span></span></div>
+
+
+
+
+<div class="kp-at kp-at-fav" style="left:62px;top:338px">
+<span class="kp-fav">
+<span class="kp-fav-box"><span class="kp-fav-tile"><img class="o3" src="/_blob/d37977d9de03763729fe1293eaca312c" alt="" width="28" height="28" style="width:28px;height:28px"></span><span class="kp-heart"><svg viewBox="0 0 24 24" width="11" height="11" style="display:block;fill:#FFFFFF"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20Z"></path></svg></span></span>
+<span class="kp-fav-name kp-halo">Công viên 23/9</span>
+</span>
 </div>
-<div class="three">
-<div class="e1" style="border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:14px">
-<span style="height:64px;display:flex;align-items:center;gap:8px" aria-hidden="true"><img src="/_blob/ab80fec63726111eceb73d887e9d77d3" alt="" width="44" height="44" style="width:44px;height:44px;border-radius:14px;display:block"><img src="/_blob/b90207cb2c67cd6f805f575a4eb5b032" alt="" width="44" height="44" style="width:44px;height:44px;border-radius:14px;display:block"><img src="/_blob/a3e7501ff13d903a509fd9e9085ab27b" alt="" width="44" height="44" style="width:44px;height:44px;border-radius:14px;display:block"></span>
-<h3 class="t-sec">Mã của hãng</h3>
-<p class="t-body" style="color:#4A4E66">Mã công khai của Grab, Be, Green SM. Mỗi mã ghi nguồn và giờ kiểm&nbsp;tra.</p>
+
+
+
+
+<div class="kp-at kp-at-deal" style="left:160px;top:330px">
+<span class="kp-deal">
+<span class="kp-pill"><span class="kp-pill-ic"><img class="o3" src="/_blob/a4a9b117c8926086b61e219e7fddf6e2" alt="" width="28" height="28" style="width:28px;height:28px"></span><span class="kp-pill-amt">−20.000đ</span><span class="kp-heart kp-heart-top"><svg viewBox="0 0 24 24" width="11" height="11" style="display:block;fill:#FFFFFF"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20Z"></path></svg></span></span>
+<span class="kp-tail"></span>
+</span>
 </div>
-<div class="e1" style="border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:14px">
-<span class="tile" style="width:64px;height:64px;background:#FFF0E5"><img class="o3" src="/_blob/a4a9b117c8926086b61e219e7fddf6e2" alt="" width="48" height="48" style="width:48px;height:48px"></span>
-<h3 class="t-sec">Quà của quán gần điểm đến</h3>
-<p class="t-body" style="color:#4A4E66">Điểm đến gần quán tài trợ, đúng khung giờ, thì mã của quán tự&nbsp;hiện.</p>
+
+<div class="kp-at kp-at-deal" style="left:84px;top:470px">
+<span class="kp-deal">
+<span class="kp-pill"><span class="kp-pill-ic"><img class="o3" src="/_blob/b191b6f2d17c32beb4adcf83ccb30ce1" alt="" width="28" height="28" style="width:28px;height:28px"></span><span class="kp-pill-amt">−10.000đ</span></span>
+<span class="kp-tail"></span>
+</span>
 </div>
-<div class="e1" style="border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:14px">
-<span class="tile" style="width:64px;height:64px;background:#ECEBFF"><img class="o3" src="/_blob/fe90d1189b21fc239b9e3d5909b43f57" alt="" width="48" height="48" style="width:48px;height:48px"></span>
-<h3 class="t-sec">Mã theo thẻ, ví</h3>
-<p class="t-body" style="color:#4A4E66">Chọn ngân hàng, ví bạn dùng để lọc mã. Frego chỉ lưu tên ngân hàng, loại thẻ, tên&nbsp;ví.</p>
+
+<div class="kp-at kp-at-deal" style="left:304px;top:392px">
+<span class="kp-deal">
+<span class="kp-pill"><span class="kp-pill-ic"><img class="o3" src="/_blob/9e6541cd941c4193d80da09b92b7febd" alt="" width="28" height="28" style="width:28px;height:28px"></span><span class="kp-pill-amt">−10.000đ</span></span>
+<span class="kp-tail"></span>
+</span>
+</div>
+
+<div class="kp-at kp-at-deal" style="left:262px;top:246px">
+<span class="kp-deal">
+<span class="kp-pill"><span class="kp-pill-ic"><img class="o3" src="/_blob/acbe7bae422cd1db496865562bcfbc2f" alt="" width="28" height="28" style="width:28px;height:28px"></span><span class="kp-pill-amt">−15.000đ</span></span>
+<span class="kp-tail"></span>
+</span>
+</div>
+
+
+
+
+
+<div class="kp-me" style="left:183px;top:455px">
+<svg viewBox="0 0 80 90" width="80" height="90" style="position:absolute;left:-31px;top:-82px;display:block"><defs><linearGradient x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#3D3BD4" stop-opacity="0.4"></stop><stop offset="1" stop-color="#3D3BD4" stop-opacity="0"></stop></linearGradient></defs><path d="M40 90 22 8Q40 0 58 8Z" fill="url(#kp-non)"></path></svg>
+<span class="kp-me-dot"></span>
 </div>
 </div>
-<ul style="display:flex;flex-wrap:wrap;gap:10px" aria-label="Cam kết về mã">
-<li class="chip c-good" style="height:36px;padding:0 14px;font-size:13px"><svg class="ic16" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Ghi nguồn và giờ kiểm tra</li>
-<li class="chip c-good" style="height:36px;padding:0 14px;font-size:13px"><svg class="ic16" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>10 lượt báo lỗi trong 24 giờ thì mã tự ẩn</li>
-<li class="chip c-good" style="height:36px;padding:0 14px;font-size:13px"><svg class="ic16" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Không lưu số thẻ, mật khẩu</li>
-</ul>
+
+
+<div class="kp-top">
+<div style="display:flex;align-items:center;gap:8px">
+<span class="e1 kp-status">
+<span class="kp-tile kp-tile-lg"><img class="o3" src="/_blob/5b8d260343eba656d3c9c331db565eff" alt="" width="40" height="40" style="width:40px;height:40px"></span>
+<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span class="t-card">Khám phá</span><span class="t-sub">99 ô đã mở · 4 quán tặng mã</span></span>
+</span>
+<span class="e1 kp-sq"><svg viewBox="0 0 24 24" width="24" height="24" style="display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round"><path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4Z"></path><path d="M12 2.8v9.2l8 4.6M12 12l-8 4.6" stroke-opacity="0.55"></path></svg></span>
+<span class="e1 kp-sq"><svg viewBox="0 0 24 24" width="24" height="24" style="display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M9 4.5 3.5 6.8v12.7L9 17.2l6 2.3 5.5-2.3V4.5L15 6.8ZM9 4.5v12.7M15 6.8v12.7"></path></svg></span>
+</div>
+<div class="kp-chips">
+
+<span class="fchip on">Tất cả</span>
+
+<span class="fchip">Đang tặng mã</span>
+
+<span class="fchip">Yêu thích</span>
+
+<span class="fchip">Đã đến</span>
+
+<span class="fchip">Cà phê, trà</span>
+
+<span class="fchip">Ăn uống</span>
+
+</div>
+</div>
+
+
+<div class="kp-bottom">
+<div style="display:flex;justify-content:flex-end"><span class="e1 kp-round"><svg viewBox="0 0 24 24" width="24" height="24" style="display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="3.2"></circle><circle cx="12" cy="12" r="7"></circle><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5"></path></svg></span></div>
+<div class="e1 kp-find"><svg viewBox="0 0 24 24" width="20" height="20" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg><span>Tìm quán, địa điểm</span></div>
+
+
+</div>
+
+
+
+
+</div>
+<div class="navw" style="flex:none;position:relative;z-index:6;background:#FFFFFF;border-top:1px solid #E8EAF2;padding:6px 4px 24px;display:grid;grid-template-columns:repeat(5, minmax(0, 1fr));gap:2px">
+<span style="min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#4A4E66;font-size:12px;font-weight:600"><span style="width:52px;height:28px;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="24" height="24" style="display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4Z"></path></svg></span>Trang chủ</span>
+<span style="min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#4A4E66;font-size:12px;font-weight:600"><span style="width:52px;height:28px;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="24" height="24" style="display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M4 7h16v3.2a1.8 1.8 0 0 0 0 3.6V17H4v-3.2a1.8 1.8 0 0 0 0-3.6Z"></path></svg></span>Ví voucher</span>
+<span style="min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#3D3BD4;font-size:12px;font-weight:600"><span style="flex:none;width:56px;height:56px;margin-top:-28px;border-radius:28px;background:#3D3BD4;border:4px solid #FFFFFF;box-shadow:0 0 0 3px #ECEBFF, 0 8px 18px -6px rgba(61,59,212,0.6);display:flex;align-items:center;justify-content:center;color:#FFFFFF"><svg viewBox="0 228 1024 556" width="42" height="23" style="display:block"><g transform="translate(512 560) scale(.86) translate(-512 -520)"><path d="M265 216 H759 A48 48 0 0 1 807 264 V356 A57 57 0 0 0 807 470 V562 A48 48 0 0 1 759 610 H265 A48 48 0 0 1 217 562 V470 A57 57 0 0 0 217 356 V264 A48 48 0 0 1 265 216 Z" fill="#00B14F" transform="rotate(-24 512 980) translate(0 -26)"></path><path d="M265 216 H759 A48 48 0 0 1 807 264 V356 A57 57 0 0 0 807 470 V562 A48 48 0 0 1 759 610 H265 A48 48 0 0 1 217 562 V470 A57 57 0 0 0 217 356 V264 A48 48 0 0 1 265 216 Z" fill="#00B8D9" transform="rotate(-12 512 980) translate(0 -26)"></path><path d="M265 216 H759 A48 48 0 0 1 807 264 V356 A57 57 0 0 0 807 470 V562 A48 48 0 0 1 759 610 H265 A48 48 0 0 1 217 562 V470 A57 57 0 0 0 217 356 V264 A48 48 0 0 1 265 216 Z" fill="#0068FF" transform="rotate(0 512 980) translate(0 -26)"></path><path d="M265 216 H759 A48 48 0 0 1 807 264 V356 A57 57 0 0 0 807 470 V562 A48 48 0 0 1 759 610 H265 A48 48 0 0 1 217 562 V470 A57 57 0 0 0 217 356 V264 A48 48 0 0 1 265 216 Z" fill="#F26522" transform="rotate(12 512 980) translate(0 -26)"></path><path d="M265 216 H759 A48 48 0 0 1 807 264 V356 A57 57 0 0 0 807 470 V562 A48 48 0 0 1 759 610 H265 A48 48 0 0 1 217 562 V470 A57 57 0 0 0 217 356 V264 A48 48 0 0 1 265 216 Z" fill="#FFD21F" transform="rotate(24 512 980) translate(0 -26)"></path><path d="M265 216 H759 A48 48 0 0 1 807 264 V356 A57 57 0 0 0 807 470 V562 A48 48 0 0 1 759 610 H265 A48 48 0 0 1 217 562 V470 A57 57 0 0 0 217 356 V264 A48 48 0 0 1 265 216 Z" fill="#FFFFFF"></path><path d="M404 600 C424 600 432 612 438 626 L485 740 C498 772 526 772 539 740 L586 626 C592 612 600 600 620 600 Z" fill="#FFFFFF"></path><line x1="676" y1="268.0" x2="676" y2="298.0" stroke="#00B14F" stroke-width="26" stroke-linecap="round"></line><line x1="676" y1="333.5" x2="676" y2="363.5" stroke="#00B8D9" stroke-width="26" stroke-linecap="round"></line><line x1="676" y1="399.0" x2="676" y2="429.0" stroke="#0068FF" stroke-width="26" stroke-linecap="round"></line><line x1="676" y1="464.5" x2="676" y2="494.5" stroke="#F26522" stroke-width="26" stroke-linecap="round"></line><line x1="676" y1="530.0" x2="676" y2="560.0" stroke="#FFD21F" stroke-width="26" stroke-linecap="round"></line></g></svg></span>Khám phá</span>
+<span style="min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#4A4E66;font-size:12px;font-weight:600"><span style="position:relative;width:52px;height:28px;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="24" height="24" style="display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg><span style="position:absolute;top:0;right:10px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#C2410C;color:#FFFFFF;font-size:10px;font-weight:800;line-height:16px;text-align:center">3</span></span>Thông báo</span>
+<span style="min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#4A4E66;font-size:12px;font-weight:600"><span style="width:52px;height:28px;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="24" height="24" style="display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="8.5" r="3.5"></circle><path d="M5 20c1.2-3.6 3.8-5.5 7-5.5s5.8 1.9 7 5.5"></path></svg></span>Tài khoản</span>
+</div>
+</div>
+</div></div>
+<span class="dev-notch" aria-hidden="true"></span>
+</div>
+</div>
+<div class="float fl-tr kp-fl e1" aria-hidden="true" style="right:-40px;top:96px;width:208px;padding:14px 16px;border-radius:20px;display:flex;flex-direction:column;gap:10px;transform:rotate(3deg)">
+<span style="display:flex;align-items:center;gap:8px"><span class="tile" style="width:36px;height:36px;border-radius:12px;background:#ECEBFF"><img class="o3" src="/_blob/b22aa137399054e54f1fb224c2b05199" alt="" width="28" height="28" style="width:28px;height:28px"></span><span class="t-card">Lớp khám phá</span></span>
+<svg viewBox="0 0 176 68" width="176" height="68" style="display:block;border-radius:12px;background:#EEF1F4"><path d="M0 44L176 20" stroke="#FFFFFF" stroke-width="6" fill="none"></path><polygon points="17.5,2.5 17.5,13.5 8.0,19.0 -1.5,13.5 -1.5,2.5 8.0,-3.0" fill="#3D3BD4" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="36.6,2.5 36.6,13.5 27.1,19.0 17.5,13.5 17.5,2.5 27.1,-3.0" fill="none" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="55.6,2.5 55.6,13.5 46.1,19.0 36.6,13.5 36.6,2.5 46.1,-3.0" fill="none" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="74.7,2.5 74.7,13.5 65.2,19.0 55.6,13.5 55.6,2.5 65.2,-3.0" fill="#3D3BD4" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="93.7,2.5 93.7,13.5 84.2,19.0 74.7,13.5 74.7,2.5 84.2,-3.0" fill="#3D3BD4" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="112.8,2.5 112.8,13.5 103.3,19.0 93.7,13.5 93.7,2.5 103.3,-3.0" fill="#3D3BD4" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="131.8,2.5 131.8,13.5 122.3,19.0 112.8,13.5 112.8,2.5 122.3,-3.0" fill="#3D3BD4" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="150.9,2.5 150.9,13.5 141.4,19.0 131.8,13.5 131.8,2.5 141.4,-3.0" fill="#3D3BD4" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="27.1,19.0 27.1,30.0 17.5,35.5 8.0,30.0 8.0,19.0 17.5,13.5" fill="#3D3BD4" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="46.1,19.0 46.1,30.0 36.6,35.5 27.1,30.0 27.1,19.0 36.6,13.5" fill="none" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="65.2,19.0 65.2,30.0 55.6,35.5 46.1,30.0 46.1,19.0 55.6,13.5" fill="none" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="84.2,19.0 84.2,30.0 74.7,35.5 65.2,30.0 65.2,19.0 74.7,13.5" fill="none" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="103.3,19.0 103.3,30.0 93.7,35.5 84.2,30.0 84.2,19.0 93.7,13.5" fill="none" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="122.3,19.0 122.3,30.0 112.8,35.5 103.3,30.0 103.3,19.0 112.8,13.5" fill="none" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="141.4,19.0 141.4,30.0 131.8,35.5 122.3,30.0 122.3,19.0 131.8,13.5" fill="#3D3BD4" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="160.4,19.0 160.4,30.0 150.9,35.5 141.4,30.0 141.4,19.0 150.9,13.5" fill="#3D3BD4" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="17.5,35.5 17.5,46.5 8.0,52.0 -1.5,46.5 -1.5,35.5 8.0,30.0" fill="#3D3BD4" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="36.6,35.5 36.6,46.5 27.1,52.0 17.5,46.5 17.5,35.5 27.1,30.0" fill="#3D3BD4" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="55.6,35.5 55.6,46.5 46.1,52.0 36.6,46.5 36.6,35.5 46.1,30.0" fill="#3D3BD4" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="74.7,35.5 74.7,46.5 65.2,52.0 55.6,46.5 55.6,35.5 65.2,30.0" fill="none" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="93.7,35.5 93.7,46.5 84.2,52.0 74.7,46.5 74.7,35.5 84.2,30.0" fill="none" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="112.8,35.5 112.8,46.5 103.3,52.0 93.7,46.5 93.7,35.5 103.3,30.0" fill="none" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="131.8,35.5 131.8,46.5 122.3,52.0 112.8,46.5 112.8,35.5 122.3,30.0" fill="#3D3BD4" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="150.9,35.5 150.9,46.5 141.4,52.0 131.8,46.5 131.8,35.5 141.4,30.0" fill="#3D3BD4" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="27.1,52.0 27.1,63.0 17.5,68.5 8.0,63.0 8.0,52.0 17.5,46.5" fill="#3D3BD4" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="46.1,52.0 46.1,63.0 36.6,68.5 27.1,63.0 27.1,52.0 36.6,46.5" fill="#3D3BD4" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="65.2,52.0 65.2,63.0 55.6,68.5 46.1,63.0 46.1,52.0 55.6,46.5" fill="#3D3BD4" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="84.2,52.0 84.2,63.0 74.7,68.5 65.2,63.0 65.2,52.0 74.7,46.5" fill="#3D3BD4" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="103.3,52.0 103.3,63.0 93.7,68.5 84.2,63.0 84.2,52.0 93.7,46.5" fill="#3D3BD4" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="122.3,52.0 122.3,63.0 112.8,68.5 103.3,63.0 103.3,52.0 112.8,46.5" fill="#3D3BD4" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="141.4,52.0 141.4,63.0 131.8,68.5 122.3,63.0 122.3,52.0 131.8,46.5" fill="#3D3BD4" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1"></polygon><polygon points="160.4,52.0 160.4,63.0 150.9,68.5 141.4,63.0 141.4,52.0 150.9,46.5" fill="#3D3BD4" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1"></polygon></svg>
+<span class="t-sub">Ô trong là nơi bạn đã&nbsp;qua</span>
+</div>
+<div class="float fl-bl e1" aria-hidden="true" style="left:-48px;top:404px;width:262px;padding:14px;border-radius:20px;display:flex;flex-direction:column;gap:10px;color:#14152B;transform:rotate(-3deg)">
+<span style="display:flex;align-items:center;gap:10px"><span class="tile" style="width:44px;height:44px;border-radius:14px;background:#FFF0E5"><img class="o3" src="/_blob/a4a9b117c8926086b61e219e7fddf6e2" alt="" width="34" height="34" style="width:34px;height:34px"></span><span style="flex:1;min-width:0;display:flex;flex-direction:column"><span class="t-card">Cà phê Mây</span><span class="t-sub">350 m · Đã đến 3 lần</span></span></span>
+<span class="chip c-deal" style="align-self:flex-start">Grab ô tô −20.000đ</span>
+<span style="display:flex;gap:8px"><span class="btn btn-o btn-sm" style="flex:1">Chỉ đường</span><span class="btn btn-2 btn-sm" style="flex:1">Đặt xe</span></span>
+</div>
+</div>
 </div>
 </section>
 
@@ -368,6 +493,167 @@ html{scroll-behavior:smooth}
 </div>
 </div>
 </div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="ma" aria-labelledby="h-ma" class="sec" style="background:#F4F5FA">
+<div class="wrap">
+<div class="hero-grid cd-grid">
+<div class="hero-copy">
+<div style="display:flex;flex-direction:column;gap:16px;max-width:600px">
+<p class="eyebrow">Nguồn mã</p>
+<h2 id="h-ma" class="lp-h2">Chỉ hiện mã bạn dùng được</h2>
+<p class="lp-lead">Mỗi hãng dùng 1 mã mỗi chuyến. Frego chọn mã giảm nhiều nhất cho hãng và loại xe bạn&nbsp;chọn.</p>
+</div>
+<div class="three ma-cards">
+<div class="e1" style="border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:14px">
+<span style="height:64px;display:flex;align-items:center;gap:8px" aria-hidden="true"><img src="/_blob/ab80fec63726111eceb73d887e9d77d3" alt="" width="44" height="44" style="width:44px;height:44px;border-radius:14px;display:block"><img src="/_blob/b90207cb2c67cd6f805f575a4eb5b032" alt="" width="44" height="44" style="width:44px;height:44px;border-radius:14px;display:block"><img src="/_blob/a3e7501ff13d903a509fd9e9085ab27b" alt="" width="44" height="44" style="width:44px;height:44px;border-radius:14px;display:block"></span>
+<h3 class="t-sec">Mã của hãng</h3>
+<p class="t-body" style="color:#4A4E66">Mã công khai của Grab, Be, Green SM. Mỗi mã ghi nguồn và giờ kiểm&nbsp;tra.</p>
+</div>
+<div class="e1" style="border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:14px">
+<span class="tile" style="width:64px;height:64px;background:#FFF0E5"><img class="o3" src="/_blob/a4a9b117c8926086b61e219e7fddf6e2" alt="" width="48" height="48" style="width:48px;height:48px"></span>
+<h3 class="t-sec">Quà của quán gần điểm đến</h3>
+<p class="t-body" style="color:#4A4E66">Điểm đến gần quán tài trợ, đúng khung giờ, thì mã của quán tự&nbsp;hiện.</p>
+</div>
+<div class="e1" style="border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:14px">
+<span class="tile" style="width:64px;height:64px;background:#ECEBFF"><img class="o3" src="/_blob/fe90d1189b21fc239b9e3d5909b43f57" alt="" width="48" height="48" style="width:48px;height:48px"></span>
+<h3 class="t-sec">Mã theo thẻ, ví</h3>
+<p class="t-body" style="color:#4A4E66">Chọn ngân hàng, ví bạn dùng để lọc mã. Frego chỉ lưu tên ngân hàng, loại thẻ, tên&nbsp;ví.</p>
+</div>
+</div>
+<ul style="display:flex;flex-wrap:wrap;gap:10px" aria-label="Cam kết về mã">
+<li class="chip c-good" style="height:36px;padding:0 14px;font-size:13px"><svg class="ic16" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Ghi nguồn và giờ kiểm tra</li>
+<li class="chip c-good" style="height:36px;padding:0 14px;font-size:13px"><svg class="ic16" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>10 lượt báo lỗi trong 24 giờ thì mã tự ẩn</li>
+<li class="chip c-good" style="height:36px;padding:0 14px;font-size:13px"><svg class="ic16" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Không lưu số thẻ, mật khẩu</li>
+</ul>
+</div>
+<div class="hero-art">
+<div class="stage-bg" aria-hidden="true"><svg viewBox="0 0 540 600" width="540" height="600" preserveAspectRatio="xMaxYMin slice" style="position:absolute;left:0;top:0;width:100%;height:100%;display:block"><circle cx="520" cy="40" r="170" fill="#4B49E0"></circle><circle cx="40" cy="600" r="150" fill="#5A58EA"></circle></svg></div>
+<div class="dev-tilt" style="position:absolute;left:50%;top:-26px;margin-left:-162px">
+<div class="dev" role="img" aria-label="Màn So giá sau voucher của Frego, minh hoạ: tuyến Landmark 81 tới Chợ Bến Thành, xe máy. Be khoảng 7.000 đồng sau khi trừ 20.000 đồng mã FREGO20, rẻ nhất. Grab khoảng 21.000 đồng sau khi trừ 10.000 đồng mã của Quán bún Ngõ Nhỏ. Green SM tự giảm 25%, chưa có giá khu này.">
+<div class="dev-scr" aria-hidden="true"><div class="dev-in">
+<div class="scr" style="background:#FFFFFF">
+<div style="position:relative;flex:none;height:260px;background:#EEF1F4;overflow:hidden">
+<div style="position:absolute;left:0;top:-40px"><svg viewBox="0 0 390 330" preserveAspectRatio="xMidYMid slice" width="390" height="330" style="display:block">
+<rect width="390" height="330" fill="#EEF1F4"></rect>
+<path d="M258 0C306 70 236 140 300 210S372 300 344 330H390V0Z" fill="#D6E6F5"></path>
+<rect x="34" y="226" width="92" height="56" rx="10" fill="#DCEBDD"></rect>
+<rect x="176" y="150" width="46" height="36" rx="8" fill="#DCEBDD"></rect>
+<g stroke="#FFFFFF" stroke-width="9" fill="none" stroke-linecap="round"><path d="M0 130L390 86"></path><path d="M62 0L136 330"></path><path d="M0 284L280 214"></path><path d="M204 0L230 330"></path></g>
+<g stroke="#FFFFFF" stroke-width="4" fill="none" stroke-linecap="round"><path d="M0 200L250 166"></path><path d="M300 128L390 160"></path><path d="M150 320L390 290"></path><path d="M106 0L92 330"></path></g>
+<path d="M314 120L286 134L262 166L226 174L180 186L156 238L120 252" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"></path>
+<path pathLength="1" d="M314 120L286 134L262 166L226 174L180 186L156 238L120 252" fill="none" stroke="#3D3BD4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path>
+<circle cx="314" cy="120" r="8" fill="#2563EB" stroke="#FFFFFF" stroke-width="3"></circle>
+<circle cx="120" cy="252" r="10" fill="#3D3BD4" stroke="#FFFFFF" stroke-width="4"></circle>
+</svg></div>
+<div style="position:absolute;top:48px;left:16px;right:16px;display:flex;gap:10px;align-items:flex-start">
+<span class="e1" style="flex:none;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;color:#14152B"><svg viewBox="0 0 24 24" width="24" height="24" class="ic24" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"></path></svg></span>
+<div class="e1" style="flex:1;min-width:0;border-radius:20px;padding:4px 14px">
+<span class="t-meta" style="min-height:44px;display:flex;align-items:center;gap:10px;color:#14152B;border-bottom:1px solid #E8EAF2"><span style="flex:none;width:10px;height:10px;border-radius:5px;border:3px solid #2563EB"></span><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Landmark 81</span><svg viewBox="0 0 24 24" width="16" height="16" class="ic16" style="display:block;flex:none;fill:none;stroke:#62677E;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="m10 6.5 5.5 5.5-5.5 5.5"></path></svg></span>
+<span class="t-meta" style="min-height:44px;display:flex;align-items:center;gap:10px;color:#14152B"><span style="flex:none;width:10px;height:10px;border-radius:2px;background:#3D3BD4"></span><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Chợ Bến Thành</span><svg viewBox="0 0 24 24" width="16" height="16" class="ic16" style="display:block;flex:none;fill:none;stroke:#62677E;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="m10 6.5 5.5 5.5-5.5 5.5"></path></svg></span>
+</div>
+</div>
+<span class="e1" style="position:absolute;right:16px;bottom:40px;min-height:44px;padding:0 14px 0 12px;border-radius:22px;display:flex;align-items:center;gap:6px;color:#14152B;font-size:12px;line-height:18px;font-weight:700;white-space:nowrap"><svg viewBox="0 0 24 24" width="16" height="16" class="ic16" style="display:block;flex:none;fill:none;stroke:#9A3412;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M4 10h16M5 10l1.5-5h11L19 10M6 10v9h12v-9M10 19v-5h4v5"></path></svg>Quán tài trợ · 3 dùng được</span>
+</div>
+<div style="position:relative;z-index:2;flex:1;min-height:0;margin-top:-28px;border-radius:28px 28px 0 0;background:#FFFFFF;box-shadow:0 -10px 32px -12px rgba(20,21,43,.22);display:flex;flex-direction:column">
+<div style="width:36px;height:4px;border-radius:2px;background:#C9CDD8;margin:10px auto 6px"></div>
+<div style="padding:4px 20px 2px;display:flex;align-items:center;justify-content:space-between;gap:8px"><p class="t-screen">Giá đã trừ voucher</p><span class="chip c-deal"><svg viewBox="0 0 24 24" width="16" height="16" class="ic16" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>Giờ cao điểm</span></div>
+<p class="t-sub" style="padding:0 20px 12px;display:flex;align-items:center;gap:12px;white-space:nowrap"><span style="display:flex;align-items:center;gap:4px"><svg viewBox="0 0 24 24" width="16" height="16" class="ic16" style="display:block;flex:none;fill:none;stroke:#62677E;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="6" cy="19" r="2.5"></circle><circle cx="18" cy="5" r="2.5"></circle><path d="M8.5 19h8a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7h8"></path></svg>5,9 km</span><span style="display:flex;align-items:center;gap:4px"><svg viewBox="0 0 24 24" width="16" height="16" class="ic16" style="display:block;flex:none;fill:none;stroke:#62677E;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>17 phút</span><span style="display:flex;align-items:center;gap:4px"><svg viewBox="0 0 24 24" width="16" height="16" class="ic16" style="display:block;flex:none;fill:none;stroke:#62677E;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M5 21V4"></path><path d="M5 4h12l-2.5 4L17 12H5"></path></svg>tới nơi ~10:42</span></p>
+<div style="padding:0 16px;display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:8px">
+
+<span class="t-label sel-on" style="min-height:56px;padding:4px 4px;border-radius:16px;color:#14152B;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap"><img class="o3" src="/_blob/e5c073976b9f6160fcc47d28b9246a0d" alt="" width="30" height="30" style="width:30px;height:30px;transform:translateY(.4%) scale(.87)">Xe máy</span>
+
+<span class="t-label sel-off" style="min-height:56px;padding:4px 4px;border-radius:16px;color:#14152B;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap"><img class="o3" src="/_blob/da69342baf1e4559560d78a35a81ced9" alt="" width="30" height="30" style="width:30px;height:30px;transform:translateY(4.9%) scale(1.12)">Ô tô 4 chỗ</span>
+
+<span class="t-label sel-off" style="min-height:56px;padding:4px 4px;border-radius:16px;color:#14152B;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap"><img class="o3" src="/_blob/f749e28b583e43765a0a802f7805bbec" alt="" width="30" height="30" style="width:30px;height:30px;transform:translateY(1.6%) scale(1)">Ô tô 7 chỗ</span>
+
+</div>
+<div style="flex:1;min-height:0;overflow-y:auto;padding:14px 16px 12px;display:flex;flex-direction:column;gap:10px">
+
+
+
+
+<ul class="sg-list" style="display:flex;flex-direction:column;gap:8px;opacity:1">
+
+<li><span class="sel-on" style="width:100%;min-height:76px;padding:10px 14px 10px 10px;border-radius:16px;border-style:solid;border-color:#3D3BD4;color:#14152B;display:flex;align-items:center;gap:12px;text-align:left">
+<span style="position:relative;flex:none;width:64px;height:62px"><span style="position:absolute;left:6px;top:6px;right:0;bottom:0;border-radius:16px;background:#FFFFFF;border:1px solid #E8EAF2;box-shadow:0 4px 12px -6px rgba(20,21,43,.28);display:flex;align-items:center;justify-content:center"><img class="o3" src="/_blob/6a4400acbb8229222a7ff9de755edcaf" alt="" width="44" height="44" style="width:44px;height:44px;transform:translateY(.4%) scale(.87)"></span><img src="/_blob/b90207cb2c67cd6f805f575a4eb5b032" alt="" width="24" height="24" style="position:absolute;left:0;top:0;width:24px;height:24px;border-radius:8px;border:2px solid #FFFFFF;background:#FFFFFF;box-shadow:0 2px 6px rgba(20,21,43,.2);object-fit:cover"></span>
+<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="display:flex;align-items:center;gap:8px"><span class="t-card">Be</span><span class="chip c-good" style="height:24px">Rẻ nhất</span></span><span class="t-sub">FREGO20</span></span>
+<span style="flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="p-card" style="white-space:nowrap;min-width:88px;text-align:right"><span class="ap">~</span>7.000<span class="dd">đ</span></span><span class="chip c-deal" style="height:24px;padding:0 8px">−20.000đ</span></span>
+</span></li>
+
+<li><span class="sel-off" style="width:100%;min-height:76px;padding:10px 14px 10px 10px;border-radius:16px;border-style:solid;border-color:#E8EAF2;color:#14152B;display:flex;align-items:center;gap:12px;text-align:left">
+<span style="position:relative;flex:none;width:64px;height:62px"><span style="position:absolute;left:6px;top:6px;right:0;bottom:0;border-radius:16px;background:#FFFFFF;border:1px solid #E8EAF2;box-shadow:0 4px 12px -6px rgba(20,21,43,.28);display:flex;align-items:center;justify-content:center"><img class="o3" src="/_blob/b47ab929d5d6d9f6c13df39361aaf922" alt="" width="44" height="44" style="width:44px;height:44px;transform:translateY(.4%) scale(.87)"></span><img src="/_blob/ab80fec63726111eceb73d887e9d77d3" alt="" width="24" height="24" style="position:absolute;left:0;top:0;width:24px;height:24px;border-radius:8px;border:2px solid #FFFFFF;background:#FFFFFF;box-shadow:0 2px 6px rgba(20,21,43,.2);object-fit:cover"></span>
+<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="display:flex;align-items:center;gap:8px"><span class="t-card">Grab</span></span><span class="t-sub">Quán bún Ngõ Nhỏ</span></span>
+<span style="flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="p-row" style="white-space:nowrap;min-width:88px;text-align:right"><span class="ap">~</span>21.000<span class="dd">đ</span></span><span class="chip c-deal" style="height:24px;padding:0 8px">−10.000đ</span></span>
+</span></li>
+
+<li><span class="sel-off" style="width:100%;min-height:76px;padding:10px 14px 10px 10px;border-radius:16px;border-style:dashed;border-color:#C9CDD8;color:#14152B;display:flex;align-items:center;gap:12px;text-align:left">
+<span style="position:relative;flex:none;width:64px;height:62px"><span style="position:absolute;left:6px;top:6px;right:0;bottom:0;border-radius:16px;background:#FFFFFF;border:1px solid #E8EAF2;box-shadow:0 4px 12px -6px rgba(20,21,43,.28);display:flex;align-items:center;justify-content:center"><img class="o3" src="/_blob/4d8b010d85fecf7934f7f6d683e58c39" alt="" width="44" height="44" style="width:44px;height:44px;transform:translateY(.4%) scale(.87)"></span><img src="/_blob/a3e7501ff13d903a509fd9e9085ab27b" alt="" width="24" height="24" style="position:absolute;left:0;top:0;width:24px;height:24px;border-radius:8px;border:2px solid #FFFFFF;background:#FFFFFF;box-shadow:0 2px 6px rgba(20,21,43,.2);object-fit:cover"></span>
+<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="display:flex;align-items:center;gap:8px"><span class="t-card">Green SM</span></span><span class="t-sub">Tự giảm 25%, không cần mã · chưa có giá khu này</span></span>
+<span style="flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="chip c-brand" style="height:24px">Báo giá ×2</span></span>
+</span></li>
+
+</ul>
+<p class="t-sub" style="margin:2px 4px 0;color:#62677E">Giá là ước tính sau voucher; giá cuối cùng do app hãng hiển&nbsp;thị.</p>
+</div>
+<div style="flex:none;padding:10px 16px 24px;border-top:1px solid #EEF0F5;background:#FFFFFF;display:flex;flex-direction:column;gap:10px">
+<div class="e0" style="min-height:56px;border-radius:16px;padding:6px 6px 6px 8px;display:flex;align-items:center;gap:8px">
+<span style="flex:1;min-width:0;min-height:44px;padding:0;border:0;background:transparent;display:flex;align-items:center;gap:10px;color:#14152B;text-align:left"><span style="flex:none;width:32px;height:32px;border-radius:10px;background:#FFF0E5;color:#9A3412;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="16" height="16" class="ic16" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M4 8a2 2 0 0 0 2-2h12a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H6a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4Z"></path></svg></span><span style="flex:1;min-width:0;display:flex;flex-direction:column"><span class="t-card">Dùng 3 mã đã gắn</span><span class="t-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">FREGO20, Cà phê Mây, Quán bún</span></span><span style="position:relative;flex:none;width:52px;height:32px;border-radius:16px;background:#3D3BD4;transition:background-color 180ms ease"><span style="position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:13px;background:#FFFFFF;box-shadow:0 1px 3px rgba(20,21,43,.3);transform:translateX(20px);transition:transform 180ms cubic-bezier(.23,1,.32,1)"></span></span></span>
+<span class="t-meta" style="flex:none;min-width:52px;min-height:44px;padding:0 6px 0 8px;border-left:1px solid #E8EAF2;display:flex;align-items:center;justify-content:center;color:#3D3BD4;font-weight:700">Đổi</span>
+</div>
+<span class="btn" style="width:100%;min-height:56px;justify-content:space-between;padding:0 20px;font-size:16px"><span>Mở app Be</span><span class="sg-num" style="white-space:nowrap"><span class="ap">~</span>7.000đ</span></span>
+
+</div>
+</div>
+</div>
+</div></div>
+<span class="dev-notch" aria-hidden="true"></span>
+</div>
+</div>
+<div class="float fl-tr e1" aria-hidden="true" style="right:-36px;top:118px;display:flex;align-items:center;gap:12px;padding:14px 18px 14px 14px;border-radius:20px;transform:rotate(3deg)">
+<span class="tile" style="width:44px;height:44px;border-radius:14px;background:#FFF0E5"><img class="o3" src="/_blob/9ab4580c5da6979105201a8be1f981af" alt="" width="34" height="34" style="width:34px;height:34px"></span>
+<span style="display:flex;flex-direction:column;gap:1px"><span class="t-sub" style="font-weight:600;color:#62677E">Đã trừ mã FREGO20</span><span class="p-card" style="color:#9A3412">−20.000<span class="dd">đ</span></span></span>
+</div>
+<div class="float fl-bl tk e1" aria-hidden="true" style="left:-16px;top:452px;width:340px;transform:rotate(-3deg)">
+<div class="tk-stub stub-brand"><img class="o3" src="/_blob/5b8d260343eba656d3c9c331db565eff" alt="" width="40" height="40" style="width:40px;height:40px"><span class="p-card">−20.000<span class="dd">đ</span></span><span class="t-label">Frego</span></div>
+<div class="tk-body" style="justify-content:center">
+<p class="t-sub">Dùng cho Be xe máy</p>
+<p class="t-card">Quà chào mừng FREGO20</p>
+<p class="t-sub">Đăng nhập lần đầu để nhận. 50 suất, hết suất thì&nbsp;dừng.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="cach-dung" aria-labelledby="h-cach-dung" class="sec">
+<div class="wrap" style="display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px;max-width:720px">
+<p class="eyebrow">Cách dùng</p>
+<h2 id="h-cach-dung" class="lp-h2">Bốn bước trước mỗi chuyến</h2>
+<p class="lp-lead">Frego không đặt xe thay bạn. Frego tìm mã, trừ sẵn vào giá, rồi mở app hãng cho&nbsp;bạn.</p>
+</div>
+<ol class="steps">
+<li class="e1 step"><span class="tile" style="width:72px;height:72px"><img class="o3" src="/_blob/efed6dbfaa2be636045f9e1a2a3189fd" alt="" width="56" height="56" style="width:56px;height:56px"></span><div class="step-txt"><span class="t-label" style="color:#3D3BD4">Bước 1</span><h3 class="t-sec">Nhập điểm đến</h3><p class="t-body" style="color:#4A4E66">Gõ nơi bạn muốn tới hoặc chọn trên bản&nbsp;đồ.</p></div></li>
+<li class="e1 step"><span class="tile" style="width:72px;height:72px"><img class="o3" src="/_blob/9ab4580c5da6979105201a8be1f981af" alt="" width="56" height="56" style="width:56px;height:56px"></span><div class="step-txt"><span class="t-label" style="color:#3D3BD4">Bước 2</span><h3 class="t-sec">Gắn voucher</h3><p class="t-body" style="color:#4A4E66">Frego gắn sẵn mã giảm nhiều nhất cho từng hãng và loại xe. Bạn đổi được.</p></div></li>
+<li class="e1 step"><span class="tile" style="width:72px;height:72px"><img class="o3" src="/_blob/0da51f0edfa31cabb550a0c4e312f361" alt="" width="56" height="56" style="width:56px;height:56px"></span><div class="step-txt"><span class="t-label" style="color:#3D3BD4">Bước 3</span><h3 class="t-sec">So giá sau voucher</h3><p class="t-body" style="color:#4A4E66">Giá bạn thấy đã trừ mã. Hãng rẻ nhất có nhãn “Rẻ&nbsp;nhất”.</p></div></li>
+<li class="e1 step"><span class="tile" style="width:72px;height:72px"><img class="o3" src="/_blob/e5c073976b9f6160fcc47d28b9246a0d" alt="" width="56" height="56" style="width:56px;height:56px;transform:translateY(.4%) scale(.87)"></span><div class="step-txt"><span class="t-label" style="color:#3D3BD4">Bước 4</span><h3 class="t-sec">Mở app hãng kèm mã</h3><p class="t-body" style="color:#4A4E66">Grab mở sẵn điểm đến. Với Be, Green SM, Frego chép sẵn địa chỉ để bạn&nbsp;dán.</p></div></li>
+</ol>
+<div class="after hero">
+<span class="tile" style="width:88px;height:88px;border-radius:24px;background:rgba(255,255,255,.14)"><img class="o3" src="/_blob/597bc0dc2401ed8409582c10b2ed288f" alt="" width="64" height="64" style="width:64px;height:64px"></span>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+<p class="t-label" style="color:#E3E2FF">Sau chuyến</p>
+<h3 class="t-screen" style="font-size:22px;line-height:30px">Báo giá thật để nhận điểm</h3>
+<p class="t-body" style="color:#E3E2FF">Frego nhắc bạn báo số tiền đã trả. Càng nhiều người báo, giá ước tính càng sát.</p>
+</div>
+<div aria-hidden="true" style="flex:0 0 340px;max-width:100%;border-radius:20px;background:#FFFFFF;color:#14152B;padding:14px 16px;display:flex;gap:12px;align-items:center">
+<img src="/_blob/962e8ab7e43feeace4a817023e926ebe" alt="" width="36" height="36" style="width:36px;height:36px;border-radius:11px;display:block;flex:none">
+<span style="flex:1;min-width:0;display:flex;flex-direction:column"><span class="t-card" style="font-size:14px;line-height:20px">Chuyến Be với mã FREGO20 thế nào?</span><span class="t-sub">Chạm để báo giá</span></span>
+<span class="chip c-brand" style="flex:none">+10 điểm</span>
 </div>
 </div>
 </div>
@@ -421,7 +707,7 @@ html{scroll-behavior:smooth}
 <div class="hero" style="border-radius:36px;padding:56px;display:flex;flex-direction:column;gap:40px">
 <div style="display:flex;flex-direction:column;gap:12px;max-width:640px">
 <p class="t-label" style="color:#E3E2FF;font-size:14px;line-height:20px">Cam kết</p>
-<h2 id="h-cam-ket" class="lp-h2">Frego làm việc cho người đặt xe</h2>
+<h2 id="h-cam-ket" class="lp-h2" style="width: 710px">Frego cùng bạn Khám phá mọi nơi</h2>
 </div>
 <ul class="promises">
 <li style="display:flex;flex-direction:column;gap:12px"><span class="tile" style="width:64px;height:64px;background:rgba(255,255,255,.14)"><img class="o3" src="/_blob/fe90d1189b21fc239b9e3d5909b43f57" alt="" width="48" height="48" style="width:48px;height:48px"></span><h3 class="t-sec">Miễn phí cho người đặt xe</h3><p class="t-body" style="color:#E3E2FF">Quán tài trợ trả tiền cho mã của quán. Bạn không trả gì&nbsp;thêm.</p></li>
@@ -474,7 +760,7 @@ html{scroll-behavior:smooth}
 <div class="wrap">
 <div class="final hero">
 <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:16px;max-width:620px">
-<h2 id="h-final" class="lp-h2" style="font-size:44px;line-height:52px">Chuyến tới, gắn voucher trước khi&nbsp;đặt.</h2>
+<h2 id="h-final" class="lp-h2" style="font-size:44px;line-height:52px">Mở bản đồ, xem quanh bạn có quán&nbsp;nào.</h2>
 <p class="lp-lead" style="color:#E3E2FF">Đăng nhập lần đầu để nhận FREGO20 giảm 20.000đ, dành cho 50 người đầu&nbsp;tiên.</p>
 <div class="cta-row" style="margin-top:8px"><a href="https://frego.expo.app" class="btn btn-w btn-lg">Dùng ngay, miễn phí<svg class="ic20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></a></div>
 <p class="t-sub" style="color:#E3E2FF">App iOS, Android: sắp có. Trên điện thoại, thêm vào màn hình chính để mở nhanh như&nbsp;app.</p>
