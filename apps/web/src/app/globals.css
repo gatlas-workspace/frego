@@ -395,6 +395,20 @@ body {
   /* Nhãn "Khám phá" đầu hero (`.hero-pill`) và logo hãng (`.hero-logo`) */
   --shadow-lp-pill: 0 1px 2px rgba(20, 21, 43, 0.06), 0 6px 14px -8px rgba(41, 43, 120, 0.3);
   --shadow-lp-logo: 0 2px 6px rgba(20, 21, 43, 0.14);
+
+  /* Thẻ nổi quanh máy lắc lư nhẹ: ±1,5° và nổi 6px, cộng dồn với góc nghiêng tĩnh (rotate/translate riêng).
+   * Hai nhịp lệch nhau để hai thẻ không lắc cùng lúc. Luôn dùng kèm motion-safe:. */
+  --animate-lp-sway: lp-sway 3.6s ease-in-out infinite alternate;
+  --animate-lp-sway-2: lp-sway 4.2s ease-in-out -2.1s infinite alternate-reverse;
+
+  @keyframes lp-sway {
+    from {
+      transform: translateY(0) rotate(-1.5deg);
+    }
+    to {
+      transform: translateY(-6px) rotate(1.5deg);
+    }
+  }
 }
 
 /* Nền chuyển màu: khối tím `.hero`, hai kiểu cuống vé, lưới bản đồ, gạch nối tuyến đường. */

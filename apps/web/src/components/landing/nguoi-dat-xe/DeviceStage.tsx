@@ -80,6 +80,7 @@ export function Device({
  * - `bl` (góc dưới trái): ≤640px tụt xuống giữa đáy khối tím, rộng 300, nghiêng −2°.
  * Vị trí, cỡ và góc nghiêng ở máy tính truyền qua `className` (giá trị của bảng).
  * `surface={false}`: con tự có nền, viền, bóng (vd. `Ticket32`), khung ngoài chỉ lo vị trí.
+ * Lắc lư nhẹ (`animate-lp-sway`, thẻ dưới lệch nhịp); tắt khi người dùng chọn giảm chuyển động.
  */
 export function StageFloat({
   corner,
@@ -96,8 +97,9 @@ export function StageFloat({
     corner === "tr"
       ? "max-[640px]:hidden"
       : "max-[640px]:left-1/2 max-[640px]:top-auto max-[640px]:-bottom-[84px] max-[640px]:w-[300px] max-[640px]:-translate-x-1/2 max-[640px]:-rotate-2";
+  const sway = corner === "tr" ? "motion-safe:animate-lp-sway" : "motion-safe:animate-lp-sway-2";
   return (
-    <div aria-hidden="true" className={`absolute z-[2] ${surface ? E1 : ""} ${className} ${mobile}`}>
+    <div aria-hidden="true" className={`absolute z-[2] ${surface ? E1 : ""} ${sway} ${className} ${mobile}`}>
       {children}
     </div>
   );
