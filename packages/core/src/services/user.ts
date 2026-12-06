@@ -254,6 +254,16 @@ export interface TripRouteLine {
   source: 'road' | 'estimate';
 }
 
+/** Tuyến Chỉ đường trong Khám phá: đường vẽ + km, phút và chữ hiện trên tấm chỉ đường. */
+export interface DirectionsRoute extends TripRouteLine {
+  km: number;
+  minutes: number;
+  /** "1,2 km · 5 phút" (không có chữ "khoảng"). */
+  summaryText: string;
+  /** Nhãn đọc: "Xe máy, 1,2 km, 5 phút" (đường ước tính đọc thêm ", đường ước tính"). */
+  a11yText: string;
+}
+
 export interface UserServiceOptions {
   /** Bộ tìm đường theo đường phố. Không có → km/phút ước tính theo đường chim bay (như trước). */
   router?: Router | null;
@@ -1529,6 +1539,28 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
       if (vehicle === 'motorbike') return plan.route;
       const road = await roadRoute(plan.origin, plan.dest, vehicle);
       return road ? { coords: road.coords, source: 'road' } : plan.route;
+    },
+
+    /**
+     * Tuyến xe máy từ `from` (vị trí của bạn) tới `to` cho Chỉ đường trong Khám phá: cùng bộ tìm đường (Valhalla
+     * `motor_scooter`) và cùng bộ nhớ tuyến với Đặt xe. Không tìm được đường (lỗi mạng, tắt định tuyến) → đường thẳng
+     * ước tính, km/phút ước tính như `estimateRoute`. Không ném lỗi.
+     */
+    async routeBetween(from: LatLng, to: LatLng, vehicle: RouteVehicle = 'motorbike'): Promise<DirectionsRoute> {
+      const road = await roadRoute(from, to, vehicle);
+      const est = road ? null : estimateRoute(from, to);
+      const km = road ? road.km : est!.km;
+      const minutes = road ? road.minutes : est!.minutes;
+      const kmText = formatKm(km);
+      const mode = vehicle === 'motorbike' ? 'Xe máy' : 'Ô tô';
+      return {
+        coords: road ? road.coords : [from, to],
+        source: road ? 'road' : 'estimate',
+        km,
+        minutes,
+        summaryText: `${kmText} · ${minutes} phút`,
+        a11yText: `${mode}, ${kmText}, ${minutes} phút${road ? '' : ', đường ước tính'}`,
+      };
     },
 
     /**
