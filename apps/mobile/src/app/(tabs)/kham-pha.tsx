@@ -97,7 +97,8 @@ export default function KhamPhaScreen() {
   const detailTitleId = useId();
 
   const [filter, setFilter] = useState<ExploreFilter>('all');
-  const [fogOn, setFogOn] = useState(true);
+  // Lớp ô khám phá tắt khi vào màn; người dùng bấm nút lục giác để xem nơi mình đã đi qua (chủ sản phẩm 06/12/2026, DECISIONS #32).
+  const [fogOn, setFogOn] = useState(false);
   const [bounds, setBounds] = useState<Bounds | null>(null);
   const [nearOpen, setNearOpen] = useState(false);
   const [tab, setTab] = useState<SheetTab>('suggest');

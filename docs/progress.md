@@ -516,3 +516,9 @@ Luồng: B (front-end). Nhánh cục bộ `dong-bo-may`, commit 1da0eeb (canvas)
 - Core: `PlaceView.at` (tọa độ, tùy chọn), có test.
 - Đã thử trên `localhost:8081`: gõ "cho ben" ra 4 kết quả, chọn Chợ Bến Thành mở đúng tấm; console không lỗi.
 - Chưa thử trên máy thật: bàn phím che ô tìm ở iOS/Android.
+
+## 2026-12-06 · Khám phá: lớp ô khám phá mặc định tắt
+
+- Chủ sản phẩm yêu cầu, ghi `DECISIONS.md` #32. Vào màn Khám phá thì lớp ô lục giác tắt; người dùng bấm nút lục giác mới hiện lưới những nơi mình đã đi qua.
+- Không nhớ lựa chọn giữa các lần vào màn.
+- Đã thử trên `localhost:8081`: vào màn thì nút nền trắng, không có lưới; bấm thì nút chuyển tím và lưới hiện.
