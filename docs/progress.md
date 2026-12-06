@@ -537,3 +537,9 @@ Luồng: B (front-end). Nhánh cục bộ `dong-bo-may`, commit 1da0eeb (canvas)
 - Thêm 7 token `mapPoi*` và bảng `mapPoiColor` trong `tokens.ts`. Core: `explorePoiKind`, xuất `POI_OSM_CLASS_KIND`; có test.
 - Đã thử trên `localhost:8081/kham-pha` (390×844): icon màu hiện đúng loại, thả tim Dinh Độc Lập thì ghim đổi sang ô có tim; console không lỗi.
 - Chưa thử: bản app thật (Apple Maps tự vẽ điểm nền, chỉ ghim Frego đổi kiểu); trình duyệt Zalo/Facebook (vẽ icon dùng Path2D, thiếu thì chỉ còn chấm màu).
+
+## 2026-12-06 · Khám phá: điểm nền bản đồ nhỏ hơn, một màu xám
+
+- Chủ sản phẩm yêu cầu, sửa `DECISIONS.md` #34. Lớp tên nền (bản web, `mapPois.web.ts`): chấm 16 xám có icon loại trắng 10, tên xám 11 chữ thường. Ghim Frego chưa thả tim giữ chấm 22 màu theo loại.
+- Thêm token `mapPoiBaseDot` (chấm, 3:1) và `mapPoiBaseText` (chữ, 4.5:1).
+- Đã thử trên `localhost:8081/kham-pha` (390×844): điểm nền nhỏ và xám, ghim Frego màu nổi hơn; console không lỗi.

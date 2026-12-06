@@ -56,11 +56,12 @@ export function pinAnchor(kind: keyof typeof PIN_ANCHOR, side: PinNameSide = 'be
 /** Bề rộng tối đa của tên đặt bên phải chấm (`.kp-poi-name` không xuống dòng). */
 const SIDE_NAME_W = 240;
 
-/** Đường kính chấm loại của địa điểm chưa thích (cùng cỡ icon của lớp tên nền, `mapPois.web.ts`). */
+/** Đường kính chấm loại của địa điểm chưa thích (lớn hơn chấm xám 16 của lớp tên nền, `mapPois.web.ts`). */
 export const POI_DOT = 22;
 
 /**
- * Địa điểm chưa thích: chấm màu theo loại có icon trắng, tên cùng màu, giống điểm có sẵn của nền bản đồ (kiểu Google).
+ * Địa điểm chưa thích: chấm màu theo loại có icon trắng, tên cùng màu (kiểu Google); lớn và đậm màu hơn điểm có sẵn
+ * của nền bản đồ (chấm xám nhỏ) để ghim Frego nổi.
  * Vật 3D chỉ còn ở nơi đã thả tim, quán đang tặng mã và ghim đang chọn (chủ sản phẩm 06/12/2026, DECISIONS #34;
  * trước đó là `.kp-poi` chấm trắng có vật 3D). Tên 12/16 · 700: `right` cạnh chấm, `below` dưới chấm (gần mép phải),
  * `none` ẩn tên (chồng ghim khác).

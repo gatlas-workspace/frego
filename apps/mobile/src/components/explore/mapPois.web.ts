@@ -1,8 +1,8 @@
 /**
  * Khám phá bản web: tên các địa điểm có sẵn trên nền bản đồ (lớp `poi` của OpenMapTiles trong tile OpenFreeMap,
  * dữ liệu OpenStreetMap) — chạm để mở tấm chi tiết và thả tim (yêu cầu chủ sản phẩm 06/12/2026).
- * Kiểu Positron không vẽ lớp này; ở đây thêm lớp icon loại kiểu Google: chấm màu theo loại có icon trắng, tên cùng màu
- * (chủ sản phẩm 06/12/2026, DECISIONS #34; trước đó là chấm và chữ xám). Ghim Frego chưa thích vẽ y như vậy (`PoiPin`).
+ * Kiểu Positron không vẽ lớp này; ở đây thêm lớp icon loại kiểu Google: chấm xám 16 có icon loại trắng, tên xám
+ * (chủ sản phẩm 06/12/2026, DECISIONS #34). Nhỏ hơn và một màu, để ghim Frego (`PoiPin`, chấm 22 màu theo loại) nổi hơn.
  * Không thêm dịch vụ ngoài: dữ liệu nằm sẵn trong tile nền đang tải.
  * Tiếp cận: tên vẽ trên canvas nên bàn phím và trình đọc màn hình không tới được; đường thay thế là ô tìm kiếm
  * (tìm theo tên, thêm làm điểm đến) và danh sách "Địa điểm của bạn". Ghim Frego vẫn là nút thật.
@@ -10,7 +10,7 @@
 import type { LatLng } from '@frego/core';
 import { POI_KIND_ICON, POI_OSM_CLASS_KIND, icons, poiKindOfOsm, type PoiKind } from '@frego/core';
 import type { ExpressionSpecification, FilterSpecification, Map as GlMap } from 'maplibre-gl';
-import { colors, mapPoiColor } from '@/theme/tokens';
+import { colors } from '@/theme/tokens';
 import { POI_DOT } from './pins';
 import type { MapPoi } from './mapTypes';
 
@@ -20,6 +20,10 @@ const LAYER_MORE = 'frego-poi-more';
 const LAYERS = [LAYER, LAYER_MORE];
 const KINDS = Object.keys(POI_KIND_ICON) as PoiKind[];
 const iconId = (k: PoiKind) => `frego-pk-${k}`;
+/** Đường kính chấm của địa điểm nền (px): nhỏ hơn chấm 22 của ghim Frego. */
+const BASE_DOT = 16;
+/** Icon trắng trong chấm nền (px). */
+const BASE_GLYPH = 10;
 /** Lớp vô hình đặt đúng chỗ ghim Frego: chữ của nền bản đồ tự tránh (va chạm nhãn của MapLibre). */
 const BLOCK_SRC = 'frego-pin-blocks';
 const BLOCK = 'frego-pin-block';
@@ -111,12 +115,12 @@ function shapePath(sh: (typeof icons)[keyof typeof icons][number]): string {
 }
 
 /**
- * Chấm loại 22 px (viền trắng, icon trắng 13 px) vẽ bằng canvas, giống `PoiPin`: kiểu nền không có hình sẵn cho điểm
- * quan tâm. Trình duyệt thiếu Path2D (hiếm) thì chỉ có chấm màu.
+ * Chấm xám 16 px (viền trắng, icon loại trắng 10 px) vẽ bằng canvas: kiểu nền không có hình sẵn cho điểm quan tâm.
+ * Trình duyệt thiếu Path2D (hiếm) thì chỉ có chấm xám.
  */
 function kindImage(kind: PoiKind): ImageData | null {
   const ratio = 2;
-  const size = POI_DOT * ratio;
+  const size = BASE_DOT * ratio;
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;
@@ -124,16 +128,15 @@ function kindImage(kind: PoiKind): ImageData | null {
   if (!ctx) return null;
   ctx.scale(ratio, ratio);
   ctx.beginPath();
-  ctx.arc(POI_DOT / 2, POI_DOT / 2, POI_DOT / 2 - 0.75, 0, Math.PI * 2);
-  ctx.fillStyle = mapPoiColor[kind];
+  ctx.arc(BASE_DOT / 2, BASE_DOT / 2, BASE_DOT / 2 - 0.75, 0, Math.PI * 2);
+  ctx.fillStyle = colors.mapPoiBaseDot;
   ctx.fill();
   ctx.lineWidth = 1.5;
   ctx.strokeStyle = colors.white;
   ctx.stroke();
   if (typeof Path2D === 'function') {
-    const glyph = 13;
-    ctx.translate((POI_DOT - glyph) / 2, (POI_DOT - glyph) / 2);
-    ctx.scale(glyph / 24, glyph / 24);
+    ctx.translate((BASE_DOT - BASE_GLYPH) / 2, (BASE_DOT - BASE_GLYPH) / 2);
+    ctx.scale(BASE_GLYPH / 24, BASE_GLYPH / 24);
     ctx.lineWidth = 2.2;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -164,18 +167,18 @@ export function addMapPoiLayer(gl: GlMap, marks: FregoMark[]) {
         'icon-image': byKind(iconId),
         'icon-size': 1,
         'text-field': ['coalesce', ['get', 'name'], ['get', 'name:latin']],
-        'text-font': ['Noto Sans Bold'],
-        'text-size': 12,
-        // Như Google: tên bên phải chấm, chật thì sang trái / dưới / trên.
+        'text-font': ['Noto Sans Regular'],
+        'text-size': 11,
+        // Như Google: tên bên phải chấm, chật thì sang trái / dưới / trên. Cách tâm chấm 8 + 3 px ≈ 1 em.
         'text-variable-anchor': ['left', 'right', 'top', 'bottom'],
-        'text-radial-offset': 1.1,
+        'text-radial-offset': 1,
         'text-justify': 'auto',
         'text-max-width': 8,
         // Điểm quan trọng hơn (rank nhỏ) được ưu tiên khi chữ chồng nhau.
         'symbol-sort-key': ['coalesce', ['get', 'rank'], 99],
       },
       paint: {
-        'text-color': byKind((k) => mapPoiColor[k]),
+        'text-color': colors.mapPoiBaseText,
         'text-halo-color': colors.surface,
         'text-halo-width': 1.5,
       },
