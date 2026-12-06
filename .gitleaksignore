@@ -1,0 +1,5 @@
+# Gitleaks: bỏ qua các phát hiện nhầm (không phải key thật), theo dấu vân tay commit:file:luật:dòng.
+# 1) .claude/skills/workers-best-practices/references/configuration.md: ví dụ minh hoạ "sk-live-abc123..." trong tài liệu skill.
+# 2) apps/mobile/src/lib/pickup.tsx: KEY là tên khoá AsyncStorage (frego.pickup.v1).
+1a28217025a651735f087ba552ee8c3e1f61883a:.claude/skills/workers-best-practices/references/configuration.md:generic-api-key:82
+df197cdf0880fc7505118ac3123564ab0cf65f74:apps/mobile/src/lib/pickup.tsx:generic-api-key:11
