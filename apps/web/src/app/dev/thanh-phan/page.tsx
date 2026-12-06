@@ -17,6 +17,7 @@ import {
   Divider,
   FieldGrid,
   FileRow,
+  FilterMenu,
   FormSection,
   FregoMark,
   Hint,
@@ -776,6 +777,33 @@ export default function ComponentGallery() {
           align="stretch"
         >
           <PinMapDemo />
+        </Block>
+
+        <Block
+          title="Nút lọc có menu · FilterMenu"
+          description="Bộ lọc nhiều lựa chọn của danh sách (Loại, Quận, Nguồn ở Địa điểm trên bản đồ). Mỗi lựa chọn là một liên kết giữ bộ lọc trên URL; dùng <details> nên chạy cả khi chưa tải JS."
+        >
+          <div className="flex flex-wrap items-start gap-2 pb-56">
+            <FilterMenu
+              label="Loại"
+              value="Tất cả"
+              items={[
+                { key: 'all', label: 'Tất cả loại', href: '/dev/thanh-phan', active: true },
+                { key: 'park', label: 'Công viên', href: '/dev/thanh-phan?loai=park', leading: <span aria-hidden className="size-2 flex-none rounded-full bg-poi-park" /> },
+                { key: 'food', label: 'Ăn uống', href: '/dev/thanh-phan?loai=food', leading: <span aria-hidden className="size-2 flex-none rounded-full bg-poi-food" /> },
+              ]}
+            />
+            <FilterMenu
+              label="Nguồn"
+              value="OpenStreetMap"
+              active
+              items={[
+                { key: 'all', label: 'Tất cả nguồn', href: '/dev/thanh-phan' },
+                { key: 'osm', label: 'OpenStreetMap', href: '/dev/thanh-phan?nguon=osm', active: true },
+                { key: 'frego', label: 'Frego', href: '/dev/thanh-phan?nguon=frego' },
+              ]}
+            />
+          </div>
         </Block>
 
         <Block

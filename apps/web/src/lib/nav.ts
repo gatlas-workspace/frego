@@ -11,6 +11,7 @@ export type AdminNavKey =
   | 'thongbao'
   | 'khoma'
   | 'banggia'
+  | 'diadiem'
   | 'doitac'
   | 'hotro'
   | 'anhbia'
@@ -51,6 +52,7 @@ export const ADMIN_NAV: { group: string; items: { key: AdminNavKey; label: strin
     items: [
       { key: 'khoma', label: 'Kho mã công khai', href: '/quan-tri/kho-ma', icon: 'tag' },
       { key: 'banggia', label: 'Bảng giá ước tính', href: '/quan-tri/bang-gia', icon: 'compare' },
+      { key: 'diadiem', label: 'Địa điểm trên bản đồ', href: '/quan-tri/dia-diem', icon: 'pin' },
       { key: 'doitac', label: 'Đối tác, liên kết', href: '/quan-tri/doi-tac', icon: 'link' },
     ],
   },

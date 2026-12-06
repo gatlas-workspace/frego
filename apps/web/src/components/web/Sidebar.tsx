@@ -32,6 +32,7 @@ const DESIGN_ICON: Record<string, AnyIconName> = {
   thongbao: 'bell',
   khoma: 'tag',
   banggia: 'chart',
+  diadiem: 'pin',
   doitac: 'link',
   hotro: 'info',
   anhtaiquan: 'camera',
@@ -43,7 +44,7 @@ const ADMIN_GROUPS: { group: string; keys: AdminNavKey[] }[] = [
   { group: 'Vận hành', keys: ['tongquan', 'duyet', 'doanhnghiep', 'chiendich', 'tien'] },
   // T5: "Ảnh tại quán" là một tab của Duyệt, không còn mục riêng trên thanh bên (ADMIN_NAV giữ mục này cho tiêu đề trang cũ).
   { group: 'Người dùng', keys: ['nguoidung', 'diem', 'thongbao', 'anhbia'] },
-  { group: 'Dữ liệu', keys: ['khoma', 'banggia', 'doitac'] },
+  { group: 'Dữ liệu', keys: ['khoma', 'banggia', 'diadiem', 'doitac'] },
   { group: 'Hệ thống', keys: ['hotro'] },
 ];
 

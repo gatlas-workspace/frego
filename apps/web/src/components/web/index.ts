@@ -4,7 +4,7 @@
  *
  * Quy ước:
  * - Mọi thành phần dùng được trong Server Component, trừ Sidebar, Drawer, NavSearch, CopyText, Sheet, Dialog,
- *   OpenHoursEditor, Checklist, PinMap (client). DayChips và RoleGate dùng được ở cả hai.
+ *   OpenHoursEditor, Checklist, PinMap, FilterMenu (client). DayChips và RoleGate dùng được ở cả hai.
  * - Segmented, Toggle, Input, Tabs, ChoiceGroup: không điều khiển (name + defaultValue, gửi trong <form>) ở server;
  *   có điều khiển (value + onChange) khi dùng trong Client Component.
  * - Xem mọi biến thể ở /dev/thanh-phan.
@@ -87,6 +87,7 @@ export { Checklist, type ChecklistProps } from './Checklist';
 export { isChecklistComplete, type ChecklistItem } from './checklist-utils';
 export { RoleGate, hasAdminRole, roleOnlyText, ADMIN_ROLE_LABEL, type RoleGateProps, type RoleGateRenderProps } from './RoleGate';
 export { PinMap, type PinMapProps, type PinMapLatLng } from './PinMap';
+export { FilterMenu, type FilterMenuProps, type FilterMenuItem } from './FilterMenu';
 export { PendingAction, PENDING_ACTION_NOTE, type PendingActionProps } from './PendingAction';
 export { StandalonePage, StepList, FregoLogo } from './Frame';
 export { NavSearch, type NavSearchItem } from './NavSearch';

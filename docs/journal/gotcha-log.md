@@ -61,3 +61,9 @@ Khi promote: đổi dòng cuối thành `promoted: <file vùng>.md, yyyy-mm-dd`,
 - Nguyên nhân: toạ độ trong dữ liệu Frego và OSM khác nhau; lớp chắn chỉ đặt đúng chỗ ghim nên không che được chấm nền lệch chỗ. Tên cũng khác hoa thường.
 - Fix/bài học: `basePoiDuplicates` (core, có test) so tên không phân biệt hoa thường và dạng Unicode, trong 250 m; bản web dò điểm nền bằng `querySourceFeatures` khi tile tải xong và đặt ô chắn `dup` đúng chỗ. Không lọc lớp nền theo tên (dựng lại mọi tile, ẩn mọi chi nhánh cùng tên).
 - promoted: chưa
+
+### PinMap đổi từ chỉ xem sang kéo được thì lệch tâm ghim · 2026-12-06 · QT 14
+- Triệu chứng: khung "Sửa địa điểm" bấm "Sửa ghim", bản đồ cao 320 nhưng ô bản đồ thiếu ở nửa dưới và toạ độ báo về lệch ~100 m so với chỗ đầu ghim đỏ.
+- Nguyên nhân: hai nhánh `readOnly` / `hideActions` của `PinMap` nằm cùng chỗ trong toán tử ba ngôi, không có `key`, nên React dùng lại một thể hiện. `PinMap` đo khung bằng ResizeObserver đúng một lần lúc gắn (deps `[]`), vẫn theo dõi khung chỉ xem (180 px) đã bị gỡ.
+- Fix/bài học: đổi kiểu `PinMap` thì cho mỗi kiểu một `key` riêng (`PoiDrawer.tsx`). Cùng lúc: hộp thoại `Dialog` đặt trong `Drawer` thì Esc đóng cả hai và hai bẫy focus giành nhau, nên hỏi lại ngay trong chân khung.
+- promoted: chưa

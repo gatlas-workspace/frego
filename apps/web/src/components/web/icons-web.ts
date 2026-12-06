@@ -36,6 +36,8 @@ export const webIcons = {
     p('M4 13.5 6.5 5.5h11L20 13.5V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18Z'),
     p('M4 13.5h4.5l1.2 2h4.6l1.2-2H20'),
   ],
+  /** Bút: sửa tay (QT 14 · Địa điểm, WebQtDiaDiem) */
+  pencil: [p('M4.5 19.5h4l10-10a2.8 2.8 0 0 0-4-4l-10 10Z'), p('m13.5 6.5 4 4')],
   /** Mũi tên xuống (menu, chọn) */
   caret: [p('m7 10 5 5 5-5')],
   /** Tải về (bản web: nét dài hơn bản app) */

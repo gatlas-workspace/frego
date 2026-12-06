@@ -38,6 +38,15 @@
   --color-tag-orange: #fadec9;
   --color-tag-orange-ink: #49290e;
 
+  /* Chấm loại địa điểm (QT 14, cùng mã với mapPoi* trong apps/mobile/src/theme/tokens.ts; bảo tàng dùng màu điểm tham quan) */
+  --color-poi-food: #c2410c;
+  --color-poi-cafe: #a0522d;
+  --color-poi-shop: #1565c0;
+  --color-poi-park: #1e7b34;
+  --color-poi-culture: #0f766e;
+  --color-poi-station: #3949ab;
+  --color-poi-other: #5f6368;
+
   /* App · Sáng, bo mềm */
   --color-app-bg: #f4f5fa;
   --color-app-surface: #ffffff;

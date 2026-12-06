@@ -610,3 +610,14 @@ Luồng: B (front-end). Nhánh cục bộ `dong-bo-may`, commit 1da0eeb (canvas)
 - `BaseLayer.web.tsx`: `VI_NAME` = `name:vi` → `name:latin` → `name` cho mọi lớp chữ của nền; `mapPois.web.ts` dùng cùng thứ tự cho tên điểm nền, tên trong tấm chi tiết và dò điểm trùng ghim Frego.
 - Đã thử trên `localhost:8081/kham-pha`: mức 6 hiện "Thái Lan", "Lào", "Campuchia", "Viêng Chăn", "Phnôm Pênh", "Băng Cốc"; mức 16 tên đường Quận 1 vẫn tiếng Việt, không còn chữ ngoài Latin. typecheck, lint đạt.
 - Còn: vài tên `name:vi` của OSM là tên cũ ("Tân Gia Ba", "Ngưỡng Quang").
+
+
+## 2026-12-06 · QT 14 · Địa điểm trên bản đồ: canvas và giao diện chỉ đọc
+
+- Chủ sản phẩm yêu cầu vẽ canvas rồi làm frontend phần còn thiếu. Bảng `WebQtDiaDiem` (canvas bản 1796531761-65de) và mục "Địa điểm trên bản đồ" trong thanh bên canvas. Ghi `DECISIONS.md` #41.
+- Core (`admin-ops.ts`): `getPoisAdmin` (tab, tìm không dấu, lọc loại/quận/nguồn, 10 dòng một trang, số người lưu qua `place_like_counts`, chi tiết nơi đang chọn kể cả ngoài trang), `getPoiPoints`, `getPoiHistory` (nhật ký tiền tố "Địa điểm <id>: "). Test mới `admin-poi-qt14.test.ts` (11 ca, tổng 283).
+- Web: trang `/quan-tri/dia-diem` (bảng, phân trang, 3 ô giải thích, dòng ghi công OSM), `PoiDrawer` (sửa/thêm, ghim, cảnh báo dời ghim và trùng chỗ, lịch sử, hỏi lại trước khi ẩn ngay trong chân khung), thành phần chung `FilterMenu` (có trong `/dev/thanh-phan`), token `--color-poi-*`, icon `pencil`.
+- Mọi nút ghi khoá "Chờ nối hệ thống"; tab Đã ẩn luôn trống (chưa có cột ẩn). Đọc tối đa 1.000 dòng trên Supabase (báo bằng thẻ vàng khi chạm trần).
+- Đã thử trên `localhost:3000/quan-tri/dia-diem` (1440 và 390): lọc Loại đổi URL `?loai=park`, 6 kết quả; khung Công viên 23/9 có 5 người đã lưu; khối hỏi ẩn nhận focus; khung thêm; 390 không tràn ngang; console không lỗi. test, typecheck, lint đạt.
+- Còn: 10 câu hỏi của kế hoạch QT 14 (`docs/plan.md`) chưa duyệt; ô tìm (`SearchField` dùng chung) vẫn cao 32 px như các trang quản trị khác; chưa thử trình duyệt Zalo/Facebook.
+- Rà soát bằng workflow (14 agent), đã sửa: ghim lệch tâm khi bấm "Sửa ghim" (thiếu `key`), mất focus khi chọn lọc hoặc huỷ hỏi ẩn, hai menu lọc mở chồng khi dùng bàn phím, vùng chạm 44 px trên máy cảm ứng (nút lọc, mục menu, phân trang, "Bỏ lọc"), số kết quả qua `formatNumber`, nhãn bản đồ khi sửa ghim, nút khoá vai lệch trái. Thử lại: dời ghim 6 phím → cảnh báo 422 m; chọn lọc bằng phím trả focus về nút lọc.

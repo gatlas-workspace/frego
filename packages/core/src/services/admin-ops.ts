@@ -15,6 +15,7 @@ import type { StatRow } from '../db/schema';
 import { formatDate, formatDateTime, formatDayMonth, formatDiscount, formatKm, formatNumber, formatPercent, formatTime, formatVnd, formatVndRange, maskName, maskPhone, MINUS, parseVnd, vnParts } from '../format';
 import { estimateRoute } from '../geo';
 import { estimateFare, isPeak } from '../pricing';
+import { POI_KIND_LABEL } from './explore';
 import type {
   AdminRole,
   AppBanner,
@@ -26,6 +27,8 @@ import type {
   NotificationPrefs,
   Partner,
   PartnerKind,
+  Poi,
+  PoiKind,
   ProviderId,
   ReferralStatus,
   RegionId,
@@ -792,6 +795,98 @@ const SHOP_PHOTO_LABEL: Record<ShopPhotoStatus, OpsLabel> = {
   approved: { text: 'Đã duyệt', tone: 'green' },
   rejected: { text: 'Từ chối', tone: 'red' },
 };
+
+/* ───────────────────────── QT 14 · Địa điểm trên bản đồ (bảng pois) ───────────────────────── */
+// Chỉ đọc. Thêm, sửa, ẩn chờ RPC ghi ở máy chủ (docs/plan.md, khối "QT 14 · Quản lý địa điểm", bước 1–4):
+// bảng pois chưa có cột ẩn hay ngày sửa, nên mọi dòng đang hiện, tab "Đã ẩn" trống, không có nhãn "Sửa tay".
+
+/** Số dòng mỗi trang của danh sách địa điểm. */
+export const POI_ADMIN_PAGE_SIZE = 10;
+/** Đọc tối đa ngần này dòng rồi lọc, tìm, chia trang trong JS (Supabase cắt mọi lần đọc ở 1000 dòng). */
+export const POI_ADMIN_READ_CAP = 1000;
+/** Thứ tự loại trong bộ lọc và ô chọn loại, cùng thứ tự bảng WebQtDiaDiem. */
+export const POI_KIND_ORDER: PoiKind[] = ['food', 'cafe', 'shop', 'park', 'museum', 'culture', 'station', 'other'];
+/** Tab trạng thái, theo giá trị trên URL (`?trang-thai=`). */
+export type PoiAdminTab = 'tat-ca' | 'dang-hien' | 'da-an';
+/** Ghim dời xa hơn chừng này thì cảnh báo: lượt "Đã đến" tính theo khoảng cách ≤ 80 m. */
+export const POI_MOVE_WARN_M = 80;
+/** Thêm nơi mới cách nơi có sẵn trong chừng này thì cảnh báo có thể trùng. */
+export const POI_DUPLICATE_WARN_M = 100;
+
+export interface PoiAdminRow {
+  id: string;
+  name: string;
+  address: string;
+  kind: PoiKind;
+  kindLabel: string;
+  district: string;
+  /** "OpenStreetMap" | "Frego" */
+  sourceLabel: string;
+  likes: number;
+  likesText: string;
+  status: OpsLabel;
+  /** Đã sửa tay (chưa có cột edited_at: luôn false). */
+  edited: boolean;
+}
+
+export interface PoiAdminDetail extends PoiAdminRow {
+  openingHours: string;
+  lat: number;
+  lng: number;
+  source: Poi['source'];
+  osmId: string | null;
+  hidden: boolean;
+  /** "OpenStreetMap · node/123" | "Frego thêm" */
+  sourceTag: string;
+  /** "Toạ độ 10.7663, 106.6812 · Mã node/123" */
+  coordText: string;
+  /** "12 người đã lưu" | "Chưa ai lưu" */
+  likesSummary: string;
+  /** Câu trong hộp xác nhận ẩn về người đã lưu. */
+  hideNote: string;
+}
+
+export interface PoiAdminView {
+  tab: PoiAdminTab;
+  tabs: { key: PoiAdminTab; label: string; count: number }[];
+  query: string;
+  kind: PoiKind | '';
+  district: string;
+  source: Poi['source'] | '';
+  kinds: { value: PoiKind; label: string }[];
+  districts: string[];
+  sources: { value: Poi['source']; label: string }[];
+  /** Có lọc hoặc tìm (để hiện "Bỏ lọc"). */
+  filtered: boolean;
+  rows: PoiAdminRow[];
+  page: number;
+  pageCount: number;
+  /** Số dòng khớp bộ lọc. */
+  total: number;
+  /** "1–10 trong 21" | "" khi trống */
+  rangeText: string;
+  emptyText: string;
+  /** Đọc chạm trần POI_ADMIN_READ_CAP: danh sách có thể thiếu. */
+  capped: boolean;
+  selected: PoiAdminDetail | null;
+}
+
+export interface PoiPoint {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+}
+
+const POI_SOURCE_LABEL: Record<Poi['source'], string> = { osm: 'OpenStreetMap', frego: 'Frego' };
+const POI_TAB_LABEL: Record<PoiAdminTab, string> = { 'tat-ca': 'Tất cả', 'dang-hien': 'Đang hiện', 'da-an': 'Đã ẩn' };
+
+/** Bỏ dấu, chữ thường: so khớp ô tìm địa điểm. */
+function foldPoiText(s: string): string {
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
+}
+
+const coord = (n: number) => n.toFixed(4);
 
 export function createAdminOpsService(db: Db) {
   const nowIso = () => db.now().toISOString();
@@ -2024,6 +2119,134 @@ export function createAdminOpsService(db: Db) {
       await log(`${verb} yêu cầu ${ticketNumber(t)} của ${t.requesterName}`);
       const msg = status === 'done' ? 'Đã đánh dấu xong.' : status === 'pending' ? 'Đã nhận xử lý.' : 'Đã mở lại yêu cầu.';
       return { message: msg };
+    },
+
+    /* ───────────── QT 14 · Địa điểm trên bản đồ (chỉ đọc) ───────────── */
+
+    /**
+     * Danh sách địa điểm cho `/quan-tri/dia-diem`: tab trạng thái, tìm theo tên hoặc địa chỉ (bỏ dấu), lọc loại,
+     * quận, nguồn; chia trang POI_ADMIN_PAGE_SIZE; số người đã lưu qua RPC `place_like_counts` (không lộ ai lưu).
+     * Đọc tối đa POI_ADMIN_READ_CAP dòng rồi lọc trong JS, như các trang QT khác; chạm trần thì `capped`.
+     */
+    async getPoisAdmin(
+      opts: { tab?: string; q?: string; kind?: string; district?: string; source?: string; page?: number; id?: string } = {},
+    ): Promise<PoiAdminView> {
+      const tab: PoiAdminTab = opts.tab === 'dang-hien' || opts.tab === 'da-an' ? opts.tab : 'tat-ca';
+      const query = (opts.q ?? '').trim().slice(0, 100);
+      const kind: PoiKind | '' = POI_KIND_ORDER.includes(opts.kind as PoiKind) ? (opts.kind as PoiKind) : '';
+      const source: Poi['source'] | '' = opts.source === 'osm' || opts.source === 'frego' ? opts.source : '';
+      const loaded = await db.list('pois', { limit: POI_ADMIN_READ_CAP });
+      const all = loaded.slice().sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+      const districts = [...new Set(all.map((p) => p.district.trim()).filter(Boolean))].sort((a, b) =>
+        a.localeCompare(b, 'vi', { numeric: true }),
+      );
+      const district = opts.district && districts.includes(opts.district) ? opts.district : '';
+      const fq = foldPoiText(query);
+      const matched = all.filter(
+        (p) =>
+          (!kind || p.kind === kind) &&
+          (!district || p.district.trim() === district) &&
+          (!source || p.source === source) &&
+          (!fq || foldPoiText(`${p.name} ${p.address} ${p.osmId ?? ''}`).includes(fq)),
+      );
+      // Chưa có cột ẩn: mọi dòng đang hiện.
+      const isHidden = (_p: Poi) => false;
+      const counts: Record<PoiAdminTab, number> = {
+        'tat-ca': matched.length,
+        'dang-hien': matched.filter((p) => !isHidden(p)).length,
+        'da-an': matched.filter(isHidden).length,
+      };
+      const inTab = tab === 'tat-ca' ? matched : matched.filter((p) => (tab === 'da-an') === isHidden(p));
+      const pageCount = Math.max(1, Math.ceil(inTab.length / POI_ADMIN_PAGE_SIZE));
+      const page = Math.min(Math.max(1, Math.floor(Number(opts.page) || 1)), pageCount);
+      const shown = inTab.slice((page - 1) * POI_ADMIN_PAGE_SIZE, page * POI_ADMIN_PAGE_SIZE);
+      const picked = opts.id ? all.find((p) => p.id === opts.id) ?? null : null;
+      const refs = [...new Set([...shown, ...(picked ? [picked] : [])].map((p) => `poi:${p.id}`))];
+      const likeRows = refs.length ? await db.rpc('place_like_counts', { placeRefs: refs }) : [];
+      const likeOf = new Map(likeRows.map((r) => [r.placeRef, r.count]));
+      const toRow = (p: Poi): PoiAdminRow => {
+        const likes = likeOf.get(`poi:${p.id}`) ?? 0;
+        return {
+          id: p.id,
+          name: p.name,
+          address: p.address,
+          kind: p.kind,
+          kindLabel: POI_KIND_LABEL[p.kind],
+          district: p.district,
+          sourceLabel: POI_SOURCE_LABEL[p.source],
+          likes,
+          likesText: formatNumber(likes),
+          status: isHidden(p) ? { text: 'Đã ẩn', tone: 'grey' } : { text: 'Đang hiện', tone: 'green' },
+          edited: false,
+        };
+      };
+      let selected: PoiAdminDetail | null = null;
+      if (picked) {
+        const row = toRow(picked);
+        selected = {
+          ...row,
+          openingHours: picked.openingHours,
+          lat: picked.lat,
+          lng: picked.lng,
+          source: picked.source,
+          osmId: picked.osmId,
+          hidden: isHidden(picked),
+          sourceTag: picked.source === 'osm' && picked.osmId ? `OpenStreetMap · ${picked.osmId}` : 'Frego thêm',
+          coordText: `Toạ độ ${coord(picked.lat)}, ${coord(picked.lng)} · Mã ${picked.osmId ?? picked.id}`,
+          likesSummary: row.likes > 0 ? `${row.likesText} người đã lưu` : 'Chưa ai lưu',
+          hideNote:
+            row.likes > 0
+              ? `${row.likesText} người đã lưu vẫn thấy nơi này trong Yêu thích của họ, mở được tấm chi tiết và bỏ lưu được.`
+              : 'Chưa ai lưu nơi này.',
+        };
+      }
+      const filtered = !!(query || kind || district || source);
+      const from = (page - 1) * POI_ADMIN_PAGE_SIZE + 1;
+      return {
+        tab,
+        tabs: (['tat-ca', 'dang-hien', 'da-an'] as PoiAdminTab[]).map((k) => ({ key: k, label: POI_TAB_LABEL[k], count: counts[k] })),
+        query,
+        kind,
+        district,
+        source,
+        kinds: POI_KIND_ORDER.map((k) => ({ value: k, label: POI_KIND_LABEL[k] })),
+        districts,
+        sources: (['osm', 'frego'] as Poi['source'][]).map((k) => ({ value: k, label: POI_SOURCE_LABEL[k] })),
+        filtered,
+        rows: shown.map(toRow),
+        page,
+        pageCount,
+        total: inTab.length,
+        rangeText: inTab.length
+          ? `${formatNumber(from)}–${formatNumber(from + shown.length - 1)} trong ${formatNumber(inTab.length)}`
+          : '',
+        emptyText:
+          tab === 'da-an' && !filtered
+            ? 'Chưa có nơi nào bị ẩn.'
+            : filtered
+              ? 'Không có địa điểm nào khớp. Thử bỏ bớt bộ lọc hoặc tìm bằng tên khác.'
+              : 'Chưa có địa điểm nào.',
+        capped: loaded.length >= POI_ADMIN_READ_CAP,
+        selected,
+      };
+    },
+
+    /** Toạ độ mọi địa điểm (gọn) để khung Thêm cảnh báo nơi có sẵn trong POI_DUPLICATE_WARN_M. */
+    async getPoiPoints(): Promise<PoiPoint[]> {
+      const list = await db.list('pois', { limit: POI_ADMIN_READ_CAP });
+      return list.map((p) => ({ id: p.id, name: p.name, lat: p.lat, lng: p.lng }));
+    },
+
+    /**
+     * Lịch sử một địa điểm: dòng nhật ký có tiền tố "Địa điểm <id>: " (id bất biến nên đổi tên không mất lịch sử;
+     * khuôn mà RPC ghi ở máy chủ của khối QT 14 sẽ dùng). Chưa có lệnh ghi nên thường trống.
+     */
+    async getPoiHistory(id: string): Promise<{ id: string; text: string; meta: string }[]> {
+      const prefix = `Địa điểm ${id}: `;
+      const logs = await db.list('audit_logs', { order: { column: 'createdAt', ascending: false }, limit: 500 });
+      return logs
+        .filter((l) => l.action.startsWith(prefix))
+        .map((l) => ({ id: l.id, text: l.action.slice(prefix.length), meta: `${formatDateTime(l.createdAt)} · ${l.actorName}` }));
     },
   };
   return service;
