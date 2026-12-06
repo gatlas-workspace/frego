@@ -129,8 +129,10 @@ export interface PinLabelInput {
   amountText?: string;
 }
 
-/** Bề rộng ước lượng của tên 12/16 · 700–800 (Be Vietnam Pro): ~7 px một ký tự. */
+/** Bề rộng ước lượng của tên 12/16 · 700–800 (Be Vietnam Pro): ~7 px một ký tự (tên ghim yêu thích, số tiền viên thuốc). */
 const nameW = (s: string) => Math.ceil(s.length * 7);
+/** Tên địa điểm chưa thích 10 px nét thường (`POI_NAME` trong `pins.tsx`, DECISIONS #38): ~5,5 px một ký tự. */
+const poiNameW = (s: string) => Math.ceil(s.length * 5.5);
 const hit = (a: Box, b: Box) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
 
 /**
@@ -152,7 +154,7 @@ export function layoutPinNames(pins: PinLabelInput[], width: number, blocked: Bo
   const order = [...pins.filter((p) => p.kind === 'fav'), ...pins.filter((p) => p.kind === 'poi')];
   const free = (box: Box, self: string) => box.l >= 0 && box.r <= width && !taken.some((t) => hit(t, box)) && !bodies.some((o) => o.ref !== self && hit(o, box));
   for (const p of order) {
-    const w = nameW(p.name);
+    const w = p.kind === 'fav' ? nameW(p.name) : poiNameW(p.name);
     const options: [PinNameSide, Box][] =
       p.kind === 'fav'
         ? [['below', { l: p.x - w / 2, r: p.x + w / 2, t: p.y + 26, b: p.y + 42 }]]

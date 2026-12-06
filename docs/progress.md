@@ -589,3 +589,10 @@ Luồng: B (front-end). Nhánh cục bộ `dong-bo-may`, commit 1da0eeb (canvas)
 - Đã thử trên `localhost:8081/kham-pha` (390×844): 8 ô 150 m → 1.799 ô 10 m, khoá `.v2` chỉ có ô mới, dao động 5 m không mở ô, đi 110 m mở 8 ô; lớp ô nằm dưới chữ nền; console không lỗi. Dữ liệu thử đã xoá.
 - Còn treo cho chủ sản phẩm: câu "không lưu đường đi" với ô 10 m và có hỏi đồng ý lại không; GPS chính xác cao khi app mở (pin); máy chỉ cho vị trí gần đúng thì không ghi ô (chưa có lời nhắc); giới hạn ~2 MB một dòng AsyncStorage trên Android (~140 nghìn ô).
 - Chưa kiểm: iPhone/Android thật, trình duyệt trong Zalo/Facebook, bản app native.
+
+## 2026-12-06 · Khám phá: tên địa điểm nhỏ, xám, nét thường
+
+- Chủ sản phẩm thấy tên địa điểm hơi lớn và nhiều tên có màu; chọn chữ xám, không đậm, 10 px. Ghi `DECISIONS.md` #38.
+- `pins.tsx` (`POI_NAME`), `mapPois.web.ts` (lớp tên nền `Noto Sans Regular` 10, lớp chắn cùng cỡ), `mapTypes.ts` (ước lượng bề rộng tên 5,5 px một ký tự).
+- Đã thử trên `localhost:8081/kham-pha` (375×812): tên ghim Frego 10 px nét 400 màu `#5F6368`, tên nền cùng kiểu, tự xuống dòng; console không lỗi. typecheck, lint đạt.
+- Chưa kiểm: bản app native (dùng chung `PoiPin`), máy thật.

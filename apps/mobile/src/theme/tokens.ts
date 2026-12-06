@@ -134,8 +134,8 @@ export const colors = {
   mapClusterOuter: 'rgba(181,226,140,0.75)',
   mapClusterInner: 'rgba(110,204,57,0.85)',
   /**
-   * Icon loại địa điểm trên bản đồ Khám phá, kiểu Google: chấm màu có icon trắng, tên cùng màu (chủ sản phẩm 06/12/2026,
-   * DECISIONS #34). Màu đủ đậm để chữ 12 px trên nền bản đồ sáng đạt 4.5:1. Dùng qua `mapPoiColor`.
+   * Icon loại địa điểm trên bản đồ Khám phá, kiểu Google: chấm màu có icon trắng (chủ sản phẩm 06/12/2026, DECISIONS #34).
+   * Tên địa điểm không còn cùng màu: xám `mapPoiBaseText` (DECISIONS #38). Dùng qua `mapPoiColor`.
    */
   mapPoiFood: '#C2410C',
   mapPoiCafe: '#A0522D',
@@ -163,6 +163,7 @@ export const colors = {
   /**
    * Địa điểm có sẵn của nền bản đồ Khám phá (bản web): một màu xám cho chấm và chữ; lưu (thả tim) thì thành ghim Frego
    * (chủ sản phẩm 06/12/2026, DECISIONS #35). Chấm đạt 3:1 (hình), chữ đạt 4.5:1 trên đất `mapExploreLand`.
+   * Từ DECISIONS #38 cũng là màu tên ghim Frego chưa thích (10 px nét thường).
    */
   mapPoiBaseDot: '#80868B',
   mapPoiBaseText: '#5F6368',

@@ -63,10 +63,16 @@ const SIDE_NAME_W = 240;
 export const POI_DOT = 22;
 
 /**
- * Địa điểm chưa thích: chấm màu theo loại có icon trắng, tên cùng màu (kiểu Apple Maps / Google); lớn hơn và có bóng
- * so với điểm có sẵn của nền bản đồ (chấm 18 xám, DECISIONS #35) để ghim Frego nổi.
+ * Tên địa điểm trên bản đồ Khám phá: 10 px nét thường, xám (`mapPoiBaseText`), như tên điểm nền (DECISIONS #38).
+ * Dòng cao 16 để ghim vẫn cao 44 (neo `PIN_ANCHOR.poi` không đổi).
+ */
+const POI_NAME = { size: 10, lineHeight: 16, weight: 400, color: colors.mapPoiBaseText } as const;
+
+/**
+ * Địa điểm chưa thích: chấm màu theo loại có icon trắng (kiểu Apple Maps / Google), tên xám nét thường (DECISIONS #38);
+ * lớn hơn và có bóng so với điểm có sẵn của nền bản đồ (chấm 18 xám, DECISIONS #35) để ghim Frego nổi.
  * Vật 3D chỉ còn ở nơi đã thả tim, quán đang tặng mã và ghim đang chọn (chủ sản phẩm 06/12/2026, DECISIONS #34;
- * trước đó là `.kp-poi` chấm trắng có vật 3D). Tên 12/16 · 700: `right` cạnh chấm, `below` dưới chấm (gần mép phải),
+ * trước đó là `.kp-poi` chấm trắng có vật 3D). Tên `POI_NAME`: `right` cạnh chấm, `below` dưới chấm (gần mép phải),
  * `none` ẩn tên (chồng ghim khác).
  */
 export function PoiPin({ kind, name, side = 'below' }: { kind: PoiKind; name: string; side?: PinNameSide }) {
@@ -95,7 +101,7 @@ export function PoiPin({ kind, name, side = 'below' }: { kind: PoiKind; name: st
         {dot}
         {side === 'right' ? (
           <View pointerEvents="box-none" style={{ position: 'absolute', left: 22 + POI_DOT / 2 + 4, top: 14, width: SIDE_NAME_W, flexDirection: 'row' }}>
-            <T variant="label" weight={700} color={tint} numberOfLines={1} style={HALO}>
+            <T {...POI_NAME} numberOfLines={1} style={HALO}>
               {name}
             </T>
           </View>
@@ -107,7 +113,7 @@ export function PoiPin({ kind, name, side = 'below' }: { kind: PoiKind; name: st
   return (
     <View style={{ alignItems: 'center', gap: 2, minWidth: 44, paddingTop: POI_PAD_TOP }}>
       {dot}
-      <T variant="label" weight={700} color={tint} numberOfLines={1} style={HALO}>
+      <T {...POI_NAME} numberOfLines={1} style={HALO}>
         {name}
       </T>
     </View>

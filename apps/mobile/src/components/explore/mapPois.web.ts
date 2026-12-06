@@ -1,8 +1,8 @@
 /**
  * Khám phá bản web: tên các địa điểm có sẵn trên nền bản đồ (lớp `poi` của OpenMapTiles trong tile OpenFreeMap,
  * dữ liệu OpenStreetMap) — chạm để mở tấm chi tiết và thả tim (yêu cầu chủ sản phẩm 06/12/2026).
- * Kiểu Positron không vẽ lớp này; ở đây thêm lớp icon loại kiểu Apple Maps: chấm 18 xám có icon loại trắng, tên 13
- * xám, tự xuống dòng (chủ sản phẩm 06/12/2026, DECISIONS #35). Một màu xám để ghim Frego (`PoiPin` chấm 22 màu theo
+ * Kiểu Positron không vẽ lớp này; ở đây thêm lớp icon loại kiểu Apple Maps: chấm 18 xám có icon loại trắng, tên 10
+ * nét thường xám (DECISIONS #38; trước là 13 đậm), tự xuống dòng (chủ sản phẩm 06/12/2026, DECISIONS #35). Một màu xám để ghim Frego (`PoiPin` chấm 22 màu theo
  * loại; nơi đã thả tim là ô có vật 3D) nổi hơn: chạm rồi thả tim thì điểm nền thành ghim Frego.
  * Không thêm dịch vụ ngoài: dữ liệu nằm sẵn trong tile nền đang tải.
  * Tiếp cận: tên vẽ trên canvas nên bàn phím và trình đọc màn hình không tới được; đường thay thế là ô tìm kiếm
@@ -25,12 +25,16 @@ const iconId = (k: PoiKind) => `frego-pk-${k}`;
 const BASE_DOT = 18;
 /** Icon trắng trong chấm nền (px). */
 const BASE_GLYPH = 11;
+/** Cỡ tên điểm nền và tên ghim Frego chưa thích (px, DECISIONS #38). Tên ghim yêu thích vẫn 12. */
+const POI_TEXT = 10;
+const FAV_TEXT = 12;
 /** Lớp vô hình đặt đúng chỗ ghim Frego: chữ của nền bản đồ tự tránh (va chạm nhãn của MapLibre). */
 const BLOCK_SRC = 'frego-pin-blocks';
 const BLOCK = 'frego-pin-block';
 /** Ô chắn theo kiểu ghim (px, xem `pins.tsx`): chấm loại 22, yêu thích 44, viên tặng mã, ghim đang chọn. */
 const BLOCK_BOX = {
-  poi: { w: POI_DOT + 4, h: POI_DOT + 4, anchor: 'center', textEm: 1.1 },
+  /** Tên dưới chấm: đỉnh chữ cách tâm 11 + 2 px = 1,3 em của chữ 10 px. */
+  poi: { w: POI_DOT + 4, h: POI_DOT + 4, anchor: 'center', textEm: 1.3 },
   fav: { w: 46, h: 46, anchor: 'center', textEm: 2.2 },
   deal: { w: 124, h: 48, anchor: 'bottom', textEm: 0 },
   sel: { w: 170, h: 120, anchor: 'bottom', textEm: 0 },
@@ -181,15 +185,16 @@ export function addMapPoiLayer(gl: GlMap, marks: FregoMark[]) {
         'icon-image': byKind(iconId),
         'icon-size': 1,
         'text-field': ['coalesce', ['get', 'name'], ['get', 'name:latin']],
-        'text-font': ['Noto Sans Bold'],
-        'text-size': 13,
+        // Tên 10 px nét thường (DECISIONS #38), cùng cỡ và màu với tên ghim Frego chưa thích (`POI_NAME`).
+        'text-font': ['Noto Sans Regular'],
+        'text-size': POI_TEXT,
         'text-line-height': 1.15,
-        // Như Apple Maps: tên bên phải chấm, chật thì sang trái / dưới / trên. Cách tâm chấm 9 + 4 px = 1 em.
+        // Như Apple Maps: tên bên phải chấm, chật thì sang trái / dưới / trên. Cách tâm chấm 9 + 4 px = 1,3 em.
         'text-variable-anchor': ['left', 'right', 'top', 'bottom'],
-        'text-radial-offset': 1,
+        'text-radial-offset': 1.3,
         'text-justify': 'auto',
-        // Tên dài xuống 2–3 dòng (~7 em mỗi dòng) thay vì một dòng dài.
-        'text-max-width': 7,
+        // Tên dài xuống 2–3 dòng (~9 em = 90 px mỗi dòng) thay vì một dòng dài.
+        'text-max-width': 9,
         // Điểm quan trọng hơn (rank nhỏ) được ưu tiên khi chữ chồng nhau.
         'symbol-sort-key': ['coalesce', ['get', 'rank'], 99],
         // Giãn các điểm ra như Apple Maps (thưa, không san sát): mỗi điểm giữ thêm một vùng trống quanh chữ và chấm.
@@ -224,14 +229,15 @@ export function addMapPoiLayer(gl: GlMap, marks: FregoMark[]) {
       'icon-allow-overlap': true,
       'icon-ignore-placement': false,
       'text-field': ['get', 'name'],
+      // Chữ đậm hơn chữ thật một chút (chiếm chỗ rộng hơn): an toàn khi xếp nhãn. Cỡ như tên thật: yêu thích 12, còn lại 10.
       'text-font': ['Noto Sans Bold'],
-      'text-size': 12,
-      // Tên bên phải chấm (`PoiPin`): mép chữ cách tâm chấm 15 px ≈ 1,25 em; còn lại dưới ghim.
+      'text-size': ['match', ['get', 'k'], 'fav', FAV_TEXT, POI_TEXT],
+      // Tên bên phải chấm (`PoiPin`): mép chữ cách tâm chấm 15 px = 1,5 em của chữ 10 px; còn lại dưới ghim.
       'text-anchor': ['match', ['get', 'side'], 'right', 'left', 'top'],
       'text-offset': [
         'case',
         ['==', ['get', 'side'], 'right'],
-        ['literal', [1.25, 0]],
+        ['literal', [1.5, 0]],
         ['==', ['get', 'k'], 'fav'],
         ['literal', [0, BLOCK_BOX.fav.textEm]],
         ['literal', [0, BLOCK_BOX.poi.textEm]],
