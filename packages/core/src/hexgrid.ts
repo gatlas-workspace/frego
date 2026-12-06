@@ -6,8 +6,13 @@
  */
 import type { LatLng } from './geo';
 
-/** Cạnh lục giác (m) = khoảng cách tâm → đỉnh. */
-export const HEX_SIZE_M = 150;
+/**
+ * Cạnh lục giác (m) = khoảng cách tâm → đỉnh. 10 m từ 06/12/2026 (chủ sản phẩm, DECISIONS #37); trước đó 150 m
+ * (`LEGACY_HEX_SIZE_M`, mã ô cũ trên máy đổi sang ô mới bằng `migrateLegacyCells`).
+ */
+export const HEX_SIZE_M = 10;
+/** Cạnh ô của mã đã lưu trước 06/12/2026. */
+export const LEGACY_HEX_SIZE_M = 150;
 
 /** Vĩ độ chuẩn của phép chiếu (TP.HCM). Cố định để mã ô không đổi theo nơi đang đứng. */
 const REF_LAT = 10.78;
@@ -115,17 +120,30 @@ export function cellsInBounds(b: Bounds, max = 900, size = HEX_SIZE_M): HexCell[
   return out;
 }
 
-/** Lớp ô gộp khi phóng xa (chủ sản phẩm 06/12/2026): mỗi bậc cạnh ô gấp đôi, 150 m → 300 m → … → 38,4 km. */
-export const HEX_MAX_LEVEL = 8;
+/** Lớp ô gộp khi phóng xa (chủ sản phẩm 06/12/2026): mỗi bậc cạnh ô gấp đôi, 10 m → 20 m → … → 40,96 km. */
+export const HEX_MAX_LEVEL = 12;
 export const hexLevelSize = (level: number) => HEX_SIZE_M * 2 ** level;
 
+/** Bề ngang ô (đỉnh nhọn: √3 × cạnh) trên màn, tính bằng px, khi khung nhìn `b` rộng `widthPx` px. */
+export function hexCellPx(b: Bounds, widthPx: number, size = HEX_SIZE_M): number {
+  const spanM = Math.abs(b.east - b.west) * M_PER_DEG_LNG;
+  return spanM > 0 && widthPx > 0 ? (SQRT3 * size * widthPx) / spanM : 0;
+}
+
 /**
- * Lưới để vẽ lớp ô theo mức phóng: bậc nhỏ nhất mà khung nhìn còn ≤ `max` ô, nên ô trên màn luôn cỡ gần nhau
- * (phóng xa thì gộp thành ô lớn hơn, không tắt lớp). Khung rộng quá bậc cuối → null.
+ * Lưới để vẽ lớp ô theo mức phóng: bậc nhỏ nhất mà khung nhìn còn ≤ `max` ô (phóng xa thì gộp thành ô lớn hơn,
+ * không tắt lớp). Khung rộng quá bậc cuối → null.
+ * `opts.minPx` (cần `opts.widthPx` của khung nhìn): ô thu nhỏ theo bản đồ tới khi hẹp hơn `minPx` mới gộp, nên phóng
+ * xa thì ô nhỏ dần thành lớp lưới mịn (chủ sản phẩm 06/12/2026); ô gộp rộng `minPx`–2×`minPx`. `max` vẫn là trần.
  */
-export function hexGridFor(b: Bounds, max: number): { size: number; cells: HexCell[] } | null {
+export function hexGridFor(
+  b: Bounds,
+  max: number,
+  opts?: { widthPx: number; minPx: number },
+): { size: number; cells: HexCell[] } | null {
   for (let k = 0; k <= HEX_MAX_LEVEL; k++) {
     const size = hexLevelSize(k);
+    if (opts && k < HEX_MAX_LEVEL && hexCellPx(b, opts.widthPx, size) < opts.minPx) continue;
     const cells = cellsInBounds(b, max, size);
     if (cells) return { size, cells };
   }
@@ -134,16 +152,42 @@ export function hexGridFor(b: Bounds, max: number): { size: number; cells: HexCe
 
 /**
  * Mã ô đã mở (cạnh `HEX_SIZE_M`) đổi sang lưới cạnh `size`: ô lớn tính là đã mở khi có tâm một ô nhỏ đã mở nằm trong nó.
- * Mã lưu trên máy vẫn là ô 150 m; hàm này chỉ dùng để vẽ.
+ * Mã lưu trên máy vẫn là ô `HEX_SIZE_M`; hàm này chỉ dùng để vẽ.
+ * Kết quả nhớ theo (tập, cạnh): kéo bản đồ không quét lại; tập mới chỉ thêm ô thì dùng `carryOpenedCache`.
  */
 export function openedAtSize(opened: ReadonlySet<string>, size: number): ReadonlySet<string> {
   if (size === HEX_SIZE_M) return opened;
-  const out = new Set<string>();
-  for (const id of opened) {
+  let bySize = levelCache.get(opened);
+  if (!bySize) levelCache.set(opened, (bySize = new Map()));
+  let out = bySize.get(size);
+  if (!out) {
+    out = new Set<string>();
+    addAtSize(out, opened, size);
+    bySize.set(size, out);
+  }
+  return out;
+}
+
+/** Bộ nhớ đệm của `openedAtSize`: tập ô đã mở → (cạnh → tập ô gộp). */
+const levelCache = new WeakMap<ReadonlySet<string>, Map<number, Set<string>>>();
+function addAtSize(out: Set<string>, ids: Iterable<string>, size: number) {
+  for (const id of ids) {
     const c = parseCellId(id);
     if (c) out.add(cellIdOf(cellCenter(c), size));
   }
-  return out;
+}
+
+/**
+ * `next` = `prev` + `fresh` (ô vừa mở): chuyển bộ nhớ đệm các bậc gộp của `prev` sang `next`, chỉ tính thêm ô mới,
+ * nên mỗi lần định vị không phải quét lại hàng chục nghìn ô. `prev` không còn bộ nhớ đệm (tính lại nếu còn dùng).
+ */
+export function carryOpenedCache(prev: ReadonlySet<string>, next: ReadonlySet<string>, fresh: Iterable<string>) {
+  const bySize = levelCache.get(prev);
+  if (!bySize || prev === next) return;
+  const ids = [...fresh];
+  for (const [size, out] of bySize) addAtSize(out, ids, size);
+  levelCache.delete(prev);
+  levelCache.set(next, bySize);
 }
 
 /**
@@ -162,6 +206,29 @@ export function cellsAlong(a: LatLng, b: LatLng, size = HEX_SIZE_M, maxGapM = 20
     ids.add(cellId(cellAtXY(pa.x + (pb.x - pa.x) * t, pa.y + (pb.y - pa.y) * t, size)));
   }
   return [...ids];
+}
+
+/**
+ * Một ô lưới thô (mã `coarseId`, cạnh `from`) đổi thành các ô lưới mịn (cạnh `to`) có tâm nằm trong nó. Hai lưới không
+ * khớp mép nên mép ô thô thành răng cưa nhỏ; tổng diện tích gần bằng ô thô. Mã sai → [].
+ */
+export function splitCell(coarseId: string, from: number, to = HEX_SIZE_M): string[] {
+  const c = parseCellId(coarseId);
+  if (!c || !(to > 0) || !(from > to)) return [];
+  const poly = cellPolygon(c, from);
+  const lats = poly.map((p) => p.lat);
+  const lngs = poly.map((p) => p.lng);
+  const box: Bounds = { north: Math.max(...lats), south: Math.min(...lats), east: Math.max(...lngs), west: Math.min(...lngs) };
+  const fine = cellsInBounds(box, Number.POSITIVE_INFINITY, to) ?? [];
+  const key = cellId(c);
+  return fine.filter((f) => cellId(cellOf(cellCenter(f, to), from)) === key).map(cellId);
+}
+
+/** Mã ô 150 m lưu trước 06/12/2026 → mã ô `HEX_SIZE_M` (coi như đã đi cả vùng ô cũ; chủ sản phẩm chọn chuyển, không xoá). */
+export function migrateLegacyCells(ids: Iterable<string>): string[] {
+  const out = new Set<string>();
+  for (const id of ids) for (const f of splitCell(id, LEGACY_HEX_SIZE_M)) out.add(f);
+  return [...out];
 }
 
 /** Diện tích một ô (km²) — để đổi số ô ra "đã khám phá x km²". */

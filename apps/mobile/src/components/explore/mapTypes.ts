@@ -72,10 +72,16 @@ export interface ExploreMapProps {
 
 /**
  * Ô khám phá phải phủ trong khung nhìn: ô chưa mở (`full`) và ô sát ô đã mở (`edge`, mờ nhẹ hơn).
- * Phóng xa thì gộp thành ô lớn hơn (`hexGridFor`) để ô trên màn luôn cỡ gần nhau; chỉ null khi khung rộng quá bậc cuối.
+ * Phóng xa thì gộp thành ô lớn hơn (`hexGridFor`); chỉ null khi khung rộng quá bậc cuối. `opts.minPx`: gộp theo cỡ ô trên
+ * màn (ô nhỏ dần tới `minPx` rồi mới gộp, lớp lưới mịn) thay vì chỉ theo số ô. `size`: cạnh ô đã dùng (m).
  */
-export function fogCells(b: Bounds, opened: ReadonlySet<string>, max: number): { full: LatLng[][]; edge: LatLng[][] } | null {
-  const grid = hexGridFor(b, max);
+export function fogCells(
+  b: Bounds,
+  opened: ReadonlySet<string>,
+  max: number,
+  opts?: { widthPx: number; minPx: number },
+): { full: LatLng[][]; edge: LatLng[][]; size: number } | null {
+  const grid = hexGridFor(b, max, opts);
   if (!grid) return null;
   const open = openedAtSize(opened, grid.size);
   const full: LatLng[][] = [];
@@ -85,7 +91,7 @@ export function fogCells(b: Bounds, opened: ReadonlySet<string>, max: number): {
     const near = neighbors(c).some((n) => open.has(cellId(n)));
     (near ? edge : full).push(cellPolygon(c, grid.size));
   }
-  return { full, edge };
+  return { full, edge, size: grid.size };
 }
 
 /** Đỉnh bắc của vòng bán kính. */

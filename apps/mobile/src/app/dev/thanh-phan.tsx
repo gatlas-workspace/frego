@@ -1592,7 +1592,7 @@ export default function ThanhPhan() {
           </Group>
           <Group title="ListRow · titleSuffix, dimmed (V32-QuyenDuLieu, V32-LichHen)">
             <ListCard divider="sides">
-              <ListRow lead="none" title="Ghi khám phá" titleSuffix=" · Khi mở app" sub="Chỉ lưu các ô khoảng 150 m trên máy bạn" trail="chev" onPress={noop} />
+              <ListRow lead="none" title="Ghi khám phá" titleSuffix=" · Khi mở app" sub="Chỉ lưu các ô khoảng 10 m trên máy bạn" trail="chev" onPress={noop} />
               <ListRow lead="none" title="Lưu vào" meta="Lịch trên điện thoại" dimmed />
               <ListRow lead="none" title="Quyền truy cập Lịch" trail="done" doneLabel="Đã cho phép" dimmed onPress={noop} />
             </ListCard>

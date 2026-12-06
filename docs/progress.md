@@ -578,3 +578,14 @@ Luồng: B (front-end). Nhánh cục bộ `dong-bo-may`, commit 1da0eeb (canvas)
 - Nón hướng bản web: `webCompass.ts` (`deviceorientationabsolute` cho Android, `webkitCompassHeading` cho iPhone, sai số > 50° thì ẩn nón); `useExploreLocation` trả thêm `enableCompass`, nút "Về vị trí của tôi" gọi để iPhone xin quyền.
 - Đã thử trên `localhost:8081/kham-pha` (390×844): phóng 15 → 13 → 10,5 vẫn thấy ô, cỡ ô trên màn gần nhau, ô đã mở hiện sáng; vị trí và la bàn giả lập: nón xoay đúng hướng (Android 40°, iPhone 90°/200°), sai số lớn thì ẩn; console không lỗi. Dữ liệu thử trong localStorage đã xoá.
 - Chưa kiểm: iPhone/Android thật (hộp xin quyền la bàn), trình duyệt trong Zalo/Facebook, bản app native.
+
+## 2026-12-06 · Khám phá: ô lục giác 10 m, lớp ô MapLibre
+
+- Chủ sản phẩm yêu cầu ô nhỏ, mịn như lớp phủ và tính theo 10 m; chọn "Ô 10 m thật" và "chuyển ô cũ sang ô mới". Ghi `DECISIONS.md` #37.
+- Core (`hexgrid.ts`): `HEX_SIZE_M` 10, `LEGACY_HEX_SIZE_M` 150, gộp tới bậc 12; `hexGridFor` nhận ngưỡng px; `hexCellPx`, `splitCell`, `migrateLegacyCells`, bộ nhớ đệm bậc gộp và `carryOpenedCache`. `isZoomedOut` vẫn đo bằng ô 150 m. 271 test.
+- App: `cellStore.ts` khoá `.v2`, đọc `.v1` trải ra trong bộ nhớ, làm mới tối đa 2 giây, ghi ngay khi vào nền/`pagehide`, không ghi đè khi đọc hỏng. `useExploreLocation` chính xác cao, bỏ sai số > 30 m, chặn dao động khi đứng yên. Bản web vẽ lớp ô bằng MapLibre (`fogLayer.web.ts`).
+- Lời cam kết "ô khoảng 150 m" đổi thành "ô khoảng 10 m" ở 5 chỗ.
+- Rà soát bằng workflow, đã sửa: quét lại cả tập ô mỗi lần định vị, phình dữ liệu khi ghi ô cũ đã trải, bản web bỏ qua độ chính xác, ô ảo khi đứng yên, mất ô chưa ghi khi đóng trang, viền trong vẽ hai lần.
+- Đã thử trên `localhost:8081/kham-pha` (390×844): 8 ô 150 m → 1.799 ô 10 m, khoá `.v2` chỉ có ô mới, dao động 5 m không mở ô, đi 110 m mở 8 ô; lớp ô nằm dưới chữ nền; console không lỗi. Dữ liệu thử đã xoá.
+- Còn treo cho chủ sản phẩm: câu "không lưu đường đi" với ô 10 m và có hỏi đồng ý lại không; GPS chính xác cao khi app mở (pin); máy chỉ cho vị trí gần đúng thì không ghi ô (chưa có lời nhắc); giới hạn ~2 MB một dòng AsyncStorage trên Android (~140 nghìn ô).
+- Chưa kiểm: iPhone/Android thật, trình duyệt trong Zalo/Facebook, bản app native.

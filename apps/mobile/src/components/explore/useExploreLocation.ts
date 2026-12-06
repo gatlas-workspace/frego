@@ -1,18 +1,30 @@
 /**
  * Vị trí cho Khám phá (5f) và ghi ô khám phá "Khi mở app" (5e, 5g).
  * - Chỉ quyền vị trí khi dùng app (foreground). Không xin quyền nền, không chạy nền (đợt 4: không thêm quyền nền).
- * - Ghi ô chỉ khi người dùng đã đồng ý riêng `exploreTracking` (5g) và đã cho quyền vị trí; lấy mẫu mỗi ~50 m.
+ * - Ghi ô chỉ khi người dùng đã đồng ý riêng `exploreTracking` (5g) và đã cho quyền vị trí; lấy mẫu mỗi ~15 m, chính xác
+ *   cao (ô 10 m từ 06/12/2026), bỏ lần định vị sai số > 30 m.
  */
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
-import { cellsAlong, type LatLng } from '@frego/core';
+import { cellsAlong, distanceM, type LatLng } from '@frego/core';
 import { cellStore } from './cellStore';
 import { requestWebCompass, watchWebHeading } from './webCompass';
 
 export type LocationStatus = 'checking' | 'undetermined' | 'granted' | 'denied';
 
 const toLatLng = (p: Location.LocationObject): LatLng => ({ lat: p.coords.latitude, lng: p.coords.longitude });
+/** Ô 10 m (DECISIONS #37): lấy vị trí chính xác cao mỗi ~15 m; lần định vị sai số > 30 m không mở ô. */
+const WATCH_STEP_M = 15;
+const FIX_MAX_ERROR_M = 30;
+/** Hai lần định vị chính xác cách nhau hơn mức này (mất tín hiệu) thì không nối đường thẳng qua các ô ở giữa. */
+const MAX_GAP_M = 200;
+const preciseFix = (p: Location.LocationObject) => p.coords.accuracy != null && p.coords.accuracy <= FIX_MAX_ERROR_M;
+/**
+ * Bản web: expo-location chuyển thẳng tuỳ chọn của `watchPositionAsync` cho `navigator.geolocation.watchPosition` (không đổi
+ * `accuracy` ra `enableHighAccuracy`), nên phải tự thêm khoá của trình duyệt; không có thì iPhone/Zalo trả sai số ≥ 65 m.
+ */
+const WEB_PRECISE = Platform.OS === 'web' ? { enableHighAccuracy: true, maximumAge: 0 } : {};
 /** Hướng la bàn làm tròn theo bước này (độ): nón hướng của chấm vị trí chỉ vẽ lại khi đổi bước, không vẽ lại liên tục. */
 const HEADING_STEP = 10;
 
@@ -31,6 +43,7 @@ export function useExploreLocation(tracking: boolean, opts?: { heading?: boolean
   const [heading, setHeading] = useState<number | null>(null);
   const withHeading = !!opts?.heading;
   const last = useRef<LatLng | null>(null);
+  const lastAcc = useRef(0);
 
   useEffect(() => {
     let alive = true;
@@ -58,35 +71,49 @@ export function useExploreLocation(tracking: boolean, opts?: { heading?: boolean
     }
   }, []);
 
-  // Có quyền: lấy vị trí một lần (chấm "Vị trí của bạn", vòng 1 km).
+  /**
+   * Mở ô từ một lần định vị. Bỏ lần sai số > 30 m (trong nhà, mới bật GPS); đoạn sau nối từ lần chính xác gần nhất.
+   * Đứng yên thì GPS dao động 15–30 m: chỉ nhận khi đã dời xa hơn cả bước lấy mẫu lẫn sai số hai lần đo (không mở ô ảo).
+   */
+  const record = useCallback((p: Location.LocationObject) => {
+    if (!preciseFix(p)) return;
+    const here = toLatLng(p);
+    const acc = p.coords.accuracy ?? 0;
+    const prev = last.current;
+    if (prev && distanceM(prev, here) < Math.max(WATCH_STEP_M, acc, lastAcc.current)) return;
+    last.current = here;
+    lastAcc.current = acc;
+    void cellStore.add(cellsAlong(prev ?? here, here, undefined, MAX_GAP_M));
+  }, []);
+
+  // Có quyền: lấy vị trí một lần (chấm "Vị trí của bạn", vòng 1 km). Đang ghi thì xin chính xác cao để mở ô ngay.
   useEffect(() => {
     if (status !== 'granted') return;
     let alive = true;
-    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
+    Location.getCurrentPositionAsync({ accuracy: tracking ? Location.Accuracy.High : Location.Accuracy.Balanced })
       .then((p) => {
         if (!alive) return;
-        const here = toLatLng(p);
-        setMe(here);
-        last.current = here;
-        if (tracking) void cellStore.add(cellsAlong(here, here));
+        setMe(toLatLng(p));
+        if (tracking) record(p);
       })
       .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [status, tracking]);
+  }, [status, tracking, record]);
 
   // Ghi khám phá "Khi mở app": theo dõi khi màn đang mở, mở các ô trên đoạn vừa đi.
   useEffect(() => {
     if (status !== 'granted' || !tracking) return;
+    // Bật ghi lại: không nối từ chỗ cuối lần ghi trước (đoạn đi lúc tắt ghi không được mở).
+    last.current = null;
+    lastAcc.current = 0;
     let sub: Location.LocationSubscription | null = null;
     let alive = true;
-    Location.watchPositionAsync({ accuracy: Location.Accuracy.Balanced, distanceInterval: 50 }, (p) => {
-      const here = toLatLng(p);
-      const prev = last.current ?? here;
-      last.current = here;
-      setMe(here);
-      void cellStore.add(cellsAlong(prev, here));
+    const opts = { accuracy: Location.Accuracy.High, distanceInterval: WATCH_STEP_M, ...WEB_PRECISE } as Location.LocationOptions;
+    Location.watchPositionAsync(opts, (p) => {
+      setMe(toLatLng(p));
+      record(p);
     })
       .then((s) => {
         if (alive) sub = s;
@@ -97,7 +124,7 @@ export function useExploreLocation(tracking: boolean, opts?: { heading?: boolean
       alive = false;
       sub?.remove();
     };
-  }, [status, tracking]);
+  }, [status, tracking, record]);
 
   // Hướng la bàn (chỉ khi được yêu cầu, ví dụ màn Khám phá đang hiện). Ưu tiên bắc thật; độ chính xác 0 (sai > 50°) thì ẩn nón.
   useEffect(() => {

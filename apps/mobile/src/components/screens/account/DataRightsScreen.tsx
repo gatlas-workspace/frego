@@ -60,7 +60,7 @@ export function DataRightsScreen() {
                 lead="none"
                 title="Ghi khám phá"
                 titleSuffix={` · ${c.exploreTracking ? 'Khi mở app' : 'Tắt'}`}
-                sub="Chỉ lưu các ô khoảng 150 m trên máy bạn"
+                sub="Chỉ lưu các ô khoảng 10 m trên máy bạn"
                 subWrap
                 trail="chev"
                 onPress={() => router.push('/kham-pha/hanh-trinh')}

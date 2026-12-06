@@ -6,18 +6,25 @@ import type { Map as GlMap } from 'maplibre-gl';
 import { useEffect, useImperativeHandle, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Circle, MapContainer, Polygon, useMapEvents } from 'react-leaflet';
-import { distanceM, type Bounds, type ExplorePin, type LatLng } from '@frego/core';
+import { distanceM, hexCellPx, type Bounds, type ExplorePin, type LatLng } from '@frego/core';
 import { BaseLayer, MapCleanup } from '../map/BaseLayer.web';
 import { colors } from '@/theme/tokens';
 import { applyExploreBaseStyle } from './exploreBase.web';
+import { addFogLayer, setFogOpacity, setFogShapes } from './fogLayer.web';
 import { addMapPoiLayer, mapPoiAt, setMapPoiFrego, type FregoMark } from './mapPois.web';
 import { RingLabel } from './RingLabel';
 import { fogCells, layoutPinNames, RING_LABEL, ringCorner, type Box, type ExploreMapProps, type PinNameSide } from './mapTypes';
 import { MeDot, PIN_ANCHOR, pinAnchor, PinContent, pinKind, SelectedPlacePin, SelectedShopPin } from './pins';
 
 const ll = (p: LatLng): [number, number] => [p.lat, p.lng];
-/** Bản web: số ô lục giác tối đa (vẽ gộp thành 2 lớp SVG). Quá số này thì gộp thành ô lớn hơn: ô trên màn rộng ~23–46 px ở 390×844. */
+/** Máy không có WebGL: lớp ô vẽ bằng SVG của Leaflet, tối đa 900 ô (quá thì gộp ô lớn hơn). */
 const WEB_MAX_CELLS = 900;
+/**
+ * Có WebGL: lớp ô vẽ trong MapLibre (`fogLayer.web.ts`, DECISIONS #37). Ô 10 m thu nhỏ theo bản đồ tới khi hẹp hơn
+ * `FOG_MIN_PX` mới gộp (ô gộp rộng 6–12 px: lớp lưới mịn); trần 20.000 ô cho màn rộng.
+ */
+const GL_MAX_CELLS = 20_000;
+const FOG_MIN_PX = 6;
 
 function toBounds(m: L.Map): Bounds {
   const b = m.getBounds();
@@ -154,7 +161,21 @@ export function ExploreMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map]);
 
-  const cells = useMemo(() => (fog && bounds ? fogCells(bounds, fog, WEB_MAX_CELLS) : null), [fog, bounds]);
+  // Có MapLibre: lớp ô vẽ trong nền (mịn, nhiều ô); chưa có / không có WebGL: SVG của Leaflet.
+  const glFog = !!gl;
+  const cells = useMemo(
+    () => (fog && bounds ? (glFog ? fogCells(bounds, fog, GL_MAX_CELLS, { widthPx: width, minPx: FOG_MIN_PX }) : fogCells(bounds, fog, WEB_MAX_CELLS)) : null),
+    [fog, bounds, glFog, width],
+  );
+  // Bề ngang ô trên màn lúc tính (chỉnh viền). Hình ô chỉ gửi lại khi ô đổi; mở/đóng tấm Quanh đây chỉ đổi độ mờ.
+  const cellPx = cells && bounds ? hexCellPx(bounds, width, cells.size) : 30;
+  useEffect(() => {
+    if (gl) setFogShapes(gl, glFog && cells ? { full: cells.full, edge: cells.edge, cellPx } : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gl, cells]);
+  useEffect(() => {
+    if (gl) setFogOpacity(gl, cellPx, !!fogHidden);
+  }, [gl, cellPx, fogHidden]);
 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.mapBg }]}>
@@ -176,6 +197,7 @@ export function ExploreMap({
         <BaseLayer
           onGl={(m) => {
             if (m) applyExploreBaseStyle(m);
+            if (m) addFogLayer(m);
             if (m && onPoiPress) addMapPoiLayer(m, marks);
             setGl(m);
           }}
@@ -192,7 +214,7 @@ export function ExploreMap({
             else onPoiPress!(poi);
           }}
         />
-        {cells ? (
+        {cells && !glFog ? (
           <>
             <Polygon
               positions={cells.full.map((c) => c.map(ll))}

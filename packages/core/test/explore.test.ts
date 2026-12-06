@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  carryOpenedCache,
   cellAreaKm2,
   cellCenter,
   cellIdOf,
@@ -19,14 +20,18 @@ import {
   durationText,
   HEX_MAX_LEVEL,
   HEX_SIZE_M,
+  hexCellPx,
   hexGridFor,
   hexLevelSize,
   inHours,
+  LEGACY_HEX_SIZE_M,
   likeText,
+  migrateLegacyCells,
   NEARBY_RADIUS_M,
   neighbors,
   openedAtSize,
   parseCellId,
+  splitCell,
   type Bounds,
 } from '../src';
 
@@ -55,23 +60,57 @@ describe('lưới lục giác', () => {
     for (const n of neighbors(c)) {
       expect(distanceM(center, cellCenter(n)) / (HEX_SIZE_M * Math.sqrt(3))).toBeCloseTo(1, 1);
     }
-    expect(cellAreaKm2()).toBeCloseTo(0.0585, 3);
+    expect(cellAreaKm2(LEGACY_HEX_SIZE_M)).toBeCloseTo(0.0585, 3);
+    expect(cellAreaKm2()).toBeCloseTo(0.00026, 5); // ô 10 m (từ 06/12/2026)
   });
 
   it('ô phủ khung nhìn; phóng quá xa → null', () => {
-    const cells = cellsInBounds({ north: 10.785, south: 10.77, east: 106.71, west: 106.69 })!;
+    // Khung cỡ một dãy phố (~220 × 330 m) với ô 10 m.
+    const cells = cellsInBounds({ north: 10.7790, south: 10.7760, east: 106.7010, west: 106.6990 })!;
     expect(cells.length).toBeGreaterThan(50);
     const ids = new Set(cells.map((c) => `${c.q}:${c.r}`));
     expect(ids.has(cellIdOf({ lat: 10.7775, lng: 106.7 }))).toBe(true);
-    expect(cellsInBounds({ north: 11, south: 10.5, east: 107, west: 106.4 })).toBeNull();
+    expect(cellsInBounds({ north: 10.785, south: 10.77, east: 106.71, west: 106.69 })).toBeNull();
+    // Cỡ ô cũ vẫn tính được khi truyền cạnh.
+    expect(cellsInBounds({ north: 10.785, south: 10.77, east: 106.71, west: 106.69 }, 900, LEGACY_HEX_SIZE_M)!.length).toBeGreaterThan(50);
   });
 
   it('đi xe qua nhiều ô thì không đứt vệt; nhảy quá xa chỉ tính hai đầu', () => {
     const a = { lat: 10.7725, lng: 106.698 };
     const b = { lat: 10.7826, lng: 106.6959 };
     const along = cellsAlong(a, b);
-    expect(along.length).toBeGreaterThanOrEqual(5);
+    // ~1,1 km qua ô 10 m (bề ngang 17 m): ít nhất ~60 ô liền nhau.
+    expect(along.length).toBeGreaterThanOrEqual(60);
+    for (const id of along) {
+      const c = parseCellId(id)!;
+      expect(along.some((o) => o !== id && neighbors(c).some((n) => `${n.q}:${n.r}` === o))).toBe(true);
+    }
     expect(cellsAlong(a, { lat: 10.9, lng: 106.8 })).toHaveLength(2);
+  });
+});
+
+describe('ô 10 m (chủ sản phẩm 06/12/2026): chuyển mã ô 150 m đã lưu', () => {
+  const here = { lat: 10.7769, lng: 106.7009 };
+  const legacy = cellIdOf(here, LEGACY_HEX_SIZE_M);
+
+  it('một ô 150 m thành ~225 ô 10 m, tâm đều nằm trong ô cũ, tổng diện tích gần bằng', () => {
+    const fine = splitCell(legacy, LEGACY_HEX_SIZE_M);
+    expect(fine.length).toBeGreaterThan(200);
+    expect(fine.length).toBeLessThan(250);
+    for (const id of fine) expect(cellIdOf(cellCenter(parseCellId(id)!), LEGACY_HEX_SIZE_M)).toBe(legacy);
+    expect((fine.length * cellAreaKm2()) / cellAreaKm2(LEGACY_HEX_SIZE_M)).toBeCloseTo(1, 1);
+    // Chỗ mình đứng trong ô cũ thì ô 10 m chứa nó cũng đã mở.
+    expect(fine).toContain(cellIdOf(here));
+  });
+
+  it('nhiều ô cũ: không trùng, bỏ mã sai; hai ô cũ kề nhau không chồng', () => {
+    const c = cellOf(here, LEGACY_HEX_SIZE_M);
+    const next = `${c.q + 1}:${c.r}`;
+    const out = migrateLegacyCells([legacy, legacy, next, 'abc', '']);
+    expect(new Set(out).size).toBe(out.length);
+    expect(out.length).toBe(splitCell(legacy, LEGACY_HEX_SIZE_M).length + splitCell(next, LEGACY_HEX_SIZE_M).length);
+    expect(migrateLegacyCells([])).toEqual([]);
+    expect(splitCell('abc', LEGACY_HEX_SIZE_M)).toEqual([]);
   });
 });
 
@@ -79,18 +118,18 @@ describe('lớp ô gộp theo mức phóng (chủ sản phẩm 06/12/2026)', () 
   const MAX = 900;
   const around = (span: number): Bounds => ({ north: 10.78 + span, south: 10.78 - span, east: 106.7 + span / 2, west: 106.7 - span / 2 });
 
-  it('phóng gần dùng ô 150 m như cũ', () => {
-    const b = { north: 10.785, south: 10.77, east: 106.71, west: 106.69 };
+  it('phóng sát dùng ô 10 m', () => {
+    const b = around(0.001);
     expect(hexGridFor(b, MAX)).toEqual({ size: HEX_SIZE_M, cells: cellsInBounds(b, MAX) });
   });
 
-  it('phóng xa dần: lớp không tắt, số ô trên màn luôn trong khoảng cân đối (cỡ ô trên màn gần nhau)', () => {
+  it('theo số ô: phóng xa dần lớp không tắt, số ô luôn trong khoảng cân đối', () => {
     let lastSize = 0;
-    for (let span = 0.01; span <= 1.2; span *= 1.5) {
+    for (let span = 0.001; span <= 1.2; span *= 1.5) {
       const g = hexGridFor(around(span), MAX);
       expect(g, `span ${span}`).not.toBeNull();
       expect(g!.cells.length).toBeLessThanOrEqual(MAX);
-      // Gấp đôi cạnh ô thì số ô giảm ~4 lần: không bao giờ rơi xuống quá thưa sau khi đã qua bậc 150 m.
+      // Gấp đôi cạnh ô thì số ô giảm ~4 lần: không bao giờ rơi xuống quá thưa sau khi đã qua bậc đầu.
       if (g!.size > HEX_SIZE_M) expect(g!.cells.length).toBeGreaterThan(MAX / 6);
       expect(g!.size).toBeGreaterThanOrEqual(lastSize);
       lastSize = g!.size;
@@ -98,13 +137,60 @@ describe('lớp ô gộp theo mức phóng (chủ sản phẩm 06/12/2026)', () 
     expect(lastSize).toBeGreaterThan(HEX_SIZE_M);
   });
 
-  it('khung rộng quá bậc cuối (cả châu Á) → null', () => {
-    expect(hexGridFor({ north: 23, south: 8, east: 110, west: 102 }, MAX)).not.toBeNull(); // cả nước vẫn vẽ (ô 38,4 km)
-    expect(hexGridFor({ north: 55, south: -10, east: 150, west: 60 }, MAX)).toBeNull();
-    expect(hexLevelSize(HEX_MAX_LEVEL)).toBe(HEX_SIZE_M * 256);
+  it('theo cỡ trên màn: ô nhỏ dần khi thu nhỏ, hẹp hơn minPx mới gộp; ô gộp rộng minPx–2×minPx', () => {
+    const W = 390;
+    const MIN_PX = 6;
+    const opts = { widthPx: W, minPx: MIN_PX };
+    // Phóng sát phố (~220 m bề ngang): ô 10 m rộng ~30 px.
+    const near = around(0.001);
+    expect(hexGridFor(near, 20_000, opts)!.size).toBe(HEX_SIZE_M);
+    expect(hexCellPx(near, W)).toBeGreaterThan(25);
+    let prevPx = Infinity;
+    let shrankAtBase = false;
+    for (let span = 0.001; span <= 1.2; span *= 1.25) {
+      const b = around(span);
+      const g = hexGridFor(b, 20_000, opts)!;
+      const px = hexCellPx(b, W, g.size);
+      expect(g.cells.length).toBeLessThanOrEqual(20_000);
+      expect(px).toBeGreaterThanOrEqual(MIN_PX);
+      if (g.size > HEX_SIZE_M) expect(px).toBeLessThan(2 * MIN_PX + 0.01);
+      if (g.size === HEX_SIZE_M && px < prevPx) shrankAtBase = true;
+      prevPx = px;
+    }
+    expect(shrankAtBase).toBe(true);
+    // Mịn hơn nhiều so với ngưỡng đếm 900 ô: cùng khung, theo px dùng ô nhỏ hơn.
+    const b = around(0.01);
+    expect(hexGridFor(b, 20_000, opts)!.size).toBeLessThan(hexGridFor(b, MAX)!.size);
   });
 
-  it('ô lớn tính là đã mở khi chứa tâm một ô 150 m đã mở; bậc 150 m giữ nguyên tập', () => {
+  it('trần số ô vẫn thắng minPx (màn rộng): không vượt max', () => {
+    const g = hexGridFor(around(0.2), 2_000, { widthPx: 1440, minPx: 6 })!;
+    expect(g.cells.length).toBeLessThanOrEqual(2_000);
+  });
+
+  it('khung rộng quá bậc cuối (cả châu Á) → null', () => {
+    expect(hexGridFor({ north: 23, south: 8, east: 110, west: 102 }, MAX)).not.toBeNull(); // cả nước vẫn vẽ (ô ~41 km)
+    expect(hexGridFor({ north: 55, south: -10, east: 150, west: 60 }, MAX)).toBeNull();
+    expect(hexLevelSize(HEX_MAX_LEVEL)).toBe(HEX_SIZE_M * 2 ** HEX_MAX_LEVEL);
+  });
+
+  it('bộ nhớ đệm bậc gộp: cùng tập không tính lại; tập mới thêm ô thì chỉ cộng ô mới, kết quả như tính từ đầu', () => {
+    const a = { lat: 10.7769, lng: 106.7009 };
+    const b = { lat: 10.7901, lng: 106.6801 };
+    const size = hexLevelSize(3);
+    const prev = new Set(cellsAlong(a, { lat: 10.7779, lng: 106.7019 }));
+    const first = openedAtSize(prev, size);
+    expect(openedAtSize(prev, size)).toBe(first);
+    const fresh = [cellIdOf(b)];
+    const next = new Set([...prev, ...fresh]);
+    carryOpenedCache(prev, next, fresh);
+    const carried = openedAtSize(next, size);
+    expect(carried).toBe(first); // cùng tập đệm, đã thêm ô mới
+    expect(new Set(carried)).toEqual(new Set(openedAtSize(new Set([...next]), size)));
+    expect(carried.has(cellIdOf(cellCenter(cellOf(b)), size))).toBe(true);
+  });
+
+  it('ô lớn tính là đã mở khi chứa tâm một ô nhỏ đã mở; bậc đầu giữ nguyên tập', () => {
     const here = { lat: 10.7769, lng: 106.7009 };
     const opened = new Set([cellIdOf(here), 'abc']);
     expect(openedAtSize(opened, HEX_SIZE_M)).toBe(opened);

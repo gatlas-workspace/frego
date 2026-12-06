@@ -17,7 +17,7 @@ import type { Db } from '../db/types';
 import { formatDate, formatDiscount, formatMeters, formatNumber, formatVnd, maskName, vnParts } from '../format';
 import { distanceM, roundMeters, type LatLng } from '../geo';
 import { geoPlaceId, parseGeoPlaceId, type Geocoder } from '../geocoding';
-import { cellsInBounds, type Bounds } from '../hexgrid';
+import { cellsInBounds, LEGACY_HEX_SIZE_M, type Bounds } from '../hexgrid';
 import type { IconName } from '../icons';
 import type { BusinessPublic, CampaignPublic, CategoryKey, FavoritePlace, Poi, PoiKind, ProviderId, VehicleClass } from '../types';
 import { safeImageUrl } from './user';
@@ -503,12 +503,12 @@ export function nearSummary(pins: Pick<ExplorePin, 'type' | 'liked' | 'lat' | 'l
 }
 
 /**
- * Khung nhìn quá rộng (nhiều quận) → app ẩn ghim và nhắc phóng gần (ngưỡng = 900 ô 150 m). Lớp ô lục giác vẫn vẽ, gộp
- * thành ô lớn hơn (`hexGridFor`, 06/12/2026).
+ * Khung nhìn quá rộng (nhiều quận) → app ẩn ghim và nhắc phóng gần (ngưỡng = 900 ô cạnh 150 m, khoảng 4×8 km; giữ đo
+ * bằng ô 150 m khi ô khám phá đổi sang 10 m). Lớp ô lục giác vẫn vẽ, gộp thành ô lớn hơn (`hexGridFor`, 06/12/2026).
  */
 export const EXPLORE_MAX_CELLS = 900;
 export function isZoomedOut(b: Bounds): boolean {
-  return cellsInBounds(b, EXPLORE_MAX_CELLS) === null;
+  return cellsInBounds(b, EXPLORE_MAX_CELLS, LEGACY_HEX_SIZE_M) === null;
 }
 
 /* ───────────────────────── Dịch vụ ───────────────────────── */

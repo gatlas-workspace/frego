@@ -161,7 +161,7 @@ export default function ExploreJourneyScreen() {
             <T variant="sub" style={{ flex: 1 }}>
               Frego chỉ lưu{' '}
               <T variant="sub" weight={700} color={colors.ink}>
-                các ô khoảng 150 m
+                các ô khoảng 10 m
               </T>{' '}
               bạn đã đi qua, không lưu đường đi hay giờ giấc, và chỉ lưu trên máy của bạn. Không ai khác thấy bản đồ này.
             </T>

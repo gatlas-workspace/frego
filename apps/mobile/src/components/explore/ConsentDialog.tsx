@@ -8,7 +8,7 @@ import { Button, Icon, Object3D, Sheet, T } from '@/components/ui';
 import { colors, iconSize, radius } from '@/theme/tokens';
 
 const POINTS = [
-  'Ô khám phá chỉ lưu mã ô khoảng 150 m, không lưu đường đi hay giờ giấc',
+  'Ô khám phá chỉ lưu mã ô khoảng 10 m, không lưu đường đi hay giờ giấc',
   'Ô đã mở chỉ lưu trên máy bạn, không ai khác thấy',
   'Không ghi nơi bạn dừng lại; “Đã đến” chỉ tính từ chuyến đặt qua Frego',
 ];

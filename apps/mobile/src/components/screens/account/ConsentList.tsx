@@ -9,7 +9,7 @@ const ROWS: { key: ConsentKey; title: string; sub: string }[] = [
   {
     key: 'exploreTracking',
     title: 'Ghi khám phá khi mở app',
-    sub: 'Mở dần các ô trên bản đồ Khám phá. Chỉ lưu mã ô khoảng 150 m trên máy bạn, không lưu đường đi. Cần bật vị trí.',
+    sub: 'Mở dần các ô trên bản đồ Khám phá. Chỉ lưu mã ô khoảng 10 m trên máy bạn, không lưu đường đi. Cần bật vị trí.',
   },
   // V32-QuyenRiengTu / V32-QuyenDuLieu còn hàng "Kết nối danh bạ": ẩn tới khi có cột consents.contacts (P6, cần migration).
   {
