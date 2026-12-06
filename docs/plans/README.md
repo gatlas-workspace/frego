@@ -36,7 +36,7 @@ Thư mục này chỉ có trang mục lục. Không tạo `docs/plans/<tên>.md`
 | 16 | Dựng toàn bộ front-end v3.2 trước | 3340 | `dang-lam` | Mục "Đã chốt (05/12/2026)": phạm vi QT 1–13, UI trên DEMO, nhánh `dong-bo-may`, push vẫn hỏi |
 | 17 | Đợt 9: sửa lệch giao diện theo báo cáo so sánh v3.2 | 3369 | `dang-lam` | Nằm trong khối 16. Báo cáo `docs/research/so-sanh-giao-dien-v32-2026-12-06.md` |
 | 18 | QT 14 · Quản lý địa điểm (bảng `pois`) | 3387 | `cho-duyet` | Trả lời phần trang `/quan-tri/dia-diem` của G14. 10 câu chờ chốt. Số dòng khối 16–18 đo 2026-12-06 |
-| 19 | Chỉ đường trong app + avatar chạy theo tuyến (Khám phá, Đặt xe) | 3531 | `cho-duyet` | 8 câu chờ chốt; duyệt thì thay phần Chỉ đường của DECISIONS #20 |
+| 19 | Chỉ đường trong app + avatar chạy theo tuyến (Khám phá, Đặt xe) | 3531 | `dang-lam` | 8 câu đã chốt 2026-12-06 (mục "Đã chốt" cuối khối); canvas 5k1–5k4 đã vẽ, chờ duyệt bảng rồi mới code |
 
 Số dòng trong cột "Ghi chú" đo ngày 2026-12-05.
 

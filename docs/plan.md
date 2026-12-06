@@ -3528,7 +3528,7 @@ Mỗi bước có bước kiểm tra riêng. Bước 1 và 2 đi cùng nhau (CF3
 - Bảng `pois`: `supabase/migrations/20261204001400_explore.sql`. Nơi dùng: `packages/core/src/services/explore.ts`. Cách vẽ: `docs/design/v32/DECISIONS.md` #34, #35, #38, #39.
 - Quyết định liên quan (`docs/decisions/README.md`): CF39 (sửa cả `memory.ts` lẫn SQL), B3 (migration production hỏi trước, bấm tay).
 
-# Kế hoạch: Chỉ đường trong app + avatar chạy theo tuyến (Khám phá, Đặt xe) — CHỜ DUYỆT (2026-12-06)
+# Kế hoạch: Chỉ đường trong app + avatar chạy theo tuyến (Khám phá, Đặt xe) — ĐÃ CHỐT CÂU HỎI, CANVAS CHỜ DUYỆT (2026-12-06)
 
 Chủ sản phẩm yêu cầu ngày 2026-12-06: bấm "Chỉ đường" ở tấm chi tiết Khám phá thì vẽ tuyến từ vị trí hiện tại tới nơi đã chọn, giống bản đồ Đặt xe, thay vì mở Google Maps ngay; kèm hiệu ứng avatar của người dùng chạy từ từ dọc tuyến tới điểm đến, áp dụng cả ở Đặt xe.
 
@@ -3580,3 +3580,16 @@ Chủ sản phẩm yêu cầu ngày 2026-12-06: bấm "Chỉ đường" ở tấ
 - `packages/core/src/routing.ts`, `services/user.ts` (`roadRoute`, `routeLine`), `geo.ts`.
 - `apps/mobile/src/components/map/*` (MapSurface, markers, `fitPoints`), `components/explore/*` (ExploreMap, mapTypes, PlaceDetail, ExploreSheet).
 - DECISIONS #20, #26, #42; GUIDE.md "Chuyển động"; khối v3.1 §5 và phụ lục chuyển động (đã thay thế, chỉ để tham khảo luật).
+
+## Đã chốt (chủ sản phẩm, 2026-12-06)
+1. Bỏ hẳn Google Maps ở Khám phá: Chỉ đường chỉ vẽ tuyến trong app, không có nút "Mở Google Maps". Thay phần Chỉ đường của DECISIONS #20. Ví voucher và Rủ bạn không đổi.
+2. Tuyến xe máy (`motor_scooter`, giống Đặt xe).
+3. Avatar chạy 1 lần mỗi tuyến mới, 2,4 s, chậm dần đầu và cuối, tới đích thì dừng ở đó; có nút "Xem lại". Giảm chuyển động: không chạy, avatar đứng ở điểm xuất phát. Ngoại lệ có chủ ý cho luật tối đa 1,2 s.
+4. Đặt xe: chạy ở Bản đồ chuyến và bản đồ đầu So giá, Gắn voucher (từ điểm đón), mỗi tuyến mới 1 lần; không chạy ở nền tĩnh quang-cao, mo-app.
+5. Chưa có quyền vị trí: chỉ hiện thẻ xin quyền (và nút mở Cài đặt nếu đã từ chối); không vẽ tuyến khi không có vị trí.
+6. Khách chưa đăng nhập: avatar là chấm tím có icon người.
+7. Vẽ bảng canvas `V32-KhamPhaChiDuong` trước, chủ sản phẩm xem rồi mới code.
+8. Đường tuyến tự vẽ 300 ms (`.draw`) chạy trước, rồi avatar mới chạy.
+- Bước 4 đổi theo câu 1 và 5: tấm chỉ đường có quãng đường, thời gian, nút Đặt xe, nút Xem lại; không có Google Maps.
+- Canvas đã vẽ 2026-12-06 (bản canvas `1796534831-4138`, trang "UI v3.2 · bản chốt để code", hàng thứ hai của mục 5): 5k1 `V32-KhamPhaChiDuong` (tuyến xe máy, avatar chạy, Xem lại), 5k2 `V32-KhamPhaChiDuongUocTinh` (khách, đường ước tính nét đứt), 5k3 `V32-KhamPhaChiDuongViTri` (xin quyền vị trí), 5k4 `V32-KhamPhaChiDuongTuChoi` (đã từ chối, mở Cài đặt). Bản chép ở `docs/design/v32/canvas/`.
+- Giả định trên bảng, chờ chủ sản phẩm duyệt: đang chỉ đường thì ẩn ghim khác; tên nơi đến đặt cạnh chấm (không dùng bong bóng để khỏi che tuyến); đường ước tính thì avatar vẫn chạy; máy bật giảm chuyển động thì ẩn nút Xem lại; tấm chỉ đường không vuốt lên (chỉ một tầng nội dung).
