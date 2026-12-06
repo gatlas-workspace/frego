@@ -8,7 +8,10 @@ import { formatMeters, type LatLng } from '@frego/core';
 import { focusRingStyle, useFocusRing } from '@/components/ui';
 import { BaseLayer, MapCleanup } from './BaseLayer.web';
 import { PointMarker, pointAnchorY, RingTag, SponsorTicketPin, TICKET, ticketAnchorY } from './markers';
+import { TravelerMarker } from './TravelerMarker';
 import { fitPoints, ringTop, ZONE_ALPHA, type MapSurfaceProps } from './types';
+import { routeRunKey, travelShape, useTravel } from './useTravel';
+import { useLeafletIdleKey } from './useLeafletIdleKey';
 import { colors } from '@/theme/tokens';
 
 /** Lề canh khung: hai bên đủ cho nửa nhãn điểm đi/đến (nhãn nằm giữa trên chấm). */
@@ -81,11 +84,18 @@ export function MapSurface({
   fitKey,
   interactive = true,
   attributionBottom,
+  traveler,
 }: MapSurfaceProps) {
   const [map, setMap] = useState<L.Map | null>(null);
   const [, setTick] = useState(0);
   const points = fitPoints({ origin, dest, route, sponsors, nearbyRadiusM });
-  const line = useMemo(() => route.coords.map(ll), [route]);
+  // Có người đi: đường vẽ dần cùng lúc avatar chạy (bảng 5k1, plan 19). Cả bản đồ vẽ lại theo nhịp ≤ 30 lần/giây trong
+  // 2,4 s, như khi kéo (Polyline phải nằm trong MapContainer, avatar ở lớp phủ). Không có: vẽ sẵn cả tuyến.
+  // Bắt đầu chạy khi bản đồ đã canh khung xong (Leaflet đóng băng lớp đường trong lúc phóng có hiệu ứng).
+  const progress = useTravel(useLeafletIdleKey(map, traveler ? routeRunKey(route) : null));
+  const shape = traveler ? travelShape(route.coords, progress) : null;
+  const fullLine = useMemo(() => route.coords.map(ll), [route]);
+  const line = shape ? shape.line.map(ll) : fullLine;
   const selected = sponsors.find((s) => s.businessId === selectedId) ?? null;
   // Ghim đang chọn vẽ sau cùng (nằm trên).
   const ordered = useMemo(
@@ -96,6 +106,7 @@ export function MapSurface({
   const ringAt = at(ringTop(dest, nearbyRadiusM));
   const originAt = at(origin);
   const destAt = at(dest);
+  const travelerAt = shape?.at ? at(shape.at) : null;
 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.mapBg }]}>
@@ -183,6 +194,12 @@ export function MapSurface({
             </Placed>
           );
         })}
+        {/* Avatar chạy dọc tuyến: nằm trên ghim, neo tâm, trang trí (nhãn đọc ở lớp tuyến / tấm) */}
+        {traveler && travelerAt ? (
+          <Placed p={travelerAt} anchorY={0.5}>
+            <TravelerMarker traveler={traveler} />
+          </Placed>
+        ) : null}
       </View>
     </View>
   );

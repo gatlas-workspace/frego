@@ -3,17 +3,21 @@ import '../map/map.css';
 import './explore.css';
 import type L from 'leaflet';
 import type { Map as GlMap } from 'maplibre-gl';
-import { useEffect, useImperativeHandle, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Circle, MapContainer, Polygon, useMapEvents } from 'react-leaflet';
-import { distanceM, hexCellPx, type Bounds, type ExplorePin, type LatLng } from '@frego/core';
+import { Circle, MapContainer, Pane, Polygon, Polyline, useMapEvents } from 'react-leaflet';
+import { distanceM, hexCellPx, pointAlong, type Bounds, type ExplorePin, type LatLng } from '@frego/core';
 import { BaseLayer, MapCleanup } from '../map/BaseLayer.web';
+import { TravelerMarker } from '../map/TravelerMarker';
+import { routeRunKey, travelShape, useTravel } from '../map/useTravel';
+import { useLeafletIdleKey } from '../map/useLeafletIdleKey';
 import { colors } from '@/theme/tokens';
+import { DEST_LABEL_SPAN, EstimateTag, ROUTE_ANCHOR, RouteDestMarker, RouteFromDot } from './directionsMarkers';
 import { applyExploreBaseStyle } from './exploreBase.web';
 import { addFogLayer, setFogOpacity, setFogShapes } from './fogLayer.web';
 import { addMapPoiLayer, mapPoiAt, setMapPoiFrego, type FregoMark } from './mapPois.web';
 import { RingLabel } from './RingLabel';
-import { fogCells, layoutPinNames, RING_LABEL, ringCorner, type Box, type ExploreMapProps, type PinNameSide } from './mapTypes';
+import { fogCells, layoutPinNames, RING_LABEL, ringCorner, routeFitRight, type Box, type ExploreMapProps, type PinNameSide } from './mapTypes';
 import { MeDot, PIN_ANCHOR, pinAnchor, PinContent, pinKind, SelectedPlacePin, SelectedShopPin } from './pins';
 
 const ll = (p: LatLng): [number, number] => [p.lat, p.lng];
@@ -25,6 +29,10 @@ const WEB_MAX_CELLS = 900;
  */
 const GL_MAX_CELLS = 20_000;
 const FOG_MIN_PX = 6;
+/** Canh khung tuyến: lề trái; lề phải theo chỗ của tên nơi đến (`.cd-name`: cách tâm 26, tối đa 180) + 10, xem `routeFitRight`. */
+const FIT_LEFT = 48;
+const FIT_LABEL = DEST_LABEL_SPAN + 10;
+const FIT_MAX_ZOOM = 17;
 
 function toBounds(m: L.Map): Bounds {
   const b = m.getBounds();
@@ -65,6 +73,7 @@ export function ExploreMap({
   hidePins,
   interactive = true,
   initialZoom = 15,
+  directions,
 }: ExploreMapProps) {
   const [map, setMap] = useState<L.Map | null>(null);
   const [tick, setTick] = useState(0);
@@ -74,19 +83,29 @@ export function ExploreMap({
   const at = (p: LatLng) => (map ? map.latLngToContainerPoint(ll(p)) : null);
   void tick;
 
+  // Đang chỉ đường: ẩn ghim khác, ghim đang chọn, vòng 1 km và chấm vị trí; tuyến vẽ dần cùng avatar chạy.
+  // Tiến độ đổi ~30 lần/giây trong 2,4 s, vẽ lại cả bản đồ (ghim đã ẩn nên xếp tên không tốn).
+  const noPins = hidePins || !!directions;
+  const route = directions?.route ?? null;
+  // Bắt đầu chạy khi bản đồ đã canh khung theo tuyến xong (Leaflet đóng băng lớp đường trong lúc phóng có hiệu ứng).
+  const progress = useTravel(useLeafletIdleKey(map, routeRunKey(route)));
+  const travel = route ? travelShape(route.coords, progress) : null;
+  const routeLine = travel ? travel.line.map(ll) : null;
+
   // Tên ghim Frego tránh chồng nhau (SS-01): xếp lại mỗi lần kéo/phóng; thân ghim luôn vẽ.
-  const shown = hidePins ? [] : pins.filter((p) => p.ref !== selected?.ref);
+  const sel = directions ? null : selected;
+  const shown = noPins ? [] : pins.filter((p) => p.ref !== sel?.ref);
   const width = map ? map.getSize().x : 0;
   const blocked: Box[] = [];
-  const mePt = me ? at(me) : null;
+  const mePt = me && !directions ? at(me) : null;
   if (mePt) blocked.push({ l: mePt.x - 12, r: mePt.x + 12, t: mePt.y - 12, b: mePt.y + 12 });
-  const ringPt = me && ringRadiusM > 0 ? at(ringCorner(me, ringRadiusM)) : null;
+  const ringPt = me && !directions && ringRadiusM > 0 ? at(ringCorner(me, ringRadiusM)) : null;
   if (ringPt) blocked.push({ l: ringPt.x - 26, r: ringPt.x + 26, t: ringPt.y - 11, b: ringPt.y + 11 });
-  const selPt = selected ? at(selected) : null;
-  if (selected && selPt) {
+  const selPt = sel ? at(sel) : null;
+  if (sel && selPt) {
     // Quán: ghim 64×72 + nhãn 150 bên phải (`.kq-tag`); địa điểm: bong bóng tên ~220 + chấm, cao ~120.
     blocked.push(
-      selected.kind === 'shop'
+      sel.kind === 'shop'
         ? { l: selPt.x - 32, r: selPt.x + 32 + 6 + 150, t: selPt.y - 72, b: selPt.y }
         : { l: selPt.x - 110, r: selPt.x + 110, t: selPt.y - 120, b: selPt.y },
     );
@@ -107,13 +126,18 @@ export function ExploreMap({
 
   // Ghim Frego đang vẽ: tên trùng thì lớp nền bỏ, chữ của nền tránh chỗ ghim và tên ghim.
   // Khoá bằng giá trị (không bằng object `selected` mới mỗi lần màn vẽ lại) để khỏi nạp lại lớp chắn thừa.
-  const selRef = selected?.ref;
-  const selLat = selected?.lat;
-  const selLng = selected?.lng;
-  const selName = selected?.name;
+  const selRef = sel?.ref;
+  const selLat = sel?.lat;
+  const selLng = sel?.lng;
+  const selName = sel?.name;
+  // Chỉ đường: chắn chỗ chấm và tên nơi đến (chữ nền không đè; điểm nền trùng tên nơi đến bị ẩn như ghim đang chọn).
+  const destLat = directions?.dest.lat;
+  const destLng = directions?.dest.lng;
+  const destName = directions?.dest.name;
   const marks = useMemo<FregoMark[]>(
     () => [
-      ...(hidePins
+      ...(destLat !== undefined && destLng !== undefined ? [{ lat: destLat, lng: destLng, kind: 'dest' as const, name: destName ?? '' }] : []),
+      ...(noPins
         ? []
         : pins
             .filter((p) => p.ref !== selRef)
@@ -121,24 +145,66 @@ export function ExploreMap({
       ...(selRef && selLat !== undefined && selLng !== undefined ? [{ lat: selLat, lng: selLng, kind: 'sel' as const, name: selName ?? '' }] : []),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pins, selRef, selLat, selLng, selName, hidePins, sidesKey],
+    [pins, selRef, selLat, selLng, selName, noPins, sidesKey, destLat, destLng, destName],
   );
   useEffect(() => {
     if (gl && onPoiPress) setMapPoiFrego(gl, marks);
   }, [gl, marks, onPoiPress]);
 
+  // Lần canh khung đang chờ phóng xong: lần canh mới (hoặc gỡ bản đồ) thì bỏ lần cũ, chỉ chạy lần mới nhất.
+  const pendingFit = useRef<(() => void) | null>(null);
+  const directing = !!directions;
+  useEffect(
+    () => () => {
+      // Thoát chỉ đường hoặc gỡ bản đồ: bỏ lần canh khung đang chờ.
+      if (map && pendingFit.current) map.off('zoomend', pendingFit.current);
+      pendingFit.current = null;
+    },
+    [map, directing],
+  );
+
   useImperativeHandle(
     ref,
     () => ({
-      focus: (p, bottomInset = 0) => {
+      focus: (p, bottomInset = 0, opts) => {
         if (!map) return;
+        if (opts?.resetZoom) {
+          // Tâm mới ở mức phóng ban đầu: điểm nằm giữa phần không bị che (tâm thấp hơn điểm nửa phần bị che).
+          const c = map.unproject(map.project(ll(p), initialZoom).add([0, bottomInset / 2]), initialZoom);
+          map.setView(c, initialZoom, { animate: true });
+          return;
+        }
         const size = map.getSize();
         const pt = map.latLngToContainerPoint(ll(p));
         map.panBy([pt.x - size.x / 2, pt.y - (size.y - bottomInset) / 2], { animate: true, duration: 0.3 });
       },
       zoomIn: () => map?.zoomIn(2),
+      fitRoute: (coords, { topInset, bottomInset, labelAt }) => {
+        // Bản đồ chưa sẵn sàng (chưa gắn, chưa có kích thước): bỏ qua.
+        if (!map || coords.length === 0) return;
+        const size = map.getSize();
+        if (!size.x || !size.y) return;
+        const fit = () =>
+          map.fitBounds(coords.map(ll), {
+            paddingTopLeft: [FIT_LEFT, topInset],
+            paddingBottomRight: [routeFitRight(coords, labelAt, size.x, FIT_LEFT, FIT_LABEL), bottomInset],
+            maxZoom: FIT_MAX_ZOOM,
+            animate: true,
+          });
+        if (pendingFit.current) map.off('zoomend', pendingFit.current);
+        pendingFit.current = null;
+        // Leaflet bỏ qua lệnh đổi khung khi đang phóng dở (khung cuối, đúng chiều cao tấm, bị mất): chờ phóng xong.
+        if ((map as L.Map & { _animatingZoom?: boolean })._animatingZoom) {
+          const later = () => {
+            pendingFit.current = null;
+            fit();
+          };
+          pendingFit.current = later;
+          map.once('zoomend', later);
+        } else fit();
+      },
     }),
-    [map],
+    [map, initialZoom],
   );
 
   const onMove = () => {
@@ -206,6 +272,8 @@ export function ExploreMap({
         <Events
           onMove={onMove}
           onPress={(at) => {
+            // Đang chỉ đường: chạm chữ nền cũng chỉ là chạm bản đồ (không mở nơi khác, không thoát chỉ đường).
+            if (directions) return onMapPress?.();
             const poi = gl && onPoiPress ? mapPoiAt(gl, at) : null;
             if (!poi) return onMapPress?.();
             // Tên trùng một ghim Frego gần đó (≤ 150 m): mở ghim Frego (có mã, lượt thích) thay vì bản sao từ nền.
@@ -242,7 +310,7 @@ export function ExploreMap({
             />
           </>
         ) : null}
-        {me && ringRadiusM > 0 ? (
+        {me && !directions && ringRadiusM > 0 ? (
           <Circle
             center={ll(me)}
             radius={ringRadiusM}
@@ -250,6 +318,23 @@ export function ExploreMap({
             interactive={false}
           />
         ) : null}
+        {/* Tuyến chỉ đường trong lớp riêng trên lớp ô SVG (z 400): đường phố trắng 10 + tím 5; ước tính trắng 9 + tím 5 nét đứt.
+            Lớp luôn gắn (chỉ đường mới bật tắt): gỡ Pane của react-leaflet để lại bộ vẽ SVG của Leaflet, mỗi lần vào lại thêm một. */}
+        <Pane name="frego-route" style={{ zIndex: 450 }}>
+          {route && routeLine && routeLine.length >= 2 ? (
+            route.source === 'road' ? (
+              <>
+                <Polyline positions={routeLine} pathOptions={{ color: colors.white, weight: 10, lineCap: 'round', lineJoin: 'round' }} interactive={false} />
+                <Polyline positions={routeLine} pathOptions={{ color: colors.primary, weight: 5, lineCap: 'round', lineJoin: 'round' }} interactive={false} />
+              </>
+            ) : (
+              <>
+                <Polyline positions={routeLine} pathOptions={{ color: colors.white, weight: 9, lineCap: 'round' }} interactive={false} />
+                <Polyline positions={routeLine} pathOptions={{ color: colors.primary, weight: 5, lineCap: 'round', dashArray: '10 8' }} interactive={false} />
+              </>
+            )
+          ) : null}
+        </Pane>
       </MapContainer>
       {/* Lớp phủ ghim: không chặn kéo bản đồ ở chỗ trống (box-none). */}
       <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 500, overflow: 'hidden' }]}>
@@ -277,18 +362,40 @@ export function ExploreMap({
               </Placed>
             );
           })}
-        {me && at(me) ? (
+        {me && !directions && at(me) ? (
           <Placed p={at(me)!} anchor={PIN_ANCHOR.me} decorative={false} label="Vị trí của bạn">
             <MeDot heading={heading} />
           </Placed>
         ) : null}
-        {selected && at(selected) ? (
-          <Placed p={at(selected)!} anchor={PIN_ANCHOR[selected.kind]} decorative>
-            {selected.kind === 'shop' ? (
-              <SelectedShopPin obj3d={selected.obj3d} liked={selected.liked} dim={selected.dim} name={selected.name} sub={selected.sub} dealFrom={selected.dealFrom} />
+        {sel && selPt ? (
+          <Placed p={selPt} anchor={PIN_ANCHOR[sel.kind]} decorative>
+            {sel.kind === 'shop' ? (
+              <SelectedShopPin obj3d={sel.obj3d} liked={sel.liked} dim={sel.dim} name={sel.name} sub={sel.sub} dealFrom={sel.dealFrom} />
             ) : (
-              <SelectedPlacePin obj3d={selected.obj3d} name={selected.name} sub={selected.sub} liked={selected.liked} />
+              <SelectedPlacePin obj3d={sel.obj3d} name={sel.name} sub={sel.sub} liked={sel.liked} />
             )}
+          </Placed>
+        ) : null}
+        {/* Chỉ đường: chấm xuất phát mang nhãn đọc của cả lớp tuyến; chấm nơi đến có tên; avatar trên cùng. */}
+        {directions?.from && at(directions.from) ? (
+          <Placed p={at(directions.from)!} anchor={ROUTE_ANCHOR} label={directions.a11yLabel}>
+            <RouteFromDot />
+          </Placed>
+        ) : null}
+        {directions && at(directions.dest) ? (
+          // Chưa có điểm xuất phát (thẻ xin quyền): nhãn đọc nằm ở chấm nơi đến.
+          <Placed p={at(directions.dest)!} anchor={ROUTE_ANCHOR} decorative={!!directions.from} label={directions.from ? undefined : directions.a11yLabel}>
+            <RouteDestMarker obj3d={directions.dest.obj3d} name={directions.dest.name} />
+          </Placed>
+        ) : null}
+        {route && route.source === 'estimate' && progress.done && route.coords.length > 0 && at(pointAlong(route.coords, 0.5)) ? (
+          <Placed p={at(pointAlong(route.coords, 0.5))!} anchor={ROUTE_ANCHOR} decorative>
+            <EstimateTag />
+          </Placed>
+        ) : null}
+        {directions && travel?.at && at(travel.at) ? (
+          <Placed p={at(travel.at)!} anchor={ROUTE_ANCHOR} decorative>
+            <TravelerMarker traveler={directions.traveler} />
           </Placed>
         ) : null}
       </View>

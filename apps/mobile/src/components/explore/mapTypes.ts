@@ -1,5 +1,6 @@
 import type { Ref } from 'react';
-import { cellId, cellPolygon, hexGridFor, neighbors, openedAtSize, type Bounds, type ExplorePin, type LatLng, type Object3DKey, type PoiKind } from '@frego/core';
+import type { Traveler } from '../map/TravelerMarker';
+import { cellId, cellPolygon, hexGridFor, neighbors, openedAtSize, type Bounds, type ExplorePin, type LatLng, type Object3DKey, type PoiKind, type TripRouteLine } from '@frego/core';
 
 /** Ghim đang mở trong tấm chi tiết: quán (5b, ghim cuống vé) hoặc địa điểm (5c, bong bóng tên). */
 export interface ExploreSelected {
@@ -28,9 +29,37 @@ export interface MapPoi {
 
 /** Điều khiển bản đồ Khám phá từ ngoài. */
 export interface ExploreMapHandle {
-  /** Đưa điểm vào giữa phần bản đồ không bị che (chừa `bottomInset` px ở đáy). */
-  focus: (p: LatLng, bottomInset?: number) => void;
+  /**
+   * Đưa điểm vào giữa phần bản đồ không bị che (chừa `bottomInset` px ở đáy). Mặc định giữ mức phóng; `resetZoom`: về
+   * mức phóng lúc mở bản đồ (`initialZoom`, nút "Về vị trí của tôi", chủ sản phẩm 06/12/2026).
+   */
+  focus: (p: LatLng, bottomInset?: number, opts?: { resetZoom?: boolean }) => void;
   zoomIn: () => void;
+  /**
+   * Canh khung ôm cả tuyến (không theo phần đã vẽ): chừa `topInset` px trên (nút quay lại) và `bottomInset` px dưới
+   * (tấm chỉ đường). `labelAt`: chấm có tên bên phải (nơi đến), lề phải đủ cho tên khi chấm nằm sát mép đông.
+   */
+  fitRoute: (coords: LatLng[], opts: { topInset: number; bottomInset: number; labelAt?: LatLng }) => void;
+}
+
+/**
+ * Đang chỉ đường (bảng 5k1/5k2, plan 19): ẩn ghim khác, vòng 1 km, chấm vị trí có nón và ghim đang chọn; vẽ tuyến vẽ dần
+ * cùng avatar chạy, chấm điểm xuất phát (`.cd-from`), chấm nơi đến có vật 3D (`.kd-dot`) + tên bên phải (`.cd-name`),
+ * đường ước tính có nhãn "Đường ước tính" khi vẽ xong (`.cd-tag`).
+ */
+export interface ExploreDirections {
+  /** Tuyến cả quãng (từ `routeBetween`); null khi đang tìm đường (chỉ vẽ điểm đầu, điểm cuối). */
+  route: TripRouteLine | null;
+  /**
+   * Điểm xuất phát (vị trí của bạn lúc bấm Chỉ đường). null: chưa có vị trí (thẻ xin quyền 5k3/5k4) → chỉ vẽ chấm nơi
+   * đến, không tuyến, không avatar.
+   */
+  from: LatLng | null;
+  /** Nơi đến: toạ độ, tên, vật 3D trong chấm. */
+  dest: LatLng & { name: string; obj3d: Object3DKey };
+  traveler: Traveler;
+  /** Nhãn đọc của lớp tuyến, VD "Đường xe máy từ vị trí của bạn tới Bảo tàng Mỹ thuật, 1,2 km". */
+  a11yLabel: string;
 }
 
 /**
@@ -68,6 +97,8 @@ export interface ExploreMapProps {
   interactive?: boolean;
   /** Mức thu phóng ban đầu kiểu web (15 ≈ vòng 1 km vừa màn). */
   initialZoom?: number;
+  /** Đang chỉ đường (xem `ExploreDirections`). null/không có: bản đồ Khám phá thường. */
+  directions?: ExploreDirections | null;
 }
 
 /**
@@ -107,6 +138,27 @@ export function ringCorner(center: LatLng, radiusM: number): LatLng {
 
 /** Nhãn đọc của vòng 1 km (bảng: `role="img"` trên lớp vòng). */
 export const RING_LABEL = 'Vòng bán kính 1 km quanh vị trí của bạn';
+
+/** Lề phải tối đa khi canh khung tuyến, theo bề ngang bản đồ: màn hẹp (320) vẫn còn hơn nửa bề ngang cho tuyến. */
+const FIT_RIGHT_MAX_RATIO = 0.45;
+
+/**
+ * Lề phải (px) khi canh khung tuyến: chỉ chừa chỗ cho tên đặt bên phải chấm `labelAt` (rộng `labelSpan` từ tâm chấm)
+ * theo vị trí thật của chấm trong khung, không chừa cố định cả `labelSpan` dù chấm ở mép tây. Kinh độ chiếu Mercator
+ * tuyến tính theo px, nên với f = phần khung nằm bên phải chấm: f·(W − trái − phải) + phải ≥ labelSpan.
+ * Không có `labelAt` thì bằng lề trái. Trần `FIT_RIGHT_MAX_RATIO` bề ngang: ở 390, chấm sát mép đông còn ~150 px cho tên;
+ * tên dài hơn có thể chạm mép màn (đánh đổi để tuyến không bị ép quá nhỏ).
+ */
+export function routeFitRight(coords: LatLng[], labelAt: LatLng | undefined, widthPx: number, left: number, labelSpan: number): number {
+  if (!labelAt) return left;
+  const lngs = [...coords.map((c) => c.lng), labelAt.lng];
+  const west = Math.min(...lngs);
+  const east = Math.max(...lngs);
+  const f = east > west ? (east - labelAt.lng) / (east - west) : 0;
+  if (f >= 1) return left;
+  const need = (labelSpan - f * (widthPx - left)) / (1 - f);
+  return Math.min(Math.max(left, Math.round(widthPx * FIT_RIGHT_MAX_RATIO)), Math.max(left, Math.ceil(need)));
+}
 
 /** Chỗ đặt tên ghim: bên phải chấm (`.kp-poi` mặc định), dưới chấm (`.kp-stack`, gần mép phải) hoặc ẩn tên (chồng ghim khác). */
 export type PinNameSide = 'right' | 'below' | 'none';

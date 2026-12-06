@@ -30,6 +30,8 @@ export interface InfoNoteProps {
    * `sm` ô xác nhận gọn `.cm-ok` (V32-ChiTietMa): đệm 10/12, bo 14, icon 16, khoảng 8, chữ 13/20 (`t-sub`).
    */
   size?: 'md' | 'sm';
+  /** Cỡ icon riêng (px) thay cỡ theo `size`, VD 20 cho ghi chú `.cd-note` (V32-KhamPhaChiDuongUocTinh). */
+  iconPx?: number;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -42,7 +44,7 @@ const TONES: Record<InfoNoteTone, { bg: string; icon: string; title: string; tex
 };
 
 /** UiInfoNote: khối ghi chú có icon, bo 16. */
-export function InfoNote({ tone = 'tint', icon = 'pinok', title, text, children, live, size = 'md', accessibilityLabel, style }: InfoNoteProps) {
+export function InfoNote({ tone = 'tint', icon = 'pinok', title, text, children, live, size = 'md', iconPx, accessibilityLabel, style }: InfoNoteProps) {
   const t = TONES[tone];
   const sm = size === 'sm';
   // Có `children` (có thể chứa liên kết) thì không gộp khối thành một phần tử đọc, để liên kết bên trong vẫn bấm được.
@@ -67,8 +69,9 @@ export function InfoNote({ tone = 'tint', icon = 'pinok', title, text, children,
         style,
       ]}
     >
-      <View style={{ marginTop: sm ? 2 : 1 }}>
-        <Icon name={icon} size={sm ? iconSize.sm : 18} color={t.icon} strokeWidth={2} />
+      {/* Icon ngang dòng chữ đầu (cao 20 ở `sm`, 19 ở `md`): icon càng lớn càng đẩy lên ít. */}
+      <View style={{ marginTop: iconPx ? Math.max(0, ((sm ? 20 : 19) - iconPx) / 2) : sm ? 2 : 1 }}>
+        <Icon name={icon} size={iconPx ?? (sm ? iconSize.sm : 18)} color={t.icon} strokeWidth={2} />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         {title ? (

@@ -1,9 +1,11 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import MapView, { Circle, Marker, Polyline } from 'react-native-maps';
-import { formatMeters, type LatLng, type SponsorPinView } from '@frego/core';
+import { formatMeters, type LatLng, type SponsorPinView, type TripRouteLine } from '@frego/core';
 import { PointMarker, pointAnchorY, RingTag, SponsorTicketPin, ticketAnchorY } from './markers';
+import { TravelerMarker, type Traveler } from './TravelerMarker';
 import { fitPoints, ringTop, withAlpha, ZONE_ALPHA, type MapSurfaceProps } from './types';
+import { routeRunKey, travelShape, useTravel } from './useTravel';
 import { haptics } from '@/lib/haptics';
 import { colors } from '@/theme/tokens';
 
@@ -15,6 +17,8 @@ const PIN_TOP = 56;
 /** Thời gian bật `tracksViewChanges` sau khi gắn / đổi chọn: đủ cho `.drop` (500ms) và 2 nhịp sóng (960ms). */
 const SETTLE_MS = 1100;
 const coord = (p: LatLng) => ({ latitude: p.lat, longitude: p.lng });
+/** Đệm quanh avatar trong Marker: Android chụp view thành ảnh trong khung của nó, chừa chỗ cho vòng tím 2 + bóng. */
+const TRAVELER_PAD = 8;
 
 /** Bật theo dõi thay đổi hình của Marker một lúc (Google Maps trên Android chụp view thành ảnh), rồi tắt cho nhẹ. */
 function useTracking(...deps: unknown[]) {
@@ -45,11 +49,11 @@ export function MapSurface({
   bottomInset,
   fitKey,
   interactive = true,
+  traveler,
 }: MapSurfaceProps) {
   const mapRef = useRef<MapView>(null);
   const regionRef = useRef<{ latitude: number; longitude: number; latitudeDelta: number; longitudeDelta: number } | null>(null);
   const points = fitPoints({ origin, dest, route, sponsors, nearbyRadiusM });
-  const line = useMemo(() => route.coords.map(coord), [route]);
   const selected = sponsors.find((s) => s.businessId === selectedId) ?? null;
   // Ghim đang chọn vẽ sau cùng (nằm trên).
   const ordered = useMemo(
@@ -118,15 +122,8 @@ export function MapSurface({
             fillColor={withAlpha(colors.badge, ZONE_ALPHA.fill)}
           />
         ) : null}
-        {route.source === 'road' ? (
-          <>
-            {/* Đường theo phố: viền trắng 10 + nét màu chính 5 */}
-            <Polyline coordinates={line} strokeColor={colors.white} strokeWidth={10} lineCap="round" lineJoin="round" />
-            <Polyline coordinates={line} strokeColor={colors.primary} strokeWidth={5} lineCap="round" lineJoin="round" />
-          </>
-        ) : (
-          <Polyline coordinates={line} strokeColor={colors.primary} strokeWidth={4} lineDashPattern={[10, 8]} />
-        )}
+        {/* Có người đi: đường vẽ dần cùng avatar (avatar nằm trên ghim, zIndex 4); không thì vẽ sẵn cả tuyến */}
+        {traveler ? <TravelRoute route={route} traveler={traveler} /> : <RouteLine coords={route.coords} source={route.source} />}
         <Marker coordinate={coord(ringTop(dest, nearbyRadiusM))} anchor={{ x: 0.5, y: 0.5 }} tappable={false} tracksViewChanges={pointsTracking}>
           <RingTag text={formatMeters(nearbyRadiusM)} />
         </Marker>
@@ -141,6 +138,43 @@ export function MapSurface({
         ))}
       </MapView>
     </View>
+  );
+}
+
+/** Đường đi: theo phố thì viền trắng 10 + nét màu chính 5; nối thẳng (ước tính) thì nét đứt. */
+function RouteLine({ coords, source }: { coords: readonly LatLng[]; source: TripRouteLine['source'] }) {
+  const line = useMemo(() => coords.map(coord), [coords]);
+  return source === 'road' ? (
+    <>
+      <Polyline coordinates={line} strokeColor={colors.white} strokeWidth={10} lineCap="round" lineJoin="round" />
+      <Polyline coordinates={line} strokeColor={colors.primary} strokeWidth={5} lineCap="round" lineJoin="round" />
+    </>
+  ) : (
+    <Polyline coordinates={line} strokeColor={colors.primary} strokeWidth={4} lineDashPattern={[10, 8]} />
+  );
+}
+
+/**
+ * Đường vẽ dần cùng lúc avatar chạy từ điểm đi tới điểm đến (bảng 5k1, plan 19). Tách riêng để mỗi khung (≤ 30 lần/giây,
+ * 2,4 s) chỉ vẽ lại lớp này, không vẽ lại cả bản đồ. Rủi ro: iOS (Apple Maps) gỡ rồi thêm lại `Polyline` mỗi lần đổi toạ
+ * độ, có thể nháy; thử máy thật, nháy thì hạ nhịp ở `useTravel`.
+ */
+function TravelRoute({ route, traveler }: { route: TripRouteLine; traveler: Traveler }) {
+  const progress = useTravel(routeRunKey(route));
+  const shape = travelShape(route.coords, progress);
+  // Chụp lại hình khi gắn / đổi người (ảnh đại diện tải xong) rồi tắt; đổi toạ độ không cần chụp lại.
+  const tracking = useTracking(traveler.kind, traveler.kind === 'me' ? traveler.uri : null, traveler.kind === 'me' ? traveler.initials : null);
+  return (
+    <>
+      {shape.line.length >= 2 ? <RouteLine coords={shape.line} source={route.source} /> : null}
+      {shape.at ? (
+        <Marker coordinate={coord(shape.at)} anchor={{ x: 0.5, y: 0.5 }} tappable={false} tracksViewChanges={tracking} zIndex={4}>
+          <View style={{ padding: TRAVELER_PAD }}>
+            <TravelerMarker traveler={traveler} />
+          </View>
+        </Marker>
+      ) : null}
+    </>
   );
 }
 

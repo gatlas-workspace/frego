@@ -8,6 +8,8 @@
  * Khối dưới: ô "Tìm quán, địa điểm" (giống ô tìm của Rủ bạn) thay thẻ "Trong vòng 1 km" theo yêu cầu chủ sản phẩm 06/12/2026
  * (lệch bảng V32-KhamPha, ghi ở DECISIONS.md #31); tấm "Quanh đây" vẫn mở từ thẻ trạng thái ở đầu màn.
  * Ẩn vì chờ phần sau: vé "Quà riêng" (G08). "Cả khi chạy nền" không làm (không quyền nền).
+ * Chỉ đường trong app (plan 19, 5k1–5k4 V32-KhamPhaChiDuong*): bấm Chỉ đường ở tấm chi tiết thì vẽ tuyến xe máy từ vị trí
+ * của bạn (chụp lúc bật, không đổi theo GPS) tới nơi đang mở, avatar chạy theo tuyến; chưa có quyền vị trí thì thẻ xin quyền.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -17,6 +19,7 @@ import { Linking, ScrollView, Share, useWindowDimensions, View } from 'react-nat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   EXPLORE_FILTERS,
+  formatKm,
   formatNumber,
   isZoomedOut,
   mapPoiRef,
@@ -24,20 +27,23 @@ import {
   type Bounds,
   type ExploreFilter,
   type ExploreRowTab,
+  type LatLng,
   type PlaceView,
 } from '@frego/core';
 import { BackButton, Button, FilterChip, ListCard, ListRow, MapCard, SearchField, StateView, T, Toast, useToast } from '@/components/ui';
 import { ConsentDialog } from '@/components/explore/ConsentDialog';
 import { useOpenedCells } from '@/components/explore/cellStore';
+import { DirectionsLocationCard, DirectionsSheet, type DirectionsLocationKind } from '@/components/explore/DirectionsSheet';
 import { ExploreMap } from '@/components/explore/ExploreMap';
 import { ExploreRowItem } from '@/components/explore/ExploreRowItem';
 import { ExploreSheet } from '@/components/explore/ExploreSheet';
 import { LocationCard } from '@/components/explore/LocationCard';
 import { DistanceBadge, MapFriendButton, MapIconButton } from '@/components/explore/MapButtons';
-import type { ExploreMapHandle, ExploreSelected } from '@/components/explore/mapTypes';
+import type { ExploreDirections, ExploreMapHandle, ExploreSelected } from '@/components/explore/mapTypes';
 import { PlaceDetail, PlaceDetailActions } from '@/components/explore/PlaceDetail';
 import { EXPLORE_QK, Q1_CENTER, useExplore } from '@/components/explore/useExplore';
 import { useExploreLocation } from '@/components/explore/useExploreLocation';
+import { useTraveler, type Traveler } from '@/components/map/TravelerMarker';
 import { useApi } from '@/lib/api';
 import { useTripFlow } from '@/lib/trip-flow';
 import { colors, layout } from '@/theme/tokens';
@@ -95,6 +101,7 @@ export default function KhamPhaScreen() {
   const mapRef = useRef<ExploreMapHandle>(null);
   const sheetTitleId = useId();
   const detailTitleId = useId();
+  const dirTitleId = useId();
 
   const [filter, setFilter] = useState<ExploreFilter>('all');
   // Lớp ô khám phá tắt khi vào màn; người dùng bấm nút lục giác để xem nơi mình đã đi qua (chủ sản phẩm 06/12/2026, DECISIONS #32).
@@ -112,6 +119,10 @@ export default function KhamPhaScreen() {
   const [detailPeek, setDetailPeek] = useState<number | undefined>(undefined);
   const [query, setQuery] = useState('');
   const q = useDebounced(query.trim(), 300);
+  // Chỉ đường (plan 19) cho nơi đang mở: điểm xuất phát chụp một lần khi có vị trí, chiều cao tấm chỉ đường.
+  const [dirOn, setDirOn] = useState(false);
+  const [dirFrom, setDirFrom] = useState<LatLng | null>(null);
+  const [dirH, setDirH] = useState(0);
 
   const settings = useQuery({ queryKey: [EXPLORE_QK, 'settings'], queryFn: () => ex.settings() });
   const tracking = !!settings.data?.tracking;
@@ -166,11 +177,12 @@ export default function KhamPhaScreen() {
   }, [loc.status, maybeAskConsent]);
 
   // Có vị trí lần đầu: đưa bản đồ về quanh bạn. Hộp hỏi đồng ý (5g) đang mở thì để effect của hộp đặt chấm lên trên hộp.
+  // Đang chỉ đường (vừa bật vị trí ở thẻ 5k3) thì để khung ôm tuyến.
   const centered = useRef(false);
   useEffect(() => {
     if (me && !centered.current) {
       centered.current = true;
-      if (!(askConsent && !guest)) mapRef.current?.focus(me);
+      if (!(askConsent && !guest) && !dirOn) mapRef.current?.focus(me);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me]);
@@ -209,18 +221,29 @@ export default function KhamPhaScreen() {
   });
 
   const sheetH = Math.min(NEAR_SHEET_H, Math.round(winH * 0.62));
+  /** Thoát chỉ đường: bỏ tuyến, bỏ điểm xuất phát đã chụp. */
+  const exitDirections = () => {
+    setDirOn(false);
+    setDirFrom(null);
+    setDirH(0);
+    setDirLocFailed(false);
+    setDirCardH(0);
+  };
   const openNear = () => {
+    exitDirections();
     setSelectedRef(null);
     setNearOpen(true);
     if (me) mapRef.current?.focus(me, sheetH);
   };
   const closeNear = () => setNearOpen(false);
   const openPlace = (ref: string) => {
+    exitDirections();
     setDetailSwap(!!selectedRef);
     setNearOpen(false);
     setSelectedRef(ref);
   };
   const closeDetail = () => {
+    exitDirections();
     setSelectedRef(null);
     setDetailSwap(false);
   };
@@ -229,6 +252,7 @@ export default function KhamPhaScreen() {
   const { place } = useLocalSearchParams<{ place?: string }>();
   useEffect(() => {
     if (!place) return;
+    exitDirections();
     setNearOpen(false);
     setDetailSwap(false);
     setSelectedRef(place);
@@ -240,9 +264,94 @@ export default function KhamPhaScreen() {
   const d = selectedRef && detail.data && detail.data.ref.split('|')[0] === selectedRef.split('|')[0] ? detail.data : null;
   useEffect(() => {
     // Giữa khoảng từ dưới nút quay lại (52 + 44) tới mép tấm: không để bong bóng tên nằm dưới nút.
-    if (d && detailH) mapRef.current?.focus(d, Math.max(0, detailH - (top + 44)));
+    // Đang chỉ đường thì khung ôm tuyến; thoát chỉ đường thì đưa nơi đang mở về như cũ.
+    if (d && detailH && !dirOn) mapRef.current?.focus(d, Math.max(0, detailH - (top + 44)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [d?.ref, detailH]);
+  }, [d?.ref, detailH, dirOn]);
+
+  // Chỉ đường: lấy lại vị trí ngay khi bật (khi chưa đồng ý ghi khám phá, `me` chỉ là lần định vị lúc mở màn, có thể đã cũ)
+  // rồi chụp làm điểm xuất phát (không đổi theo GPS trong lúc chỉ đường). Định vị hỏng thì dùng `me` nếu có; không có
+  // thì thẻ "Chưa lấy được vị trí" (Thử lại tăng `dirTry`). Có quyền giữa chừng (5k3) thì chạy lại.
+  const [dirTry, setDirTry] = useState(0);
+  /** Lần lấy vị trí cho chỉ đường vừa xong mà không có vị trí nào (cả lần định vị cũ). Thử lại thì giữ thẻ tới khi xong. */
+  const [dirLocFailed, setDirLocFailed] = useState(false);
+  const [dirRetrying, setDirRetrying] = useState(false);
+  const meRef = useRef(me);
+  meRef.current = me;
+  const refreshLoc = loc.refresh;
+  const needFrom = dirOn && !dirFrom && loc.status === 'granted';
+  useEffect(() => {
+    if (!needFrom) return;
+    let alive = true;
+    refreshLoc().then((here) => {
+      if (!alive) return;
+      setDirRetrying(false);
+      const from = here ?? meRef.current;
+      if (from) {
+        setDirFrom(from);
+        setDirLocFailed(false);
+      } else setDirLocFailed(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [needFrom, dirTry, refreshLoc]);
+  // Thẻ "Chưa lấy được vị trí" đang hiện mà lần định vị khác (lúc mở màn, đang ghi khám phá) về sau: dùng luôn.
+  useEffect(() => {
+    if (dirOn && !dirFrom && dirLocFailed && me) {
+      setDirFrom(me);
+      setDirLocFailed(false);
+    }
+  }, [dirOn, dirFrom, dirLocFailed, me]);
+  const dirRoute = useQuery({
+    queryKey: ['directions', d?.ref, dirFrom?.lat.toFixed(5), dirFrom?.lng.toFixed(5)],
+    queryFn: () => svc.routeBetween(dirFrom!, { lat: d!.lat, lng: d!.lng }),
+    enabled: dirOn && !!dirFrom && !!d,
+    // Chỉ nhớ mãi đường theo phố. Đường ước tính (máy chủ tìm đường lỗi) hỏi lại lần vào sau, như services không nhớ lần lỗi.
+    staleTime: (q) => (q.state.data?.source === 'road' ? Infinity : 0),
+  });
+  const route = dirOn && dirFrom ? (dirRoute.data ?? null) : null;
+  // Avatar trên tuyến: giữ cùng một đối tượng khi hồ sơ không đổi (bản đồ không vẽ lại mỗi lần màn vẽ).
+  const tv = useTraveler();
+  const tvInitials = tv.kind === 'me' ? tv.initials : '';
+  const tvUri = tv.kind === 'me' ? tv.uri : null;
+  const traveler = useMemo<Traveler>(
+    () => (tv.kind === 'me' ? { kind: 'me', initials: tvInitials, uri: tvUri } : { kind: 'guest' }),
+    [tv.kind, tvInitials, tvUri],
+  );
+  const directions = useMemo<ExploreDirections | null>(() => {
+    // Chưa có vị trí (thẻ xin quyền 5k3/5k4) vẫn vào chế độ chỉ đường: ẩn ghim khác, chỉ chấm nơi đến như bảng.
+    if (!dirOn || !d) return null;
+    const a11yLabel = !dirFrom
+      ? `Nơi đến: ${d.name}`
+      : !route
+      ? `Đang tìm đường tới ${d.name}`
+      : route.source === 'road'
+        ? `Đường xe máy từ vị trí của bạn tới ${d.name}, ${formatKm(route.km)}`
+        : `Đường thẳng ước tính từ vị trí của bạn tới ${d.name}, ${formatKm(route.km)}`;
+    return { route, from: dirFrom, dest: { lat: d.lat, lng: d.lng, name: d.name, obj3d: d.obj3d }, traveler, a11yLabel };
+  }, [dirOn, dirFrom, d, route, traveler]);
+  // Khung ôm cả tuyến (kể cả điểm xuất phát, nơi đến) trên phần bản đồ giữa nút quay lại và tấm chỉ đường: mỗi tuyến mới
+  // một lần, và khi tấm đổi chiều cao. Đang tìm đường thì ôm điểm xuất phát và nơi đến.
+  // Gom các lần đổi liền nhau (có tuyến rồi tấm cao thêm vì ghi chú ước tính) thành một lần canh, đỡ giật khung.
+  useEffect(() => {
+    if (!dirOn || !dirFrom || !d || !dirH) return;
+    const dest = { lat: d.lat, lng: d.lng };
+    const t = setTimeout(
+      () =>
+        mapRef.current?.fitRoute(route ? [...route.coords, dirFrom, dest] : [dirFrom, dest], { topInset: top + 44 + 16, bottomInset: dirH, labelAt: dest }),
+      150,
+    );
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route, dirFrom, dirH]);
+
+  // Thẻ xin quyền (5k3/5k4): nơi đến nằm giữa phần bản đồ phía trên thẻ.
+  const [dirCardH, setDirCardH] = useState(0);
+  useEffect(() => {
+    if (dirOn && !dirFrom && d && dirCardH) mapRef.current?.focus(d, dirCardH);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dirOn, dirFrom, d?.ref, dirCardH]);
 
   const dim = !!d && d.isDeal && !d.dealTickets.some((t) => t.offeringNow);
   const selected: ExploreSelected | null = d
@@ -298,7 +407,21 @@ export default function KhamPhaScreen() {
   const filterLabel = EXPLORE_FILTERS.find((f) => f.key === filter)?.label ?? '';
   const empty = !zoomedOut && pins.isSuccess && !pins.isPlaceholderData && pinList.length === 0;
   const needLocation = (loc.status === 'undetermined' || loc.status === 'denied') && !skipLocation;
-  const consentOpen = askConsent && !guest;
+  // Đang chỉ đường thì để hộp hỏi đồng ý tới lúc thoát (khỏi che tấm chỉ đường, khỏi dời khung đang ôm tuyến).
+  // Đang mở một nơi (tấm chi tiết) cũng để tới lúc về bản đồ: hộp không che tấm, không dời khung khỏi nơi đang xem.
+  const consentOpen = askConsent && !guest && !dirOn && !selectedRef;
+  // Chỉ đường mà chưa có điểm xuất phát: thẻ 5k3 (chưa hỏi) / 5k4 (đã từ chối) / chưa lấy được vị trí thay tấm, không vẽ tuyến.
+  // Đã có điểm xuất phát thì luôn vẽ tuyến (trạng thái quyền đọc lại sau không làm mất tuyến đã có).
+  const dirLocKind: DirectionsLocationKind | null = !dirOn || dirFrom
+    ? null
+    : loc.status === 'undetermined'
+      ? 'ask'
+      : loc.status === 'denied'
+        ? 'denied'
+        : loc.status === 'granted' && !dirFrom && dirLocFailed
+          ? 'unavailable'
+          : null;
+  const dirNeedLocation = dirLocKind !== null;
   // 5g: bảng không vẽ thanh trên/dưới khi hộp hỏi đồng ý mở (chấm vị trí dời lên vùng đó).
   const showChrome = !nearOpen && !selectedRef && !needLocation && !consentOpen;
   // 5g: hộp mở thì dời chấm vị trí lên trên hộp (bảng dịch bản đồ lên 370 px); đóng hộp thì đưa về giữa.
@@ -330,12 +453,16 @@ export default function KhamPhaScreen() {
         selected={selected}
         onSelect={openPlace}
         onMapPress={() => {
-          if (selectedRef) closeDetail();
+          // Đang chỉ đường: chạm nền bản đồ không làm gì (thoát bằng nút quay lại, nút thoát, tay nắm).
+          if (selectedRef && !dirOn) closeDetail();
         }}
-        onPoiPress={(p) => openPlace(mapPoiRef(p))}
+        onPoiPress={(p) => {
+          if (!dirOn) openPlace(mapPoiRef(p));
+        }}
         onBoundsChange={setBounds}
         fog={fogOn && !(needLocation && loc.status === 'denied') ? opened : null}
         fogHidden={nearOpen}
+        directions={directions}
       />
 
       {/* Thanh trên: thẻ trạng thái (mở tấm Quanh đây) + lớp ô + bản đồ của bạn + chip lọc. Ẩn khi tấm mở. */}
@@ -411,7 +538,8 @@ export default function KhamPhaScreen() {
                   onPress={() => {
                     // Bản web trên iPhone: xin quyền la bàn ngay trong lần bấm (nón hướng), chủ sản phẩm 06/12/2026.
                     loc.enableCompass();
-                    mapRef.current?.focus(me);
+                    // Về vị trí và mức phóng lúc mở Khám phá (khung ôm vòng 1 km), chủ sản phẩm 06/12/2026.
+                    mapRef.current?.focus(me, 0, { resetZoom: true });
                   }}
                 />
               ) : null}
@@ -526,8 +654,50 @@ export default function KhamPhaScreen() {
         </ExploreSheet>
       ) : null}
 
+      {/* 5k1–5k4: chỉ đường tới nơi đang mở (thay tấm chi tiết) */}
+      {selectedRef && dirOn && d ? (
+        <>
+          <BackButton
+            variant="float"
+            accessibilityLabel={`Quay lại ${d.name}`}
+            onPress={exitDirections}
+            style={{ position: 'absolute', top, left: 16, zIndex: 6 }}
+          />
+          {dirNeedLocation ? (
+            <View onLayout={(e) => setDirCardH(e.nativeEvent.layout.height + 40)} style={{ position: 'absolute', left: 16, right: 16, bottom: 40, zIndex: 4 }}>
+              <DirectionsLocationCard
+                name={d.name}
+                kind={dirLocKind!}
+                onEnable={() => void loc.request()}
+                onOpenSettings={() => Linking.openSettings().catch(() => {})}
+                retrying={dirRetrying}
+                onRetry={() => {
+                  setDirRetrying(true);
+                  setDirTry((n) => n + 1);
+                }}
+                onSkip={exitDirections}
+              />
+            </View>
+          ) : (
+            <ExploreSheet key="directions" onClose={exitDirections} gripLabel="Thoát chỉ đường" dismissAbove={false} onHeight={setDirH} labelledBy={dirTitleId}>
+              <DirectionsSheet
+                name={d.name}
+                obj3d={d.obj3d}
+                lat={d.lat}
+                lng={d.lng}
+                route={route}
+                titleId={dirTitleId}
+                onClose={exitDirections}
+                onBook={book}
+                booking={booking}
+              />
+            </ExploreSheet>
+          )}
+        </>
+      ) : null}
+
       {/* 5b / 5c: tấm chi tiết quán / địa điểm */}
-      {selectedRef ? (
+      {selectedRef && !(dirOn && d) ? (
         <>
           <BackButton
             variant="float"
@@ -553,12 +723,7 @@ export default function KhamPhaScreen() {
             resetKey={d?.ref}
             footer={
               d ? (
-                <PlaceDetailActions
-                  detail={d}
-                  onDirections={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}`).catch(() => {})}
-                  onBook={book}
-                  booking={booking}
-                />
+                <PlaceDetailActions detail={d} onDirections={() => setDirOn(true)} onBook={book} booking={booking} />
               ) : undefined
             }
           >

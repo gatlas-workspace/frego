@@ -1,5 +1,6 @@
 import type { Ref } from 'react';
 import type { LatLng, SponsorPinView, TripRouteLine } from '@frego/core';
+import type { Traveler } from './TravelerMarker';
 
 export interface MapPoint extends LatLng {
   /** Nhãn hiện cạnh điểm, VD "Vị trí của bạn", "Chợ Bến Thành" */
@@ -35,6 +36,11 @@ export interface MapSurfaceProps {
   interactive?: boolean;
   /** Bản web: nút ⓘ ghi nguồn ở góc dưới phải, cách đáy bản đồ ngần này px (đặt trên phần bị che). Mặc định 0. */
   attributionBottom?: number;
+  /**
+   * Có thì đường vẽ dần CÙNG LÚC avatar chạy từ điểm đi tới điểm đến (2,4 s, 1 lần mỗi tuyến mới; `useTravel`), như
+   * Chỉ đường ở Khám phá (bảng 5k1, plan 19). Bỏ trống: đường vẽ sẵn cả tuyến, không avatar (nền tĩnh sau tấm trượt).
+   */
+  traveler?: Traveler | null;
 }
 
 /**

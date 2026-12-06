@@ -32,6 +32,8 @@ const FAV_TEXT = 12;
 /** Lớp vô hình đặt đúng chỗ ghim Frego: chữ của nền bản đồ tự tránh (va chạm nhãn của MapLibre). */
 const BLOCK_SRC = 'frego-pin-blocks';
 const BLOCK = 'frego-pin-block';
+/** Ô chắn nơi đến lệch phải: mép trái cách tâm chấm 21 px (bán kính 18 + 3), không chắn chữ nền bên trái chấm. */
+const DEST_BLOCK_LEFT = 21;
 /** Ô chắn theo kiểu ghim (px, xem `pins.tsx`): chấm loại 22, yêu thích 44, viên tặng mã, ghim đang chọn. */
 const BLOCK_BOX = {
   /** Tên dưới chấm: đỉnh chữ cách tâm 11 + 2 px = 1,3 em của chữ 10 px. */
@@ -39,6 +41,8 @@ const BLOCK_BOX = {
   fav: { w: 46, h: 46, anchor: 'center', textEm: 2.2 },
   deal: { w: 124, h: 48, anchor: 'bottom', textEm: 0 },
   sel: { w: 170, h: 120, anchor: 'bottom', textEm: 0 },
+  /** Nơi đến khi chỉ đường (`RouteDestMarker`): chấm 36 ở tâm (mép trái cách tâm `DEST_BLOCK_LEFT`) + tên tới 206 px bên phải. */
+  dest: { w: DEST_BLOCK_LEFT + 206, h: 44, anchor: 'left', textEm: 0 },
   /** Chỗ của điểm nền trùng tên một ghim Frego nhưng lệch toạ độ: chắn đúng chấm nền để nó không hiện (`basePoiDuplicates`). */
   dup: { w: BASE_DOT + 6, h: BASE_DOT + 6, anchor: 'center', textEm: 0 },
 } as const;
@@ -226,7 +230,8 @@ export function addMapPoiLayer(gl: GlMap, marks: FregoMark[]) {
     source: BLOCK_SRC,
     layout: {
       'icon-image': ['concat', 'frego-blk-', ['get', 'k']],
-      'icon-anchor': ['match', ['get', 'k'], ['deal', 'sel'], 'bottom', 'center'],
+      'icon-anchor': ['match', ['get', 'k'], ['deal', 'sel'], 'bottom', 'dest', 'left', 'center'],
+      'icon-offset': ['match', ['get', 'k'], 'dest', ['literal', [-DEST_BLOCK_LEFT, 0]], ['literal', [0, 0]]],
       'icon-allow-overlap': true,
       'icon-ignore-placement': false,
       'text-field': ['get', 'name'],

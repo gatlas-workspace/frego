@@ -8,6 +8,7 @@ import * as Location from 'expo-location';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { cellsAlong, distanceM, type LatLng } from '@frego/core';
+import { useOnAppActive } from '@/lib/device/access';
 import { cellStore } from './cellStore';
 import { requestWebCompass, watchWebHeading } from './webCompass';
 
@@ -25,6 +26,8 @@ const preciseFix = (p: Location.LocationObject) => p.coords.accuracy != null && 
  * `accuracy` ra `enableHighAccuracy`), nên phải tự thêm khoá của trình duyệt; không có thì iPhone/Zalo trả sai số ≥ 65 m.
  */
 const WEB_PRECISE = Platform.OS === 'web' ? { enableHighAccuracy: true, maximumAge: 0 } : {};
+/** Chờ một lần định vị tối đa ngần này (ms) rồi coi là chưa lấy được vị trí (tắt dịch vụ vị trí, trong nhà sâu). */
+const FIX_TIMEOUT_MS = 10_000;
 /** Hướng la bàn làm tròn theo bước này (độ): nón hướng của chấm vị trí chỉ vẽ lại khi đổi bước, không vẽ lại liên tục. */
 const HEADING_STEP = 10;
 
@@ -45,18 +48,30 @@ export function useExploreLocation(tracking: boolean, opts?: { heading?: boolean
   const last = useRef<LatLng | null>(null);
   const lastAcc = useRef(0);
 
-  useEffect(() => {
-    let alive = true;
+  // Đọc quyền lúc mở, và mỗi lần quay lại app (VD từ Cài đặt sau thẻ 5f/5k4 "bật vị trí … rồi quay lại").
+  const mounted = useRef(true);
+  const readPermission = useCallback((fallback: boolean) => {
     Location.getForegroundPermissionsAsync()
       .then((p) => {
-        if (!alive) return;
+        if (!mounted.current) return;
         setStatus(p.status === 'granted' ? 'granted' : p.status === 'denied' ? 'denied' : 'undetermined');
       })
-      .catch(() => alive && setStatus('undetermined'));
-    return () => {
-      alive = false;
-    };
+      .catch(() => {
+        if (mounted.current && fallback) setStatus('undetermined');
+      });
   }, []);
+  useEffect(() => {
+    mounted.current = true;
+    readPermission(true);
+    return () => {
+      mounted.current = false;
+    };
+  }, [readPermission]);
+  // Bản web bỏ: trình duyệt (Safari, WebView của Zalo/Facebook) có thể báo "chưa hỏi" dù vừa cho phép, sẽ hạ trạng thái
+  // đúng; bản web đã có nút "Thử lại" (hỏi lại) trên thẻ 5k4.
+  useOnAppActive(() => {
+    if (Platform.OS !== 'web') readPermission(false);
+  });
 
   /** Nút "Bật vị trí khi dùng app": hộp hỏi của hệ điều hành. Trả true nếu được cho phép. */
   const request = useCallback(async () => {
@@ -101,6 +116,31 @@ export function useExploreLocation(tracking: boolean, opts?: { heading?: boolean
       alive = false;
     };
   }, [status, tracking, record]);
+
+  /**
+   * Lấy lại vị trí ngay (Chỉ đường: điểm xuất phát phải là chỗ đang đứng, không phải lần định vị cũ lúc mở màn).
+   * Trả vị trí mới, hoặc null khi chưa có quyền, định vị hỏng hay quá `FIX_TIMEOUT_MS`.
+   */
+  const refresh = useCallback(async (): Promise<LatLng | null> => {
+    if (status !== 'granted') return null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const p = await Promise.race([
+        // Bản web: expo-location mặc định cho trình duyệt trả vị trí đã nhớ (maximumAge vô hạn); bắt lấy vị trí mới.
+        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced, ...WEB_PRECISE } as Location.LocationOptions),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error('timeout')), FIX_TIMEOUT_MS);
+        }),
+      ]);
+      const here = toLatLng(p);
+      if (mounted.current) setMe(here);
+      return here;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }, [status]);
 
   // Ghi khám phá "Khi mở app": theo dõi khi màn đang mở, mở các ô trên đoạn vừa đi.
   useEffect(() => {
@@ -156,5 +196,5 @@ export function useExploreLocation(tracking: boolean, opts?: { heading?: boolean
     if (Platform.OS === 'web') requestWebCompass();
   }, []);
 
-  return { status, me, heading, request, enableCompass };
+  return { status, me, heading, request, refresh, enableCompass };
 }

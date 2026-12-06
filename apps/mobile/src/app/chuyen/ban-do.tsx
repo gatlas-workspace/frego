@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DEST_RING_M, PROVIDER_ORDER, VEHICLE_TABS } from '@frego/core';
 import { MapSurface } from '@/components/map/MapSurface';
+import { useTraveler } from '@/components/map/TravelerMarker';
 import { BackButton, Button, Chip, Icon, SheetHandle, T } from '@/components/ui';
 import { ShopCard } from '@/components/screens/flow/ShopCard';
 import { useApi } from '@/lib/api';
@@ -22,6 +23,8 @@ export default function TripMapScreen() {
   const insets = useSafeAreaInsets();
   const { svc } = useApi();
   const { plan, vehicleClass, start } = useTripFlow();
+  // Avatar chạy từ điểm đón tới điểm đến, đường vẽ dần theo (plan 19).
+  const traveler = useTraveler();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -84,6 +87,7 @@ export default function TripMapScreen() {
           bottomInset={bottomInset}
           fitKey={selected ? 'the' : 'tron'}
           attributionBottom={PANEL_H + (selected ? CARD_H : 44) + 6}
+          traveler={traveler}
         />
       </View>
 

@@ -215,6 +215,7 @@ export function PlaceDetail({ detail: d, titleId, onToggleLike, onShare, onLiker
 
 /**
  * Cặp Chỉ đường / Đặt xe cao 56 (quyết định 26), ghim ở đáy tấm chi tiết nên thấy được cả ở nấc gọn.
+ * Chỉ đường vẽ tuyến ngay trong app (tấm chỉ đường 5k1, plan 19), không mở Google Maps.
  * Đệm trên = khoảng cách giữa các khối của tấm; đệm dưới như bảng (quán 28, địa điểm 40).
  */
 export function PlaceDetailActions({
@@ -229,7 +230,7 @@ export function PlaceDetailActions({
         label="Chỉ đường"
         variant="outline"
         size="lg"
-        accessibilityLabel={`Chỉ đường tới ${d.name} (mở Google Maps)`}
+        accessibilityLabel={`Chỉ đường tới ${d.name}`}
         onPress={onDirections}
         style={{ flex: 1 }}
       />

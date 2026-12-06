@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DEST_RING_M, type VehicleClass } from '@frego/core';
 import { SponsorCounter } from '@/components/map/MapControls';
 import { MapSurface } from '@/components/map/MapSurface';
+import { useTraveler } from '@/components/map/TravelerMarker';
 import { SponsorCard } from '@/components/map/SponsorCard';
 import type { MapSurfaceHandle } from '@/components/map/types';
 import { BackButton, FilterChip, Icon, MapRoute, T, ZoomButtons } from '@/components/ui';
@@ -72,6 +73,8 @@ export function MapHeader({
   const { height: screenH } = useWindowDimensions();
   const { svc } = useApi();
   const { plan, start } = useTripFlow();
+  // Avatar chạy từ điểm đón tới điểm đến, đường vẽ dần theo (plan 19).
+  const traveler = useTraveler();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const mapRef = useRef<MapSurfaceHandle>(null);
@@ -166,6 +169,7 @@ export function MapHeader({
             bottomInset={SHEET_OVERLAP + (showCard ? CARD_SPACE : 0)}
             fitKey={expanded ? 'lon' : 'nho'}
             attributionBottom={SHEET_OVERLAP + (expanded && overlayH ? 12 + overlayH + 4 : 2)}
+            traveler={traveler}
           />
         ) : (
           <MapRoute height={h} from={from} to={to} />
