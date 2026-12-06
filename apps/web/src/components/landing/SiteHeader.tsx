@@ -19,8 +19,9 @@ export const BUSINESS_REGISTER_HREF = "/doanh-nghiep/dang-ky";
 
 const NAV: Record<LandingVariant, { id: string; label: string }[]> = {
   "nguoi-dat-xe": [
-    { id: "cach-dung", label: "Cách dùng" },
+    { id: "kham-pha", label: "Khám phá" },
     { id: "quan-tang-ma", label: "Quán tặng mã" },
+    { id: "cach-dung", label: "Cách dùng" },
     { id: "diem-thuong", label: "Điểm thưởng" },
     { id: "cau-hoi", label: "Câu hỏi" },
   ],

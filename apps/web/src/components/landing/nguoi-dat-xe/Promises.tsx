@@ -23,9 +23,9 @@ export function Promises() {
         <div
           className={`flex flex-col gap-10 rounded-[36px] p-14 max-[640px]:rounded-[28px] max-[640px]:px-6 max-[640px]:py-10 ${HERO_SURFACE}`}
         >
-          <div className="flex max-w-[640px] flex-col gap-3">
+          <div className="flex max-w-[710px] flex-col gap-3">
             <p className="text-sm font-semibold leading-5 tracking-[0.01em] text-app-on-hero">Cam kết</p>
-            <H2_32 id="h-cam-ket">{brand.name} làm việc cho người đặt xe</H2_32>
+            <H2_32 id="h-cam-ket">{brand.name} cùng bạn Khám phá mọi nơi</H2_32>
           </div>
           <ul className="grid grid-cols-4 gap-5 max-[1100px]:grid-cols-2 max-[640px]:grid-cols-1">
             {PROMISES.map((p) => (

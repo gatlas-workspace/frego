@@ -382,6 +382,21 @@ body {
   --shadow-lp-btn-o: inset 0 0 0 1.5px var(--color-app-primary);
 }
 
+/* Landing v3.2 bản 06/12/2026 (hero Khám phá, Nguồn mã kèm máy nghiêng). Khung máy `.dev`: thân app-ink,
+ * viền trong app-bezel. Ô lục giác thẻ "Lớp khám phá": nền bản đồ #EEF1F4. */
+@theme {
+  /* Nền bản đồ nhỏ trong thẻ "Lớp khám phá" */
+  --color-lp-map: #eef1f4;
+  /* Cạnh dày của máy đặt nghiêng (`.dev-tilt`, tối hơn thân máy) */
+  --color-lp-dev-edge: #0b0c1c;
+  --shadow-lp-dev: 0 40px 80px -30px rgba(20, 21, 43, 0.55), inset 0 0 0 2px var(--color-app-bezel);
+  --shadow-lp-dev-tilt: -10px 8px 0 -1px var(--color-lp-dev-edge), -14px 34px 60px -18px rgba(20, 21, 43, 0.55),
+    inset 0 0 0 2px var(--color-app-bezel);
+  /* Nhãn "Khám phá" đầu hero (`.hero-pill`) và logo hãng (`.hero-logo`) */
+  --shadow-lp-pill: 0 1px 2px rgba(20, 21, 43, 0.06), 0 6px 14px -8px rgba(41, 43, 120, 0.3);
+  --shadow-lp-logo: 0 2px 6px rgba(20, 21, 43, 0.14);
+}
+
 /* Nền chuyển màu: khối tím `.hero`, hai kiểu cuống vé, lưới bản đồ, gạch nối tuyến đường. */
 @utility bg-lp-hero {
   background-image: linear-gradient(140deg, var(--color-app-glow) 0%, var(--color-app-primary) 52%, var(--color-app-primary-deep) 100%);
