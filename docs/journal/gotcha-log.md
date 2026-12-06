@@ -79,3 +79,9 @@ Khi promote: đổi dòng cuối thành `promoted: <file vùng>.md, yyyy-mm-dd`,
 - Nguyên nhân: bản JS trong `memory.ts` thiếu điều kiện `userId === u` (và `status === 'active'` ở record_trip) so với SQL.
 - Fix/bài học: đã thêm vào JS, test `voucher-owner.test.ts`. Hệ quả: mở hãng thứ hai từ màn So giá cũ (selection còn mã đã dùng ở chuyến trước) giờ báo lỗi ở cả DEMO lẫn Supabase, vì `openProvider` gửi mọi mã đang gắn chứ không chỉ mã của hãng được chọn. Chưa sửa (việc riêng, cần kế hoạch).
 - promoted: chưa
+
+### Sửa `@theme` trong globals.css mà dev server web vẫn trả CSS cũ · 2026-12-06 16:00 · landing
+- Triệu chứng: thêm `--animate-lp-sway` và `@keyframes` vào khối `@theme` của `apps/web/src/app/globals.css`, rồi đổi số; `pnpm dev:web` báo "Compiled" nhưng file CSS trả về không có lớp `motion-safe:animate-lp-sway` (lần sau thì giữ số cũ), `getComputedStyle` ra `animation-name: none`. `touch` file không đủ.
+- Nguyên nhân: chưa rõ (cache CSS của Turbopack trong `next dev` với Tailwind v4).
+- Fix/bài học: sửa `@theme` xong thì khởi động lại dev server và kiểm bằng `curl` file CSS trong `/_next/static/chunks/`. Kiểm hiệu ứng trong khung trình duyệt của app: khung bị ẩn thì `document.getAnimations()[0].currentTime` đứng ở 0, chụp màn hình một lần để khung chạy lại.
+- promoted: chưa
