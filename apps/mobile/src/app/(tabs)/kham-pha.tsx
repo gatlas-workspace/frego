@@ -5,6 +5,8 @@
  * địa điểm thay nội dung ngay khi bấm ghim khác. Dữ liệu: `createExploreService` (DEMO hoặc Supabase).
  * Nút "Bạn bè" góc dưới trái mở Rủ bạn (5h → 5j1 `/ru-ban`), nút về vị trí góc dưới phải (bảng 5h, 05/12/2026).
  * Bản web: chạm tên địa điểm có sẵn trên nền bản đồ (lớp `poi` OpenStreetMap) mở tấm chi tiết để thả tim (06/12/2026).
+ * Khối dưới: ô "Tìm quán, địa điểm" (giống ô tìm của Rủ bạn) thay thẻ "Trong vòng 1 km" theo yêu cầu chủ sản phẩm 06/12/2026
+ * (lệch bảng V32-KhamPha, ghi ở DECISIONS.md #31); tấm "Quanh đây" vẫn mở từ thẻ trạng thái ở đầu màn.
  * Ẩn vì chờ phần sau: vé "Quà riêng" (G08). "Cả khi chạy nền" không làm (không quyền nền).
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -18,13 +20,13 @@ import {
   formatNumber,
   isZoomedOut,
   mapPoiRef,
-  nearSummary,
   NEARBY_RADIUS_M,
   type Bounds,
   type ExploreFilter,
   type ExploreRowTab,
+  type PlaceView,
 } from '@frego/core';
-import { BackButton, Button, FilterChip, MapCard, StateView, T, Toast, useToast } from '@/components/ui';
+import { BackButton, Button, FilterChip, ListCard, ListRow, MapCard, SearchField, StateView, T, Toast, useToast } from '@/components/ui';
 import { ConsentDialog } from '@/components/explore/ConsentDialog';
 import { useOpenedCells } from '@/components/explore/cellStore';
 import { ExploreMap } from '@/components/explore/ExploreMap';
@@ -66,6 +68,18 @@ const TABS: { key: SheetTab; label: string; caption: string; empty: string }[] =
   { key: 'frequent', label: 'Hay đến', caption: 'Nơi bạn đến nhiều nhất, tính từ chuyến đặt qua Frego', empty: 'Chưa có nơi nào bạn đã đến.' },
 ];
 
+/** Ô tìm: đợi người dùng ngừng gõ 300 ms rồi mới hỏi (như màn Điểm đón). */
+function useDebounced<T>(value: T, ms: number): T {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return v;
+}
+/** Số kết quả tìm hiện trên bản đồ (khối dưới không che quá nửa bản đồ). */
+const SEARCH_MAX = 4;
+
 const boundsKey = (b: Bounds | null) => (b ? [b.north, b.south, b.east, b.west].map((x) => x.toFixed(4)).join(',') : '');
 
 export default function KhamPhaScreen() {
@@ -76,7 +90,7 @@ export default function KhamPhaScreen() {
   const ex = useExplore();
   const qc = useQueryClient();
   const { start } = useTripFlow();
-  const { guest } = useApi();
+  const { guest, svc } = useApi();
   const toast = useToast();
   const mapRef = useRef<ExploreMapHandle>(null);
   const sheetTitleId = useId();
@@ -94,6 +108,8 @@ export default function KhamPhaScreen() {
   const [recentNew, setRecentNew] = useState<string[]>([]);
   const [booking, setBooking] = useState(false);
   const [detailH, setDetailH] = useState(0);
+  const [query, setQuery] = useState('');
+  const q = useDebounced(query.trim(), 300);
 
   const settings = useQuery({ queryKey: [EXPLORE_QK, 'settings'], queryFn: () => ex.settings() });
   const tracking = !!settings.data?.tracking;
@@ -254,7 +270,23 @@ export default function KhamPhaScreen() {
   const statusText = zoomedOut
     ? `${formatNumber(opened.size)} ô đã mở · phóng gần để xem quán`
     : `${formatNumber(opened.size)} ô đã mở · ${formatNumber(dealCount)} quán tặng mã`;
-  const summary = nearSummary(pinList, me);
+  const results = useQuery({
+    queryKey: ['searchPlaces', q],
+    queryFn: () => svc.searchPlaces(q),
+    enabled: q.length > 0,
+    placeholderData: keepPreviousData,
+  });
+  // Chỉ nơi có tọa độ mới bay tới được (kết quả Goong chưa hỏi tọa độ thì bỏ).
+  const found = (results.data ?? []).filter((p) => p.at).slice(0, SEARCH_MAX);
+  const searching = query.trim().length > 0;
+  const pickResult = (p: PlaceView) => {
+    const at = p.at!;
+    setQuery('');
+    // Trùng một ghim Frego đang vẽ (cùng tên, cách < 150 m) thì mở ghim đó; không thì mở như địa điểm chạm trên bản đồ.
+    const twin = pinList.find((x) => x.name === p.name && Math.abs(x.lat - at.lat) < 0.0014 && Math.abs(x.lng - at.lng) < 0.0014);
+    openPlace(twin ? twin.ref : mapPoiRef({ lat: at.lat, lng: at.lng, name: p.name, address: p.address, kind: 'other' }));
+    mapRef.current?.focus(at);
+  };
   const filterLabel = EXPLORE_FILTERS.find((f) => f.key === filter)?.label ?? '';
   const empty = !zoomedOut && pins.isSuccess && !pins.isPlaceholderData && pinList.length === 0;
   const needLocation = (loc.status === 'undetermined' || loc.status === 'denied') && !skipLocation;
@@ -345,13 +377,29 @@ export default function KhamPhaScreen() {
         </View>
       ) : null}
 
-      {/* Dưới (tấm đóng): Bạn bè (trái) + về vị trí (phải), rồi "Trong vòng 1 km" / phóng gần / trống */}
+      {/* Dưới (tấm đóng): Bạn bè (trái) + về vị trí (phải), rồi ô tìm (kết quả hiện ngay trên ô) / phóng gần / trống */}
       {showChrome ? (
         <View style={{ position: 'absolute', left: 16, right: 16, bottom: 40, zIndex: 4, gap: 10 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <MapFriendButton onPress={() => router.push('/ru-ban')} />
-            {me ? <MapIconButton icon="locate" label="Về vị trí của tôi" onPress={() => mapRef.current?.focus(me)} /> : null}
-          </View>
+          {searching ? (
+            results.isError ? (
+              <StateView kind="error" message="Chưa tìm được. Kiểm tra mạng rồi thử lại." onRetry={() => results.refetch()} retrying={results.isFetching} />
+            ) : !results.data || q !== query.trim() ? (
+              <StateView kind="loading" rows={2} label="Đang tìm quán, địa điểm" />
+            ) : found.length === 0 ? (
+              <StateView kind="empty" size="sm" card live object="pin" title={`Không thấy nơi nào tên “${q}”`} text="Thử gõ tên khác hoặc kéo bản đồ để tìm quanh đó." />
+            ) : (
+              <ListCard accessibilityLabel={`Kết quả tìm “${q}”`}>
+                {found.map((p) => (
+                  <ListRow key={p.id} icon="pin" leadTone="neu" title={p.name} sub={p.address} onPress={() => pickResult(p)} />
+                ))}
+              </ListCard>
+            )
+          ) : (
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <MapFriendButton onPress={() => router.push('/ru-ban')} />
+              {me ? <MapIconButton icon="locate" label="Về vị trí của tôi" onPress={() => mapRef.current?.focus(me)} /> : null}
+            </View>
+          )}
           {zoomedOut ? (
             <MapCard
               kind="peek"
@@ -371,9 +419,19 @@ export default function KhamPhaScreen() {
               card
               live
             />
-          ) : pinList.length ? (
-            <MapCard kind="peek" object="pin" title="Trong vòng 1 km" sub={summary.text} expanded={false} onPress={openNear} />
-          ) : null}
+          ) : (
+            <SearchField
+              tone="surface"
+              accessibilityLabel="Tìm quán, địa điểm"
+              placeholder="Tìm quán, địa điểm"
+              value={query}
+              onChangeText={setQuery}
+              onClear={() => setQuery('')}
+              clearLabel="Xóa chữ tìm"
+              autoCorrect={false}
+              returnKeyType="search"
+            />
+          )}
         </View>
       ) : null}
 

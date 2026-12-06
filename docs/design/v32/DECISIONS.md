@@ -31,6 +31,7 @@ Từ comment trên canvas (bản V3 trước đó) — áp dụng cho màn V31 t
 28. Địa điểm thường (không tặng mã) cũng dùng vật 3D theo loại, không dùng icon nét trong ô xám (05/12/2026).
 29. Nút trên vé ở bước gắn voucher (GanVoucher, GanVoucherXe) ghi "Chọn" cho cả hai trạng thái, thay "Gắn"/"Đã gắn". Phân biệt bằng kiểu nút như code: đã chọn nền tím nhạt có dấu tích, chưa chọn nút viền; trình đọc màn hình đọc trạng thái chọn. Không dùng tím đặc trên vé, giữ quy tắc một nút tím đặc mỗi màn (06/12/2026).
 30. Landing page (LandingFrego) là thiết kế riêng, không theo quy tắc chữ của app: giữ nhãn mục viết hoa ("Cách dùng"...) như bảng. Quy tắc "không viết hoa toàn bộ nhãn" của RECIPE32 chỉ áp cho app (06/12/2026).
+31. Khám phá: khối dưới bản đồ là ô "Tìm quán, địa điểm" (cùng kiểu ô tìm của Rủ bạn 5j1) thay thẻ "Trong vòng 1 km" của V32-KhamPha. Gõ tên hiện tối đa 4 kết quả ngay trên ô; chọn thì bản đồ bay tới và mở tấm chi tiết. Tấm "Khám phá" (Đề xuất/Gần đây/Hay đến) vẫn mở từ thẻ trạng thái ở đầu màn. Chủ sản phẩm yêu cầu (06/12/2026).
 
 # Câu hỏi sản phẩm còn mở (KHÔNG tự sửa, chỉ ghi lại nếu gặp)
 - Báo giá thật được +10 hay +50 điểm (các màn đang có thể lệch nhau — báo lệch nhưng không tự chọn).

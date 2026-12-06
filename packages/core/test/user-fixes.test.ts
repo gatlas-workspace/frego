@@ -27,6 +27,13 @@ describe('tìm kiếm điểm đến', () => {
     const { svc } = setup();
     expect((await svc.searchPlaces('cho ben')).map((p) => p.id)).toContain('ben-thanh');
   });
+
+  it('kết quả có sẵn mang tọa độ để bản đồ Khám phá bay tới (ô tìm thay thẻ "Trong vòng 1 km", 06/12/2026)', async () => {
+    const { db, svc } = setup();
+    const hit = (await svc.searchPlaces('cho ben')).find((p) => p.id === 'ben-thanh');
+    const place = db.data.places.find((p) => p.id === 'ben-thanh')!;
+    expect(hit?.at).toEqual({ lat: place.lat, lng: place.lng });
+  });
 });
 
 describe('điểm đón sửa được', () => {

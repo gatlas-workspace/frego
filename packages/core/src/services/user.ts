@@ -126,6 +126,8 @@ export interface PlaceView {
   voucherCount: number;
   /** Kết quả chỉ là con đường (không có số nhà): chọn thì mở bản đồ tại đây để ghim đúng nhà */
   pickOnMap: LatLng | null;
+  /** Tọa độ nơi này nếu đã biết (để bản đồ Khám phá bay tới); kết quả Goong chưa hỏi tọa độ thì null. */
+  at?: LatLng | null;
 }
 
 export interface SavedPlaceView {
@@ -969,6 +971,7 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
         voucherChip: n > 0 ? `${n} voucher` : '',
         voucherCount: n,
         pickOnMap: null,
+        at: { lat: p.lat, lng: p.lng },
       } satisfies PlaceView;
     });
   }
@@ -1426,6 +1429,7 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
             voucherChip: n > 0 ? `${n} voucher` : '',
             voucherCount: n,
             pickOnMap: h.street && at ? at : null,
+            at,
           } satisfies PlaceView;
         });
       return [...local, ...remote].slice(0, 10);

@@ -507,3 +507,12 @@ Luồng: B (front-end). Nhánh cục bộ `dong-bo-may`, commit 1da0eeb (canvas)
     - icon nét ô tô (không bảng nào vẽ);
     - KP-05 (tên dưới chấm, có ghi lý do trong code).
 - Chưa push, chưa deploy (frego.vn và frego.expo.app vẫn bản cũ; 739e5d6 cũng chưa lên frego.expo.app).
+
+## 2026-12-06 · Khám phá: ô "Tìm quán, địa điểm" thay thẻ "Trong vòng 1 km"
+
+- Chủ sản phẩm yêu cầu, ghi `DECISIONS.md` #31.
+- Ô tìm cùng kiểu ô tìm của Rủ bạn. Gõ tên thì hiện tối đa 4 kết quả ngay trên ô (`svc.searchPlaces`, đợi 300 ms); chọn một kết quả thì bản đồ bay tới và mở tấm chi tiết. Nếu kết quả trùng ghim Frego đang vẽ thì mở ghim đó.
+- Tấm "Khám phá" vẫn mở từ thẻ trạng thái ở đầu màn.
+- Core: `PlaceView.at` (tọa độ, tùy chọn), có test.
+- Đã thử trên `localhost:8081`: gõ "cho ben" ra 4 kết quả, chọn Chợ Bến Thành mở đúng tấm; console không lỗi.
+- Chưa thử trên máy thật: bàn phím che ô tìm ở iOS/Android.
