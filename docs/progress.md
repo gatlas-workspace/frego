@@ -569,3 +569,12 @@ Luồng: B (front-end). Nhánh cục bộ `dong-bo-may`, commit 1da0eeb (canvas)
 - Đã thử trên `localhost:8081/kham-pha` (390×844), cùng khung nhìn với lần thấy lỗi: chỉ còn ghim Frego; console không lỗi.
 - Đánh đổi: hai chi nhánh cùng tên cách nhau dưới 250 m (vd. hai Circle K) thì chấm nền của chi nhánh không phải ghim Frego cũng bị ẩn.
 - Ghi 2 mục vào Gotcha Log (nhãn mờ 0 vẫn chiếm chỗ; ghim và điểm nền lệch toạ độ).
+
+## 2026-12-06 · Khám phá: nón hướng bản web, lớp ô gộp theo mức phóng
+
+- Chủ sản phẩm yêu cầu (ảnh iPhone: không có nón hướng; bật lớp ô mà phóng xa thì mất ô), ghi `DECISIONS.md` #36.
+- Core: `hexGridFor`, `openedAtSize`, `hexLevelSize`, `HEX_MAX_LEVEL` trong `hexgrid.ts`; 4 test mới (266 test).
+- App: `fogCells` dùng lưới gộp nên bản web và app đều không tắt lớp ô khi phóng xa; `kham-pha.tsx` bỏ điều kiện `!zoomedOut` của lớp ô.
+- Nón hướng bản web: `webCompass.ts` (`deviceorientationabsolute` cho Android, `webkitCompassHeading` cho iPhone, sai số > 50° thì ẩn nón); `useExploreLocation` trả thêm `enableCompass`, nút "Về vị trí của tôi" gọi để iPhone xin quyền.
+- Đã thử trên `localhost:8081/kham-pha` (390×844): phóng 15 → 13 → 10,5 vẫn thấy ô, cỡ ô trên màn gần nhau, ô đã mở hiện sáng; vị trí và la bàn giả lập: nón xoay đúng hướng (Android 40°, iPhone 90°/200°), sai số lớn thì ẩn; console không lỗi. Dữ liệu thử trong localStorage đã xoá.
+- Chưa kiểm: iPhone/Android thật (hộp xin quyền la bàn), trình duyệt trong Zalo/Facebook, bản app native.

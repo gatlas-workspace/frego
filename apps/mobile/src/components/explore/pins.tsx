@@ -203,7 +203,7 @@ const ME_CONE_FRAME = 182;
 /**
  * Chấm "Vị trí của bạn": tím viền trắng 3, không nhấp nháy (`.kp-me`).
  * `heading` (độ, 0 = bắc): nón hướng nhìn `kp-non` (tím 0,4 → trong suốt) xoay theo la bàn. Chỉ vẽ khi máy báo hướng thật;
- * null (bản web, chưa có quyền, la bàn chưa hiệu chỉnh) thì chỉ có chấm. Có nón thì khung 182×182, chấm ở giữa (neo 0,5/0,5).
+ * null (chưa có quyền, la bàn chưa hiệu chỉnh, trình duyệt không có la bàn) thì chỉ có chấm. Có nón thì khung 182×182, chấm ở giữa (neo 0,5/0,5).
  */
 export function MeDot({ heading = null }: { heading?: number | null }) {
   const id = `frego-me-cone-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;

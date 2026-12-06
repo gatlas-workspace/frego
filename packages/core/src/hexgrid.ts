@@ -93,7 +93,7 @@ export function neighbors(c: HexCell): HexCell[] {
 
 /**
  * Các ô phủ khung nhìn (thêm một vòng ở rìa để không hở mép). Quá `max` ô (phóng quá xa) → null:
- * app ẩn lớp ô và nhắc phóng gần.
+ * lớp ô chuyển sang lưới ô lớn hơn (`hexGridFor`).
  */
 export function cellsInBounds(b: Bounds, max = 900, size = HEX_SIZE_M): HexCell[] | null {
   const sw = toXY({ lat: b.south, lng: b.west });
@@ -111,6 +111,37 @@ export function cellsInBounds(b: Bounds, max = 900, size = HEX_SIZE_M): HexCell[
     const qMin = Math.floor(sw.x / w - r / 2) - 1;
     const qMax = Math.ceil(ne.x / w - r / 2) + 1;
     for (let q = qMin; q <= qMax; q++) out.push({ q, r });
+  }
+  return out;
+}
+
+/** Lớp ô gộp khi phóng xa (chủ sản phẩm 06/12/2026): mỗi bậc cạnh ô gấp đôi, 150 m → 300 m → … → 38,4 km. */
+export const HEX_MAX_LEVEL = 8;
+export const hexLevelSize = (level: number) => HEX_SIZE_M * 2 ** level;
+
+/**
+ * Lưới để vẽ lớp ô theo mức phóng: bậc nhỏ nhất mà khung nhìn còn ≤ `max` ô, nên ô trên màn luôn cỡ gần nhau
+ * (phóng xa thì gộp thành ô lớn hơn, không tắt lớp). Khung rộng quá bậc cuối → null.
+ */
+export function hexGridFor(b: Bounds, max: number): { size: number; cells: HexCell[] } | null {
+  for (let k = 0; k <= HEX_MAX_LEVEL; k++) {
+    const size = hexLevelSize(k);
+    const cells = cellsInBounds(b, max, size);
+    if (cells) return { size, cells };
+  }
+  return null;
+}
+
+/**
+ * Mã ô đã mở (cạnh `HEX_SIZE_M`) đổi sang lưới cạnh `size`: ô lớn tính là đã mở khi có tâm một ô nhỏ đã mở nằm trong nó.
+ * Mã lưu trên máy vẫn là ô 150 m; hàm này chỉ dùng để vẽ.
+ */
+export function openedAtSize(opened: ReadonlySet<string>, size: number): ReadonlySet<string> {
+  if (size === HEX_SIZE_M) return opened;
+  const out = new Set<string>();
+  for (const id of opened) {
+    const c = parseCellId(id);
+    if (c) out.add(cellIdOf(cellCenter(c), size));
   }
   return out;
 }

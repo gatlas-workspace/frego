@@ -16,7 +16,7 @@ import { fogCells, layoutPinNames, RING_LABEL, ringCorner, type Box, type Explor
 import { MeDot, PIN_ANCHOR, pinAnchor, PinContent, pinKind, SelectedPlacePin, SelectedShopPin } from './pins';
 
 const ll = (p: LatLng): [number, number] => [p.lat, p.lng];
-/** Bản web: số ô lục giác tối đa (vẽ gộp thành 2 lớp SVG). */
+/** Bản web: số ô lục giác tối đa (vẽ gộp thành 2 lớp SVG). Quá số này thì gộp thành ô lớn hơn: ô trên màn rộng ~23–46 px ở 390×844. */
 const WEB_MAX_CELLS = 900;
 
 function toBounds(m: L.Map): Bounds {
@@ -45,6 +45,7 @@ export function ExploreMap({
   ref,
   initialCenter,
   me,
+  heading = null,
   ringRadiusM,
   pins,
   selected,
@@ -256,7 +257,7 @@ export function ExploreMap({
           })}
         {me && at(me) ? (
           <Placed p={at(me)!} anchor={PIN_ANCHOR.me} decorative={false} label="Vị trí của bạn">
-            <MeDot />
+            <MeDot heading={heading} />
           </Placed>
         ) : null}
         {selected && at(selected) ? (

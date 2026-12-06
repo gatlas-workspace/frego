@@ -502,7 +502,10 @@ export function nearSummary(pins: Pick<ExplorePin, 'type' | 'liked' | 'lat' | 'l
   return { deals, liked, text: `${formatNumber(deals)} quán đang tặng mã · ${formatNumber(liked)} nơi bạn thích` };
 }
 
-/** Khung nhìn quá rộng (nhiều quận) → app ẩn ghim, lớp ô và nhắc phóng gần (cùng ngưỡng lớp ô lục giác). */
+/**
+ * Khung nhìn quá rộng (nhiều quận) → app ẩn ghim và nhắc phóng gần (ngưỡng = 900 ô 150 m). Lớp ô lục giác vẫn vẽ, gộp
+ * thành ô lớn hơn (`hexGridFor`, 06/12/2026).
+ */
 export const EXPLORE_MAX_CELLS = 900;
 export function isZoomedOut(b: Bounds): boolean {
   return cellsInBounds(b, EXPLORE_MAX_CELLS) === null;

@@ -7,7 +7,7 @@ import { RingLabel } from './RingLabel';
 import { fogCells, RING_LABEL, ringCorner, type ExploreMapProps } from './mapTypes';
 import { MeDot, PIN_ANCHOR, PinContent, pinKind, SelectedPlacePin, SelectedShopPin } from './pins';
 
-/** Bản app: số ô lục giác tối đa vẽ cùng lúc (mỗi ô là một Polygon gốc). Quá số này thì ẩn lớp ô. */
+/** Bản app: số ô lục giác tối đa vẽ cùng lúc (mỗi ô là một Polygon gốc). Quá số này thì gộp thành ô lớn hơn (`hexGridFor`). */
 const NATIVE_MAX_CELLS = 500;
 const coord = (p: LatLng) => ({ latitude: p.lat, longitude: p.lng });
 const toBounds = (r: Region): Bounds => ({

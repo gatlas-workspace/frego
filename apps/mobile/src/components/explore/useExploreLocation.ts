@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { cellsAlong, type LatLng } from '@frego/core';
 import { cellStore } from './cellStore';
+import { requestWebCompass, watchWebHeading } from './webCompass';
 
 export type LocationStatus = 'checking' | 'undetermined' | 'granted' | 'denied';
 
@@ -15,15 +16,20 @@ const toLatLng = (p: Location.LocationObject): LatLng => ({ lat: p.coords.latitu
 /** Hướng la bàn làm tròn theo bước này (độ): nón hướng của chấm vị trí chỉ vẽ lại khi đổi bước, không vẽ lại liên tục. */
 const HEADING_STEP = 10;
 
+/** Hướng làm tròn theo bước `HEADING_STEP`; null giữ null. */
+const stepHeading = (deg: number | null) => (deg == null ? null : (Math.round(deg / HEADING_STEP) * HEADING_STEP) % 360);
+
 /**
- * `opts.heading`: theo dõi la bàn cho nón hướng của chấm vị trí (`.kp-me`, V32-KhamPha). Chỉ bản app, khi đã có quyền vị trí
- * khi dùng app (không xin thêm quyền); bản web và la bàn chưa hiệu chỉnh trả `heading` null (không vẽ nón).
+ * `opts.heading`: theo dõi la bàn cho nón hướng của chấm vị trí (`.kp-me`, V32-KhamPha), khi đã có quyền vị trí khi dùng app.
+ * - Bản app: không xin thêm quyền; la bàn chưa hiệu chỉnh trả `heading` null (không vẽ nón).
+ * - Bản web (06/12/2026): đọc la bàn của trình duyệt (`webCompass.ts`). iPhone phải bấm nút vị trí một lần để xin quyền
+ *   "chuyển động và hướng" (`enableCompass`); trình duyệt không có la bàn thì chỉ có chấm.
  */
 export function useExploreLocation(tracking: boolean, opts?: { heading?: boolean }) {
   const [status, setStatus] = useState<LocationStatus>('checking');
   const [me, setMe] = useState<LatLng | null>(null);
   const [heading, setHeading] = useState<number | null>(null);
-  const withHeading = !!opts?.heading && Platform.OS !== 'web';
+  const withHeading = !!opts?.heading;
   const last = useRef<LatLng | null>(null);
 
   useEffect(() => {
@@ -99,12 +105,13 @@ export function useExploreLocation(tracking: boolean, opts?: { heading?: boolean
       setHeading(null);
       return;
     }
+    if (Platform.OS === 'web') return watchWebHeading((deg) => setHeading(stepHeading(deg)));
     let sub: Location.LocationSubscription | null = null;
     let alive = true;
     Location.watchHeadingAsync((h) => {
       if (!alive) return;
       const deg = h.trueHeading >= 0 ? h.trueHeading : h.magHeading;
-      setHeading(h.accuracy > 0 && Number.isFinite(deg) && deg >= 0 ? (Math.round(deg / HEADING_STEP) * HEADING_STEP) % 360 : null);
+      setHeading(h.accuracy > 0 && Number.isFinite(deg) && deg >= 0 ? stepHeading(deg) : null);
     })
       .then((s) => {
         if (alive) sub = s;
@@ -117,5 +124,10 @@ export function useExploreLocation(tracking: boolean, opts?: { heading?: boolean
     };
   }, [withHeading, status]);
 
-  return { status, me, heading, request };
+  /** Bản web trên iPhone: xin quyền la bàn. Gọi ngay trong lần bấm nút vị trí; nơi khác không làm gì. */
+  const enableCompass = useCallback(() => {
+    if (Platform.OS === 'web') requestWebCompass();
+  }, []);
+
+  return { status, me, heading, request, enableCompass };
 }

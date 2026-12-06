@@ -1,5 +1,5 @@
 import type { Ref } from 'react';
-import { cellId, cellPolygon, cellsInBounds, neighbors, type Bounds, type ExplorePin, type LatLng, type Object3DKey, type PoiKind } from '@frego/core';
+import { cellId, cellPolygon, hexGridFor, neighbors, openedAtSize, type Bounds, type ExplorePin, type LatLng, type Object3DKey, type PoiKind } from '@frego/core';
 
 /** Ghim đang mở trong tấm chi tiết: quán (5b, ghim cuống vé) hoặc địa điểm (5c, bong bóng tên). */
 export interface ExploreSelected {
@@ -43,7 +43,7 @@ export interface ExploreMapProps {
   initialCenter: LatLng;
   /** Vị trí của bạn (null: chưa có quyền → không chấm, không vòng 1 km). */
   me: LatLng | null;
-  /** Hướng la bàn (độ, 0 = bắc) cho nón hướng của chấm vị trí; null/không có thì chỉ vẽ chấm. Bản web không dùng. */
+  /** Hướng la bàn (độ, 0 = bắc) cho nón hướng của chấm vị trí; null/không có thì chỉ vẽ chấm. */
   heading?: number | null;
   ringRadiusM: number;
   pins: ExplorePin[];
@@ -70,16 +70,20 @@ export interface ExploreMapProps {
   initialZoom?: number;
 }
 
-/** Ô khám phá phải phủ trong khung nhìn: ô chưa mở (`full`) và ô sát ô đã mở (`edge`, mờ nhẹ hơn). */
+/**
+ * Ô khám phá phải phủ trong khung nhìn: ô chưa mở (`full`) và ô sát ô đã mở (`edge`, mờ nhẹ hơn).
+ * Phóng xa thì gộp thành ô lớn hơn (`hexGridFor`) để ô trên màn luôn cỡ gần nhau; chỉ null khi khung rộng quá bậc cuối.
+ */
 export function fogCells(b: Bounds, opened: ReadonlySet<string>, max: number): { full: LatLng[][]; edge: LatLng[][] } | null {
-  const cells = cellsInBounds(b, max);
-  if (!cells) return null;
+  const grid = hexGridFor(b, max);
+  if (!grid) return null;
+  const open = openedAtSize(opened, grid.size);
   const full: LatLng[][] = [];
   const edge: LatLng[][] = [];
-  for (const c of cells) {
-    if (opened.has(cellId(c))) continue;
-    const near = neighbors(c).some((n) => opened.has(cellId(n)));
-    (near ? edge : full).push(cellPolygon(c));
+  for (const c of grid.cells) {
+    if (open.has(cellId(c))) continue;
+    const near = neighbors(c).some((n) => open.has(cellId(n)));
+    (near ? edge : full).push(cellPolygon(c, grid.size));
   }
   return { full, edge };
 }

@@ -327,7 +327,7 @@ export default function KhamPhaScreen() {
         }}
         onPoiPress={(p) => openPlace(mapPoiRef(p))}
         onBoundsChange={setBounds}
-        fog={fogOn && !zoomedOut && !(needLocation && loc.status === 'denied') ? opened : null}
+        fog={fogOn && !(needLocation && loc.status === 'denied') ? opened : null}
         fogHidden={nearOpen}
         hidePins={zoomedOut}
       />
@@ -398,7 +398,17 @@ export default function KhamPhaScreen() {
           ) : (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <MapFriendButton onPress={() => router.push('/ru-ban')} />
-              {me ? <MapIconButton icon="locate" label="Về vị trí của tôi" onPress={() => mapRef.current?.focus(me)} /> : null}
+              {me ? (
+                <MapIconButton
+                  icon="locate"
+                  label="Về vị trí của tôi"
+                  onPress={() => {
+                    // Bản web trên iPhone: xin quyền la bàn ngay trong lần bấm (nón hướng), chủ sản phẩm 06/12/2026.
+                    loc.enableCompass();
+                    mapRef.current?.focus(me);
+                  }}
+                />
+              ) : null}
             </View>
           )}
           {zoomedOut ? (

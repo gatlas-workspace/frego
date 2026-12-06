@@ -17,11 +17,15 @@ import {
   DEMO_USER_ID,
   distanceM,
   durationText,
+  HEX_MAX_LEVEL,
   HEX_SIZE_M,
+  hexGridFor,
+  hexLevelSize,
   inHours,
   likeText,
   NEARBY_RADIUS_M,
   neighbors,
+  openedAtSize,
   parseCellId,
   type Bounds,
 } from '../src';
@@ -68,6 +72,46 @@ describe('lưới lục giác', () => {
     const along = cellsAlong(a, b);
     expect(along.length).toBeGreaterThanOrEqual(5);
     expect(cellsAlong(a, { lat: 10.9, lng: 106.8 })).toHaveLength(2);
+  });
+});
+
+describe('lớp ô gộp theo mức phóng (chủ sản phẩm 06/12/2026)', () => {
+  const MAX = 900;
+  const around = (span: number): Bounds => ({ north: 10.78 + span, south: 10.78 - span, east: 106.7 + span / 2, west: 106.7 - span / 2 });
+
+  it('phóng gần dùng ô 150 m như cũ', () => {
+    const b = { north: 10.785, south: 10.77, east: 106.71, west: 106.69 };
+    expect(hexGridFor(b, MAX)).toEqual({ size: HEX_SIZE_M, cells: cellsInBounds(b, MAX) });
+  });
+
+  it('phóng xa dần: lớp không tắt, số ô trên màn luôn trong khoảng cân đối (cỡ ô trên màn gần nhau)', () => {
+    let lastSize = 0;
+    for (let span = 0.01; span <= 1.2; span *= 1.5) {
+      const g = hexGridFor(around(span), MAX);
+      expect(g, `span ${span}`).not.toBeNull();
+      expect(g!.cells.length).toBeLessThanOrEqual(MAX);
+      // Gấp đôi cạnh ô thì số ô giảm ~4 lần: không bao giờ rơi xuống quá thưa sau khi đã qua bậc 150 m.
+      if (g!.size > HEX_SIZE_M) expect(g!.cells.length).toBeGreaterThan(MAX / 6);
+      expect(g!.size).toBeGreaterThanOrEqual(lastSize);
+      lastSize = g!.size;
+    }
+    expect(lastSize).toBeGreaterThan(HEX_SIZE_M);
+  });
+
+  it('khung rộng quá bậc cuối (cả châu Á) → null', () => {
+    expect(hexGridFor({ north: 23, south: 8, east: 110, west: 102 }, MAX)).not.toBeNull(); // cả nước vẫn vẽ (ô 38,4 km)
+    expect(hexGridFor({ north: 55, south: -10, east: 150, west: 60 }, MAX)).toBeNull();
+    expect(hexLevelSize(HEX_MAX_LEVEL)).toBe(HEX_SIZE_M * 256);
+  });
+
+  it('ô lớn tính là đã mở khi chứa tâm một ô 150 m đã mở; bậc 150 m giữ nguyên tập', () => {
+    const here = { lat: 10.7769, lng: 106.7009 };
+    const opened = new Set([cellIdOf(here), 'abc']);
+    expect(openedAtSize(opened, HEX_SIZE_M)).toBe(opened);
+    for (const size of [hexLevelSize(1), hexLevelSize(4)]) {
+      const big = openedAtSize(opened, size);
+      expect([...big]).toEqual([cellIdOf(cellCenter(cellOf(here)), size)]);
+    }
   });
 });
 
