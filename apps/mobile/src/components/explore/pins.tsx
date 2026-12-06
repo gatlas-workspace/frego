@@ -64,7 +64,7 @@ export const POI_DOT = 22;
 
 /**
  * Địa điểm chưa thích: chấm màu theo loại có icon trắng, tên cùng màu (kiểu Apple Maps / Google); lớn hơn và có bóng
- * so với điểm có sẵn của nền bản đồ (chấm 18, DECISIONS #35) để ghim Frego nổi.
+ * so với điểm có sẵn của nền bản đồ (chấm 18 xám, DECISIONS #35) để ghim Frego nổi.
  * Vật 3D chỉ còn ở nơi đã thả tim, quán đang tặng mã và ghim đang chọn (chủ sản phẩm 06/12/2026, DECISIONS #34;
  * trước đó là `.kp-poi` chấm trắng có vật 3D). Tên 12/16 · 700: `right` cạnh chấm, `below` dưới chấm (gần mép phải),
  * `none` ẩn tên (chồng ghim khác).

@@ -553,3 +553,10 @@ Luồng: B (front-end). Nhánh cục bộ `dong-bo-may`, commit 1da0eeb (canvas)
 - Rà bằng workflow 3 góc nhìn + kiểm chứng: sửa lỗi tên phường ẩn bằng độ mờ 0 vẫn chiếm chỗ (làm mất tên đường quanh nó), thứ tự hai lớp điểm, test bảng class → loại.
 - Đã thử trên `localhost:8081/kham-pha` (390×844, mức mở và gần thêm 2 mức); console không lỗi. Test, typecheck, lint xanh.
 - Chưa thử: trình duyệt Zalo/Facebook; máy không có WebGL vẫn dùng nền raster OSM nhạt như cũ.
+
+## 2026-12-06 · Khám phá bản web: điểm nền một màu xám
+
+- Chủ sản phẩm yêu cầu, sửa `DECISIONS.md` #35. Icon và tên các địa điểm có sẵn của nền bản đồ (`mapPois.web.ts`) đổi sang một màu xám (token `mapPoiBaseDot`, `mapPoiBaseText`); cỡ, xuống dòng, độ thưa giữ như bản kiểu Apple.
+- Ghim Frego chưa thả tim giữ chấm màu theo loại; nơi đã thả tim là ô có vật 3D.
+- Đã thử trên `localhost:8081/kham-pha` (390×844): điểm nền xám; chạm "Cây đàn Việt Nam" rồi thả tim thì thành ghim dự án; console không lỗi.
+- Gặp khi thử, chưa sửa: một nơi vừa là ghim Frego vừa có trong nền bản đồ nhưng toạ độ lệch xa (vd. Chung cư 42 Nguyễn Huệ) thì hiện hai lần; lớp chắn chỉ che đúng chỗ ghim Frego.

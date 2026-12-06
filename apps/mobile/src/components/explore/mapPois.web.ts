@@ -1,9 +1,9 @@
 /**
  * Khám phá bản web: tên các địa điểm có sẵn trên nền bản đồ (lớp `poi` của OpenMapTiles trong tile OpenFreeMap,
  * dữ liệu OpenStreetMap) — chạm để mở tấm chi tiết và thả tim (yêu cầu chủ sản phẩm 06/12/2026).
- * Kiểu Positron không vẽ lớp này; ở đây thêm lớp icon loại kiểu Apple Maps: chấm 18 màu theo loại có icon trắng, tên
- * 13 cùng màu, tự xuống dòng (chủ sản phẩm 06/12/2026, DECISIONS #35; thay kiểu chấm xám 16 của #34).
- * Ghim Frego chưa thích (`PoiPin`) cùng màu nhưng chấm 22, có bóng, nên vẫn nổi hơn.
+ * Kiểu Positron không vẽ lớp này; ở đây thêm lớp icon loại kiểu Apple Maps: chấm 18 xám có icon loại trắng, tên 13
+ * xám, tự xuống dòng (chủ sản phẩm 06/12/2026, DECISIONS #35). Một màu xám để ghim Frego (`PoiPin` chấm 22 màu theo
+ * loại; nơi đã thả tim là ô có vật 3D) nổi hơn: chạm rồi thả tim thì điểm nền thành ghim Frego.
  * Không thêm dịch vụ ngoài: dữ liệu nằm sẵn trong tile nền đang tải.
  * Tiếp cận: tên vẽ trên canvas nên bàn phím và trình đọc màn hình không tới được; đường thay thế là ô tìm kiếm
  * (tìm theo tên, thêm làm điểm đến) và danh sách "Địa điểm của bạn". Ghim Frego vẫn là nút thật.
@@ -11,7 +11,7 @@
 import type { LatLng } from '@frego/core';
 import { POI_KIND_ICON, POI_OSM_CLASS_KIND, icons, poiKindOfOsm, type PoiKind } from '@frego/core';
 import type { ExpressionSpecification, FilterSpecification, Map as GlMap } from 'maplibre-gl';
-import { colors, mapPoiColor } from '@/theme/tokens';
+import { colors } from '@/theme/tokens';
 import { POI_DOT } from './pins';
 import type { MapPoi } from './mapTypes';
 
@@ -125,8 +125,8 @@ function shapePath(sh: (typeof icons)[keyof typeof icons][number]): string {
 }
 
 /**
- * Chấm 18 px màu theo loại (viền trắng, icon trắng 11 px) vẽ bằng canvas: kiểu nền không có hình sẵn cho điểm quan tâm.
- * Trình duyệt thiếu Path2D (hiếm) thì chỉ có chấm màu.
+ * Chấm 18 px xám (viền trắng, icon loại trắng 11 px) vẽ bằng canvas: kiểu nền không có hình sẵn cho điểm quan tâm.
+ * Trình duyệt thiếu Path2D (hiếm) thì chỉ có chấm xám.
  */
 function kindImage(kind: PoiKind): ImageData | null {
   const ratio = 2;
@@ -139,7 +139,7 @@ function kindImage(kind: PoiKind): ImageData | null {
   ctx.scale(ratio, ratio);
   ctx.beginPath();
   ctx.arc(BASE_DOT / 2, BASE_DOT / 2, BASE_DOT / 2 - 0.75, 0, Math.PI * 2);
-  ctx.fillStyle = mapPoiColor[kind];
+  ctx.fillStyle = colors.mapPoiBaseDot;
   ctx.fill();
   ctx.lineWidth = 1.5;
   ctx.strokeStyle = colors.white;
@@ -195,7 +195,7 @@ export function addMapPoiLayer(gl: GlMap, marks: FregoMark[]) {
         'icon-padding': POI_PADDING,
       },
       paint: {
-        'text-color': byKind((k) => mapPoiColor[k]),
+        'text-color': colors.mapPoiBaseText,
         'text-halo-color': colors.mapExploreLand,
         'text-halo-width': 1.5,
       },

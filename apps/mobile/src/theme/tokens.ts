@@ -160,6 +160,12 @@ export const colors = {
   mapExplorePath: '#FBFAF7',
   mapExploreRoadLabel: '#6F6B65',
   mapExploreWaterLabel: '#2D5A85',
+  /**
+   * Địa điểm có sẵn của nền bản đồ Khám phá (bản web): một màu xám cho chấm và chữ; lưu (thả tim) thì thành ghim Frego
+   * (chủ sản phẩm 06/12/2026, DECISIONS #35). Chấm đạt 3:1 (hình), chữ đạt 4.5:1 trên đất `mapExploreLand`.
+   */
+  mapPoiBaseDot: '#80868B',
+  mapPoiBaseText: '#5F6368',
 
   /* ── v3.2 (v32.css, V32-ThanhPhan) ── */
   /** Viền thẻ nổi `.e1` (nhạt hơn `line`; thẻ `.e0` vẫn dùng `line`) */
@@ -209,7 +215,7 @@ export const categoryBand: Record<'cafe' | 'book' | 'gym' | 'bowl' | 'cake' | 't
   tea: colors.goodBg,
 };
 
-/** Màu icon loại trên bản đồ Khám phá (ghim Frego chưa thích và lớp tên nền bản web), theo `PoiKind`. */
+/** Màu icon loại của ghim Frego chưa thích trên bản đồ Khám phá, theo `PoiKind` (lớp tên nền bản web dùng một màu xám). */
 export const mapPoiColor: Record<PoiKind, string> = {
   food: colors.mapPoiFood,
   cafe: colors.mapPoiCafe,
