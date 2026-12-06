@@ -9,7 +9,7 @@
  * (tìm theo tên, thêm làm điểm đến) và danh sách "Địa điểm của bạn". Ghim Frego vẫn là nút thật.
  */
 import type { LatLng } from '@frego/core';
-import { POI_KIND_ICON, POI_OSM_CLASS_KIND, icons, poiKindOfOsm, type PoiKind } from '@frego/core';
+import { POI_KIND_ICON, POI_OSM_CLASS_KIND, basePoiDuplicates, icons, poiKindOfOsm, type PoiKind } from '@frego/core';
 import type { ExpressionSpecification, FilterSpecification, Map as GlMap } from 'maplibre-gl';
 import { colors } from '@/theme/tokens';
 import { POI_DOT } from './pins';
@@ -34,6 +34,8 @@ const BLOCK_BOX = {
   fav: { w: 46, h: 46, anchor: 'center', textEm: 2.2 },
   deal: { w: 124, h: 48, anchor: 'bottom', textEm: 0 },
   sel: { w: 170, h: 120, anchor: 'bottom', textEm: 0 },
+  /** Chỗ của điểm nền trùng tên một ghim Frego nhưng lệch toạ độ: chắn đúng chấm nền để nó không hiện (`basePoiDuplicates`). */
+  dup: { w: BASE_DOT + 6, h: BASE_DOT + 6, anchor: 'center', textEm: 0 },
 } as const;
 /** Loại không giúp chọn nơi đến, lại dày đặc: trạm xe buýt, cây ATM, lối vào. */
 const SKIP_CLASSES = ['bus', 'atm', 'entrance'];
@@ -207,6 +209,11 @@ export function addMapPoiLayer(gl: GlMap, marks: FregoMark[]) {
     if (!gl.hasImage(id)) gl.addImage(id, blankImage(b.w, b.h));
   }
   gl.addSource(BLOCK_SRC, { type: 'geojson', data: blockData(marks) });
+  lastMarks.set(gl, marks);
+  // Tile nền mới tải xong thì dò lại điểm nền trùng ghim Frego (chỉ thấy được điểm trong tile đã tải).
+  gl.on('sourcedata', (e) => {
+    if (e.sourceId === 'openmaptiles' && e.isSourceLoaded) scheduleRefresh(gl);
+  });
   gl.addLayer({
     id: BLOCK,
     type: 'symbol',
@@ -238,10 +245,59 @@ export function addMapPoiLayer(gl: GlMap, marks: FregoMark[]) {
   });
 }
 
+/** Ghim Frego đã nạp gần nhất và dữ liệu lớp chắn đang dùng, theo từng bản đồ. */
+const lastMarks = new WeakMap<GlMap, FregoMark[]>();
+const lastBlockKey = new WeakMap<GlMap, string>();
+const refreshTimer = new WeakMap<GlMap, ReturnType<typeof setTimeout>>();
+
+/**
+ * Điểm nền (trong tile đã tải) trùng tên một ghim Frego và ở gần nó: hai nguồn toạ độ lệch nhau nên lớp chắn đặt ở ghim
+ * không che được, một nơi hiện hai lần (vd. "Chung cư 42 Nguyễn Huệ"). Thêm ô chắn đúng chỗ chấm nền đó.
+ * Dò bằng `querySourceFeatures` (không đổi bộ lọc lớp nền, để khỏi dựng lại tile; xem `POI_FILTER_FIRST`).
+ */
+function dupMarks(gl: GlMap, marks: FregoMark[]): FregoMark[] {
+  const pins = marks.filter((m) => m.kind !== 'dup' && m.name);
+  if (!pins.length) return [];
+  const pois: { name: string; lat: number; lng: number }[] = [];
+  for (const f of gl.querySourceFeatures('openmaptiles', { sourceLayer: 'poi', filter: ['has', 'name'] })) {
+    if (f.geometry.type !== 'Point') continue;
+    const [lng, lat] = f.geometry.coordinates as [number, number];
+    const props = f.properties as { name?: string; 'name:latin'?: string };
+    pois.push({ name: props.name || props['name:latin'] || '', lat, lng });
+  }
+  return basePoiDuplicates(pins, pois).map((p) => ({ lat: p.lat, lng: p.lng, kind: 'dup' as const, name: '' }));
+}
+
+/** Nạp lại lớp chắn: ghim Frego + chỗ các điểm nền trùng. Không đổi thì thôi (khỏi xếp lại nhãn thừa). */
+function refreshBlocks(gl: GlMap) {
+  try {
+    const src = gl.getSource(BLOCK_SRC) as { setData?: (d: GeoJSON.FeatureCollection) => void } | undefined;
+    if (!src?.setData) return;
+    const marks = lastMarks.get(gl) ?? [];
+    const data = blockData([...marks, ...dupMarks(gl, marks)]);
+    const key = JSON.stringify(data);
+    if (lastBlockKey.get(gl) === key) return;
+    lastBlockKey.set(gl, key);
+    src.setData(data);
+  } catch {
+    // Bản đồ đã gỡ giữa chừng: bỏ qua.
+  }
+}
+
+/** Gộp nhiều lần tile tải xong liên tiếp thành một lần dò (200 ms). */
+function scheduleRefresh(gl: GlMap) {
+  const t = refreshTimer.get(gl);
+  if (t) clearTimeout(t);
+  refreshTimer.set(
+    gl,
+    setTimeout(() => refreshBlocks(gl), 200),
+  );
+}
+
 /** Cập nhật ghim Frego đang vẽ: chữ của nền tránh chỗ ghim (chỉ nạp lại nguồn GeoJSON nhỏ của lớp chắn). */
 export function setMapPoiFrego(gl: GlMap, marks: FregoMark[]) {
-  const src = gl.getSource(BLOCK_SRC) as { setData?: (d: GeoJSON.FeatureCollection) => void } | undefined;
-  src?.setData?.(blockData(marks));
+  lastMarks.set(gl, marks);
+  refreshBlocks(gl);
 }
 
 /** Địa điểm nền gần chỗ chạm `at` (toạ độ), hoặc null. */

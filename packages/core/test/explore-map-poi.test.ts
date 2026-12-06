@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  basePoiDuplicates,
   createExploreService,
   createMemoryDb,
   createSeed,
@@ -39,6 +40,29 @@ describe('loại địa điểm từ lớp poi của OpenStreetMap', () => {
     expect(poiKindOfOsm('attraction')).toBe('culture');
     expect(poiKindOfOsm('something_new')).toBe('other');
     expect(poiKindOfOsm(undefined)).toBe('other');
+  });
+});
+
+describe('điểm nền trùng ghim Frego (một nơi hiện hai lần, 06/12/2026)', () => {
+  // Ghim Frego "Chung cư 42 Nguyễn Huệ" và điểm nền OSM cùng nơi nhưng toạ độ lệch ~120 m, tên viết thường chữ đầu.
+  const pin = { name: 'Chung cư 42 Nguyễn Huệ', lat: 10.7745, lng: 106.7037 };
+
+  it('tìm điểm nền cùng tên (không phân biệt hoa thường, dạng Unicode, dấu cách) ở gần ghim', () => {
+    const near = { name: 'chung cư 42  Nguyễn Huệ'.normalize('NFD'), lat: 10.7735, lng: 106.7031 };
+    const far = { name: 'chung cư 42 Nguyễn Huệ', lat: 10.7925, lng: 106.7037 };
+    const other = { name: 'Circle K', lat: 10.7746, lng: 106.7038 };
+    expect(basePoiDuplicates([pin], [near, far, other])).toEqual([near]);
+  });
+
+  it('một điểm lặp ở nhiều tile chỉ trả một lần', () => {
+    const a = { name: 'chung cư 42 Nguyễn Huệ', lat: 10.7735, lng: 106.7031 };
+    expect(basePoiDuplicates([pin], [a, { ...a }])).toHaveLength(1);
+  });
+
+  it('ghim không tên hoặc không có ghim thì không ẩn gì', () => {
+    const a = { name: 'chung cư 42 Nguyễn Huệ', lat: 10.7735, lng: 106.7031 };
+    expect(basePoiDuplicates([{ ...pin, name: '' }], [a])).toEqual([]);
+    expect(basePoiDuplicates([], [a])).toEqual([]);
   });
 });
 

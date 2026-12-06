@@ -103,6 +103,41 @@ export function poiKindOfOsm(cls: string | undefined, subclass?: string): PoiKin
   return (cls && POI_OSM_CLASS_KIND[cls]) || (subclass && POI_OSM_CLASS_KIND[subclass]) || 'other';
 }
 
+/** Khoảng cách tối đa (m) giữa ghim Frego và điểm nền cùng tên để coi là một nơi (hai nguồn toạ độ lệch nhau). */
+export const BASE_POI_DUP_MAX_M = 250;
+
+/** Khoá so tên: cùng dạng Unicode, không phân biệt hoa thường, gộp dấu cách. */
+const nameKey = (s: string) => s.normalize('NFC').toLocaleLowerCase('vi').replace(/\s+/g, ' ').trim();
+
+/**
+ * Điểm nền bản đồ trùng một ghim Frego: cùng tên (xem `nameKey`) và cách ghim ≤ `maxM`. Bản web ẩn các điểm này để một
+ * nơi không hiện hai lần (ghim Frego và chấm xám lệch chỗ). Điểm lặp ở nhiều tile (cùng toạ độ, cùng tên) chỉ trả một lần.
+ */
+export function basePoiDuplicates<T extends LatLng & { name: string }>(
+  pins: readonly (LatLng & { name: string })[],
+  pois: readonly T[],
+  maxM = BASE_POI_DUP_MAX_M,
+): T[] {
+  const byName = new Map<string, LatLng[]>();
+  for (const p of pins) {
+    const k = nameKey(p.name);
+    if (k) byName.set(k, [...(byName.get(k) ?? []), p]);
+  }
+  if (!byName.size) return [];
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const poi of pois) {
+    const k = nameKey(poi.name);
+    const near = byName.get(k)?.some((p) => distanceM(p, poi) <= maxM);
+    const id = `${k}|${poi.lat.toFixed(6)},${poi.lng.toFixed(6)}`;
+    if (near && !seen.has(id)) {
+      seen.add(id);
+      out.push(poi);
+    }
+  }
+  return out;
+}
+
 /**
  * Mã mở tấm chi tiết cho một điểm chạm trên nền bản đồ: "geo:lat,lng|Tên||loại". Lưu (thả tim) thì thành mã ngắn
  * "geo:lat,lng" như cột favorite_places.place_ref; tên, loại nằm ở cột riêng.

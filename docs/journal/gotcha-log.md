@@ -49,3 +49,15 @@ Khi promote: đổi dòng cuối thành `promoted: <file vùng>.md, yyyy-mm-dd`,
 - Nguyên nhân: `load` chờ mọi nguồn của kiểu OpenFreeMap Positron báo xong, có nguồn không bao giờ xong nên sự kiện không phát. `@maplibre/maplibre-gl-leaflet` chạy MapLibre thấp hơn Leaflet 1 mức (tile 512 so với 256).
 - Fix/bài học: đổi lớp ở `style.load` (kiểu đã đọc xong là đủ). Ngưỡng `minzoom` của lớp MapLibre tính theo mức MapLibre: Leaflet 15 = MapLibre 14. Kiểm bằng `gl.getLayoutProperty(...)` và `gl.getZoom()`, đừng tin nhãn trên ảnh chụp.
 - promoted: chưa
+
+### MapLibre: nhãn ẩn bằng `text-opacity: 0` vẫn chiếm chỗ · 2026-12-06 · Khám phá
+- Triệu chứng: ẩn tên phường (`label_other`) bằng `text-opacity` 0 ở mức phố; quanh các tên đó tên đường và điểm nền biến mất, để lại khoảng trống.
+- Nguyên nhân: MapLibre xếp nhãn theo minzoom/maxzoom và `visibility`, không xét độ mờ; nhãn mờ 0 vẫn vào bảng va chạm (lớp chắn ghim Frego cố ý dùng đúng điều này).
+- Fix/bài học: muốn ẩn hẳn thì `setLayerZoomRange` hoặc `visibility: none`; chỉ dùng độ mờ 0 khi muốn giữ chỗ.
+- promoted: chưa
+
+### Một nơi hiện hai lần: ghim Frego và điểm nền OSM lệch toạ độ · 2026-12-06 · Khám phá
+- Triệu chứng: "Chung cư 42 Nguyễn Huệ" vừa là ghim Frego màu, vừa là chấm xám của nền bản đồ cách ~100 m.
+- Nguyên nhân: toạ độ trong dữ liệu Frego và OSM khác nhau; lớp chắn chỉ đặt đúng chỗ ghim nên không che được chấm nền lệch chỗ. Tên cũng khác hoa thường.
+- Fix/bài học: `basePoiDuplicates` (core, có test) so tên không phân biệt hoa thường và dạng Unicode, trong 250 m; bản web dò điểm nền bằng `querySourceFeatures` khi tile tải xong và đặt ô chắn `dup` đúng chỗ. Không lọc lớp nền theo tên (dựng lại mọi tile, ẩn mọi chi nhánh cùng tên).
+- promoted: chưa

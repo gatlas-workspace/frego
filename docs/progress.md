@@ -560,3 +560,12 @@ Luồng: B (front-end). Nhánh cục bộ `dong-bo-may`, commit 1da0eeb (canvas)
 - Ghim Frego chưa thả tim giữ chấm màu theo loại; nơi đã thả tim là ô có vật 3D.
 - Đã thử trên `localhost:8081/kham-pha` (390×844): điểm nền xám; chạm "Cây đàn Việt Nam" rồi thả tim thì thành ghim dự án; console không lỗi.
 - Gặp khi thử, chưa sửa: một nơi vừa là ghim Frego vừa có trong nền bản đồ nhưng toạ độ lệch xa (vd. Chung cư 42 Nguyễn Huệ) thì hiện hai lần; lớp chắn chỉ che đúng chỗ ghim Frego.
+
+## 2026-12-06 · Khám phá bản web: một nơi không còn hiện hai lần
+
+- Lỗi: một nơi vừa là ghim Frego vừa có trong nền bản đồ nhưng toạ độ lệch (vd. Chung cư 42 Nguyễn Huệ) hiện hai lần.
+- Core: `basePoiDuplicates` + `BASE_POI_DUP_MAX_M` (250 m), so tên không phân biệt hoa thường, dạng Unicode, dấu cách; test tái hiện viết trước.
+- `mapPois.web.ts`: khi tile nền tải xong (gộp 200 ms) hoặc ghim đổi, dò điểm nền trùng bằng `querySourceFeatures` và thêm ô chắn vô hình `dup` đúng chỗ chấm nền; dữ liệu lớp chắn không đổi thì không nạp lại.
+- Đã thử trên `localhost:8081/kham-pha` (390×844), cùng khung nhìn với lần thấy lỗi: chỉ còn ghim Frego; console không lỗi.
+- Đánh đổi: hai chi nhánh cùng tên cách nhau dưới 250 m (vd. hai Circle K) thì chấm nền của chi nhánh không phải ghim Frego cũng bị ẩn.
+- Ghi 2 mục vào Gotcha Log (nhãn mờ 0 vẫn chiếm chỗ; ghim và điểm nền lệch toạ độ).
