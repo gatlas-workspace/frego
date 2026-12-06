@@ -1,28 +1,31 @@
 /**
  * Khám phá bản web: tên các địa điểm có sẵn trên nền bản đồ (lớp `poi` của OpenMapTiles trong tile OpenFreeMap,
  * dữ liệu OpenStreetMap) — chạm để mở tấm chi tiết và thả tim (yêu cầu chủ sản phẩm 06/12/2026).
- * Kiểu Positron không vẽ lớp này; ở đây thêm một lớp chữ xám nhỏ có chấm, để ghim Frego vẫn nổi hơn.
+ * Kiểu Positron không vẽ lớp này; ở đây thêm lớp icon loại kiểu Google: chấm màu theo loại có icon trắng, tên cùng màu
+ * (chủ sản phẩm 06/12/2026, DECISIONS #34; trước đó là chấm và chữ xám). Ghim Frego chưa thích vẽ y như vậy (`PoiPin`).
  * Không thêm dịch vụ ngoài: dữ liệu nằm sẵn trong tile nền đang tải.
  * Tiếp cận: tên vẽ trên canvas nên bàn phím và trình đọc màn hình không tới được; đường thay thế là ô tìm kiếm
  * (tìm theo tên, thêm làm điểm đến) và danh sách "Địa điểm của bạn". Ghim Frego vẫn là nút thật.
  */
 import type { LatLng } from '@frego/core';
-import { poiKindOfOsm } from '@frego/core';
-import type { FilterSpecification, Map as GlMap } from 'maplibre-gl';
-import { colors } from '@/theme/tokens';
+import { POI_KIND_ICON, POI_OSM_CLASS_KIND, icons, poiKindOfOsm, type PoiKind } from '@frego/core';
+import type { ExpressionSpecification, FilterSpecification, Map as GlMap } from 'maplibre-gl';
+import { colors, mapPoiColor } from '@/theme/tokens';
+import { POI_DOT } from './pins';
 import type { MapPoi } from './mapTypes';
 
 const LAYER = 'frego-poi';
 /** Lớp tên nền thứ hai: điểm kém quan trọng hơn, chỉ hiện khi phóng gần thêm một mức (bớt dày chữ ở mức mở Khám phá). */
 const LAYER_MORE = 'frego-poi-more';
 const LAYERS = [LAYER, LAYER_MORE];
-const DOT = 'frego-poi-dot';
+const KINDS = Object.keys(POI_KIND_ICON) as PoiKind[];
+const iconId = (k: PoiKind) => `frego-pk-${k}`;
 /** Lớp vô hình đặt đúng chỗ ghim Frego: chữ của nền bản đồ tự tránh (va chạm nhãn của MapLibre). */
 const BLOCK_SRC = 'frego-pin-blocks';
 const BLOCK = 'frego-pin-block';
-/** Ô chắn theo kiểu ghim (px, xem `pins.tsx`): ghim địa điểm 26, yêu thích 44, viên tặng mã, ghim đang chọn. */
+/** Ô chắn theo kiểu ghim (px, xem `pins.tsx`): chấm loại 22, yêu thích 44, viên tặng mã, ghim đang chọn. */
 const BLOCK_BOX = {
-  poi: { w: 30, h: 30, anchor: 'center', textEm: 1.3 },
+  poi: { w: POI_DOT + 4, h: POI_DOT + 4, anchor: 'center', textEm: 1.1 },
   fav: { w: 46, h: 46, anchor: 'center', textEm: 2.2 },
   deal: { w: 124, h: 48, anchor: 'bottom', textEm: 0 },
   sel: { w: 170, h: 120, anchor: 'bottom', textEm: 0 },
@@ -85,30 +88,67 @@ function blankImage(w: number, h: number) {
   return { width: w, height: h, data: new Uint8Array(w * h * 4) };
 }
 
-/** Chấm tròn 10 px (viền trắng) vẽ bằng canvas: kiểu nền không có hình sẵn cho điểm quan tâm. */
-function dotImage(): ImageData | null {
-  const size = 20; // pixelRatio 2
+/**
+ * Biểu thức MapLibre: `class` (rồi `subclass`) của lớp poi → loại, theo đúng bảng `POI_OSM_CLASS_KIND` của core
+ * (như `poiKindOfOsm`), rồi đổi loại ra giá trị bằng `out`.
+ */
+function byKind(out: (k: PoiKind) => string): ExpressionSpecification {
+  const groups = new Map<PoiKind, string[]>();
+  for (const [cls, k] of Object.entries(POI_OSM_CLASS_KIND)) groups.set(k, [...(groups.get(k) ?? []), cls]);
+  const arms = [...groups].flatMap(([k, list]) => [list, out(k)]);
+  const field = (f: string) => ['coalesce', ['get', f], ''];
+  return ['match', field('class'), ...arms, ['match', field('subclass'), ...arms, out('other')]] as unknown as ExpressionSpecification;
+}
+
+/** Đường SVG của một hình trong bộ icon (khung 24), để vẽ bằng Path2D. */
+function shapePath(sh: (typeof icons)[keyof typeof icons][number]): string {
+  if (sh.kind === 'path') return sh.d;
+  if (sh.kind === 'circle') return `M${sh.cx - sh.r} ${sh.cy}a${sh.r} ${sh.r} 0 1 0 ${2 * sh.r} 0a${sh.r} ${sh.r} 0 1 0 ${-2 * sh.r} 0Z`;
+  const rx = sh.rx ?? 0;
+  const w = sh.width - 2 * rx;
+  const h = sh.height - 2 * rx;
+  return `M${sh.x + rx} ${sh.y}h${w}a${rx} ${rx} 0 0 1 ${rx} ${rx}v${h}a${rx} ${rx} 0 0 1 ${-rx} ${rx}h${-w}a${rx} ${rx} 0 0 1 ${-rx} ${-rx}v${-h}a${rx} ${rx} 0 0 1 ${rx} ${-rx}Z`;
+}
+
+/**
+ * Chấm loại 22 px (viền trắng, icon trắng 13 px) vẽ bằng canvas, giống `PoiPin`: kiểu nền không có hình sẵn cho điểm
+ * quan tâm. Trình duyệt thiếu Path2D (hiếm) thì chỉ có chấm màu.
+ */
+function kindImage(kind: PoiKind): ImageData | null {
+  const ratio = 2;
+  const size = POI_DOT * ratio;
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;
   const ctx = c.getContext('2d');
   if (!ctx) return null;
+  ctx.scale(ratio, ratio);
   ctx.beginPath();
-  ctx.arc(size / 2, size / 2, size / 2 - 1, 0, Math.PI * 2);
-  ctx.fillStyle = colors.surface;
+  ctx.arc(POI_DOT / 2, POI_DOT / 2, POI_DOT / 2 - 0.75, 0, Math.PI * 2);
+  ctx.fillStyle = mapPoiColor[kind];
   ctx.fill();
-  ctx.beginPath();
-  ctx.arc(size / 2, size / 2, size / 2 - 4, 0, Math.PI * 2);
-  ctx.fillStyle = colors.ink2;
-  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = colors.white;
+  ctx.stroke();
+  if (typeof Path2D === 'function') {
+    const glyph = 13;
+    ctx.translate((POI_DOT - glyph) / 2, (POI_DOT - glyph) / 2);
+    ctx.scale(glyph / 24, glyph / 24);
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const sh of icons[POI_KIND_ICON[kind]]) ctx.stroke(new Path2D(shapePath(sh)));
+  }
   return ctx.getImageData(0, 0, size, size);
 }
 
 /** Thêm lớp tên địa điểm và lớp chắn ghim Frego (gọi một lần khi kiểu nền đã tải). */
 export function addMapPoiLayer(gl: GlMap, marks: FregoMark[]) {
   if (gl.getLayer(LAYER)) return;
-  const img = dotImage();
-  if (img && !gl.hasImage(DOT)) gl.addImage(DOT, img, { pixelRatio: 2 });
+  for (const k of KINDS) {
+    const img = gl.hasImage(iconId(k)) ? null : kindImage(k);
+    if (img) gl.addImage(iconId(k), img, { pixelRatio: 2 });
+  }
   for (const [id, minzoom, filter] of [
     [LAYER, MIN_ZOOM, POI_FILTER_FIRST],
     [LAYER_MORE, MORE_ZOOM, POI_FILTER_MORE],
@@ -121,19 +161,21 @@ export function addMapPoiLayer(gl: GlMap, marks: FregoMark[]) {
       minzoom,
       filter,
       layout: {
-        'icon-image': img ? DOT : '',
+        'icon-image': byKind(iconId),
         'icon-size': 1,
         'text-field': ['coalesce', ['get', 'name'], ['get', 'name:latin']],
-        'text-font': ['Noto Sans Regular'],
+        'text-font': ['Noto Sans Bold'],
         'text-size': 12,
-        'text-anchor': 'top',
-        'text-offset': [0, 0.6],
+        // Như Google: tên bên phải chấm, chật thì sang trái / dưới / trên.
+        'text-variable-anchor': ['left', 'right', 'top', 'bottom'],
+        'text-radial-offset': 1.1,
+        'text-justify': 'auto',
         'text-max-width': 8,
         // Điểm quan trọng hơn (rank nhỏ) được ưu tiên khi chữ chồng nhau.
         'symbol-sort-key': ['coalesce', ['get', 'rank'], 99],
       },
       paint: {
-        'text-color': colors.ink2,
+        'text-color': byKind((k) => mapPoiColor[k]),
         'text-halo-color': colors.surface,
         'text-halo-width': 1.5,
       },
@@ -157,12 +199,12 @@ export function addMapPoiLayer(gl: GlMap, marks: FregoMark[]) {
       'text-field': ['get', 'name'],
       'text-font': ['Noto Sans Bold'],
       'text-size': 12,
-      // Tên bên phải chấm (`.kp-poi`): mép chữ cách tâm chấm 17 px ≈ 1,4 em; còn lại dưới ghim.
+      // Tên bên phải chấm (`PoiPin`): mép chữ cách tâm chấm 15 px ≈ 1,25 em; còn lại dưới ghim.
       'text-anchor': ['match', ['get', 'side'], 'right', 'left', 'top'],
       'text-offset': [
         'case',
         ['==', ['get', 'side'], 'right'],
-        ['literal', [1.4, 0]],
+        ['literal', [1.25, 0]],
         ['==', ['get', 'k'], 'fav'],
         ['literal', [0, BLOCK_BOX.fav.textEm]],
         ['literal', [0, BLOCK_BOX.poi.textEm]],

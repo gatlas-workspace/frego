@@ -135,7 +135,7 @@ export function layoutPinNames(pins: PinLabelInput[], width: number, blocked: Bo
       ? { ref: p.ref, l: p.x - (26 + nameW(p.amountText ?? '') / 2), r: p.x + 26 + nameW(p.amountText ?? '') / 2, t: p.y - 46, b: p.y }
       : p.kind === 'fav'
         ? { ref: p.ref, l: p.x - 22, r: p.x + 22, t: p.y - 22, b: p.y + 22 }
-        : { ref: p.ref, l: p.x - 13, r: p.x + 13, t: p.y - 13, b: p.y + 13 },
+        : { ref: p.ref, l: p.x - 11, r: p.x + 11, t: p.y - 11, b: p.y + 11 },
   );
   const taken: Box[] = [...blocked];
   const out = new Map<string, PinNameSide>();
@@ -147,8 +147,8 @@ export function layoutPinNames(pins: PinLabelInput[], width: number, blocked: Bo
       p.kind === 'fav'
         ? [['below', { l: p.x - w / 2, r: p.x + w / 2, t: p.y + 26, b: p.y + 42 }]]
         : [
-            ['right', { l: p.x + 17, r: p.x + 17 + w, t: p.y - 8, b: p.y + 8 }],
-            ['below', { l: p.x - w / 2, r: p.x + w / 2, t: p.y + 15, b: p.y + 31 }],
+            ['right', { l: p.x + 15, r: p.x + 15 + w, t: p.y - 8, b: p.y + 8 }],
+            ['below', { l: p.x - w / 2, r: p.x + w / 2, t: p.y + 13, b: p.y + 29 }],
           ];
     const pick = options.find(([, box]) => free(box, p.ref));
     if (pick) {

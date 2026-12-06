@@ -4,7 +4,17 @@
  * tên và loại nằm ở cột riêng.
  */
 import { describe, expect, it } from 'vitest';
-import { createExploreService, createMemoryDb, createSeed, DEMO_USER_ID, mapPoiRef, poiKindOfOsm, type Bounds } from '../src';
+import {
+  createExploreService,
+  createMemoryDb,
+  createSeed,
+  DEMO_USER_ID,
+  explorePoiKind,
+  mapPoiRef,
+  POI_OSM_CLASS_KIND,
+  poiKindOfOsm,
+  type Bounds,
+} from '../src';
 
 const Q1: Bounds = { north: 10.8, south: 10.76, east: 106.73, west: 106.685 };
 const setup = () => {
@@ -27,6 +37,20 @@ describe('loại địa điểm từ lớp poi của OpenStreetMap', () => {
     expect(poiKindOfOsm('attraction')).toBe('culture');
     expect(poiKindOfOsm('something_new')).toBe('other');
     expect(poiKindOfOsm(undefined)).toBe('other');
+  });
+});
+
+describe('icon loại của ghim chưa thích (giống điểm nền bản đồ, chủ sản phẩm 06/12/2026)', () => {
+  it('địa điểm giữ loại; quán đổi ngành ra cà phê / ăn uống / mua sắm', () => {
+    expect(explorePoiKind({ poiKind: 'museum' })).toBe('museum');
+    expect(explorePoiKind({ category: 'cafe' })).toBe('cafe');
+    expect(explorePoiKind({ category: 'tea' })).toBe('cafe');
+    expect(explorePoiKind({ category: 'bowl' })).toBe('food');
+    expect(explorePoiKind({ category: 'book' })).toBe('shop');
+  });
+
+  it('bảng class → loại dùng cho lớp nền khớp poiKindOfOsm', () => {
+    for (const [cls, kind] of Object.entries(POI_OSM_CLASS_KIND)) expect(poiKindOfOsm(cls)).toBe(kind);
   });
 });
 

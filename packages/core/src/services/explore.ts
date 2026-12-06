@@ -60,8 +60,9 @@ export const POI_KIND_ICON: Record<PoiKind, IconName> = {
 /**
  * Lớp `poi` của OpenMapTiles (tile nền OpenFreeMap): `class` → loại của Frego. Lớp này gom thẻ OSM thành class
  * (vd. restaurant, cafe, park, shop, railway); class không có ở đây là "other".
+ * Bản web dùng bảng này dựng biểu thức chọn icon loại cho lớp tên nền (`mapPois.web.ts`).
  */
-const OSM_CLASS_KIND: Record<string, PoiKind> = {
+export const POI_OSM_CLASS_KIND: Readonly<Record<string, PoiKind>> = {
   cafe: 'cafe',
   restaurant: 'food',
   fast_food: 'food',
@@ -99,7 +100,7 @@ const OSM_CLASS_KIND: Record<string, PoiKind> = {
 
 /** Loại của một điểm trong lớp `poi` (OpenMapTiles): thử `class` rồi tới `subclass`. */
 export function poiKindOfOsm(cls: string | undefined, subclass?: string): PoiKind {
-  return (cls && OSM_CLASS_KIND[cls]) || (subclass && OSM_CLASS_KIND[subclass]) || 'other';
+  return (cls && POI_OSM_CLASS_KIND[cls]) || (subclass && POI_OSM_CLASS_KIND[subclass]) || 'other';
 }
 
 /**
@@ -306,6 +307,15 @@ export function exploreTileTone(tone: ExploreTone, isDeal = false): Object3DTone
   if (isDeal) return 'deal';
   if ('category' in tone) return placeTone(tone.category);
   return placeTone(POI_KIND_PLACE_TYPE[tone.poiKind]);
+}
+
+/**
+ * Loại của ghim chưa thích, để vẽ icon loại giống điểm nền bản đồ (chủ sản phẩm 06/12/2026, DECISIONS #34):
+ * địa điểm giữ loại; quán đổi ngành ra cà phê / ăn uống / mua sắm như lúc thả tim.
+ */
+export function explorePoiKind(tone: ExploreTone): PoiKind {
+  if ('poiKind' in tone) return tone.poiKind;
+  return CAFE_CATS.includes(tone.category) ? 'cafe' : FOOD_CATS.includes(tone.category) ? 'food' : 'shop';
 }
 
 /** Khung "07:00–22:00" (chấp nhận "07:00 – 22:00", "07:00-22:00") → phút; không đọc được → null. */

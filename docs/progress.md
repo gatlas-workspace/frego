@@ -528,3 +528,12 @@ Luồng: B (front-end). Nhánh cục bộ `dong-bo-may`, commit 1da0eeb (canvas)
 - Nút chính ở bước chọn nơi đổi từ "Tiếp: chọn bạn" thành "Mời bạn bè". Nhãn đọc là "Mời bạn bè cùng đến <tên nơi>".
 - Chủ sản phẩm yêu cầu, ghi `DECISIONS.md` #33.
 - Đã thấy nút mới trên `localhost:8081/ru-ban`.
+
+## 2026-12-06 · Khám phá: ghim kiểu Google, vật 3D chỉ cho nơi đã thả tim
+
+- Chủ sản phẩm yêu cầu, ghi `DECISIONS.md` #34.
+- Địa điểm Frego chưa thả tim: chấm màu theo loại có icon trắng, tên cùng màu (`PoiPin` trong `pins.tsx`). Nơi đã thả tim giữ ô trắng có vật 3D và tim đỏ; quán tặng mã giữ viên thuốc.
+- Lớp tên nền bản đồ (bản web, `mapPois.web.ts`): chấm xám đổi thành icon loại vẽ bằng canvas, cùng màu và cỡ với `PoiPin`; tên đặt bên phải chấm như Google, chật thì đổi phía.
+- Thêm 7 token `mapPoi*` và bảng `mapPoiColor` trong `tokens.ts`. Core: `explorePoiKind`, xuất `POI_OSM_CLASS_KIND`; có test.
+- Đã thử trên `localhost:8081/kham-pha` (390×844): icon màu hiện đúng loại, thả tim Dinh Độc Lập thì ghim đổi sang ô có tim; console không lỗi.
+- Chưa thử: bản app thật (Apple Maps tự vẽ điểm nền, chỉ ghim Frego đổi kiểu); trình duyệt Zalo/Facebook (vẽ icon dùng Path2D, thiếu thì chỉ còn chấm màu).

@@ -5,10 +5,10 @@
 import { useId } from 'react';
 import { View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
-import { exploreObject3D, type ExplorePin, type Object3DKey } from '@frego/core';
+import { exploreObject3D, explorePoiKind, POI_KIND_ICON, type ExplorePin, type Object3DKey, type PoiKind } from '@frego/core';
 import { Chip, GradientFill, Icon, Object3D, T } from '@/components/ui';
 import { svgHidden } from '@/components/ui/a11y';
-import { colors, gradient, radius, shadow } from '@/theme/tokens';
+import { colors, gradient, mapPoiColor, radius, shadow } from '@/theme/tokens';
 import type { PinNameSide } from './mapTypes';
 
 /** Chữ có viền trắng để đọc được trên nền bản đồ (`.kp-halo`). */
@@ -39,7 +39,8 @@ export function HeartBadge({ top = false }: { top?: boolean }) {
 
 /** Tâm ghim nằm ở đâu trong khung ghim (tỉ lệ 0–1), để đặt đúng toạ độ. */
 export const PIN_ANCHOR = {
-  poi: { x: 0.5, y: 13 / 44 },
+  /** Chấm 22 + cách 2 + tên 16: tâm chấm ở 11/40. */
+  poi: { x: 0.5, y: 11 / 40 },
   fav: { x: 0.5, y: 22 / 64 },
   deal: { x: 0.5, y: 1 },
   me: { x: 0.5, y: 0.5 },
@@ -55,26 +56,32 @@ export function pinAnchor(kind: keyof typeof PIN_ANCHOR, side: PinNameSide = 'be
 /** Bề rộng tối đa của tên đặt bên phải chấm (`.kp-poi-name` không xuống dòng). */
 const SIDE_NAME_W = 240;
 
+/** Đường kính chấm loại của địa điểm chưa thích (cùng cỡ icon của lớp tên nền, `mapPois.web.ts`). */
+export const POI_DOT = 22;
+
 /**
- * Địa điểm thường (`.kp-poi`): chấm trắng 26 có vật 3D 22. Tên 12/16 · 700:
- * `right` cạnh chấm (mặc định của bảng), `below` dưới chấm (`.kp-stack`, gần mép phải), `none` ẩn tên (chồng ghim khác).
+ * Địa điểm chưa thích: chấm màu theo loại có icon trắng, tên cùng màu, giống điểm có sẵn của nền bản đồ (kiểu Google).
+ * Vật 3D chỉ còn ở nơi đã thả tim, quán đang tặng mã và ghim đang chọn (chủ sản phẩm 06/12/2026, DECISIONS #34;
+ * trước đó là `.kp-poi` chấm trắng có vật 3D). Tên 12/16 · 700: `right` cạnh chấm, `below` dưới chấm (gần mép phải),
+ * `none` ẩn tên (chồng ghim khác).
  */
-export function PoiPin({ obj3d, name, side = 'below' }: { obj3d: Object3DKey; name: string; side?: PinNameSide }) {
+export function PoiPin({ kind, name, side = 'below' }: { kind: PoiKind; name: string; side?: PinNameSide }) {
+  const tint = mapPoiColor[kind];
   const dot = (
     <View
       style={{
-        width: 26,
-        height: 26,
-        borderRadius: 13,
-        backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.line,
+        width: POI_DOT,
+        height: POI_DOT,
+        borderRadius: POI_DOT / 2,
+        backgroundColor: tint,
+        borderWidth: 1.5,
+        borderColor: colors.white,
         boxShadow: shadow.float,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Object3D name={obj3d} size={22} />
+      <Icon name={POI_KIND_ICON[kind]} size={13} color={colors.white} strokeWidth={2.2} />
     </View>
   );
   if (side !== 'below') {
@@ -83,8 +90,8 @@ export function PoiPin({ obj3d, name, side = 'below' }: { obj3d: Object3DKey; na
       <View style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
         {dot}
         {side === 'right' ? (
-          <View pointerEvents="box-none" style={{ position: 'absolute', left: 39, top: 14, width: SIDE_NAME_W, flexDirection: 'row' }}>
-            <T variant="label" weight={700} color={colors.ink2} numberOfLines={1} style={HALO}>
+          <View pointerEvents="box-none" style={{ position: 'absolute', left: 22 + POI_DOT / 2 + 4, top: 14, width: SIDE_NAME_W, flexDirection: 'row' }}>
+            <T variant="label" weight={700} color={tint} numberOfLines={1} style={HALO}>
               {name}
             </T>
           </View>
@@ -95,7 +102,7 @@ export function PoiPin({ obj3d, name, side = 'below' }: { obj3d: Object3DKey; na
   return (
     <View style={{ alignItems: 'center', gap: 2, minWidth: 44 }}>
       {dot}
-      <T variant="label" weight={700} color={colors.ink2} numberOfLines={1} style={HALO}>
+      <T variant="label" weight={700} color={tint} numberOfLines={1} style={HALO}>
         {name}
       </T>
     </View>
@@ -343,7 +350,7 @@ export function SelectedPlacePin({ obj3d, name, sub, liked }: { obj3d: Object3DK
   );
 }
 
-/** Kiểu ghim theo dữ liệu: quán đang tặng mã → viên thuốc; nơi đã thích → ô trắng có tim; còn lại → chấm nhỏ. */
+/** Kiểu ghim theo dữ liệu: quán đang tặng mã → viên thuốc; nơi đã thích → ô trắng có tim; còn lại → chấm màu theo loại. */
 export function pinKind(p: ExplorePin): 'deal' | 'fav' | 'poi' {
   return p.type === 'deal' ? 'deal' : p.liked ? 'fav' : 'poi';
 }
@@ -354,5 +361,5 @@ export function PinContent({ pin, nameSide = 'below' }: { pin: ExplorePin; nameS
   const k = pinKind(pin);
   if (k === 'deal') return <DealPin obj3d={obj} amountText={pin.amountText ?? ''} liked={pin.liked} dim={!pin.offeringNow} />;
   if (k === 'fav') return <FavPin obj3d={obj} name={pin.name} showName={nameSide !== 'none'} />;
-  return <PoiPin obj3d={obj} name={pin.name} side={nameSide} />;
+  return <PoiPin kind={explorePoiKind(pin.tone)} name={pin.name} side={nameSide} />;
 }

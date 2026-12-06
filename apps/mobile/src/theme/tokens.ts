@@ -6,7 +6,7 @@
  * (đánh dấu @deprecated khi đã có tên v3.2 thay thế) để 24 màn v3 còn chạy; các màn chuyển dần sang tên mới theo đợt.
  */
 import type { TextStyle, ViewStyle } from 'react-native';
-import { brand, placeTone } from '@frego/core';
+import { brand, placeTone, type PoiKind } from '@frego/core';
 
 export const colors = {
   /** Nền trang (v3.2: #F4F5FA theo canvas; v3 là #F5F6FA). Cũng là màu khuyết vé `.tk-n`. */
@@ -133,6 +133,17 @@ export const colors = {
   /** Bong bóng cụm ghim (kiểu leaflet.markercluster: viền xanh lá nhạt, lõi xanh lá) */
   mapClusterOuter: 'rgba(181,226,140,0.75)',
   mapClusterInner: 'rgba(110,204,57,0.85)',
+  /**
+   * Icon loại địa điểm trên bản đồ Khám phá, kiểu Google: chấm màu có icon trắng, tên cùng màu (chủ sản phẩm 06/12/2026,
+   * DECISIONS #34). Màu đủ đậm để chữ 12 px trên nền bản đồ sáng đạt 4.5:1. Dùng qua `mapPoiColor`.
+   */
+  mapPoiFood: '#C2410C',
+  mapPoiCafe: '#A0522D',
+  mapPoiShop: '#1565C0',
+  mapPoiPark: '#1E7B34',
+  mapPoiCulture: '#0F766E',
+  mapPoiStation: '#3949AB',
+  mapPoiOther: '#5F6368',
 
   /* ── v3.2 (v32.css, V32-ThanhPhan) ── */
   /** Viền thẻ nổi `.e1` (nhạt hơn `line`; thẻ `.e0` vẫn dùng `line`) */
@@ -180,6 +191,18 @@ export const categoryBand: Record<'cafe' | 'book' | 'gym' | 'bowl' | 'cake' | 't
   bowl: colors.bandBowl,
   cake: colors.primarySoft,
   tea: colors.goodBg,
+};
+
+/** Màu icon loại địa điểm trên bản đồ Khám phá (ghim chưa thích và lớp tên nền), theo `PoiKind`. */
+export const mapPoiColor: Record<PoiKind, string> = {
+  food: colors.mapPoiFood,
+  cafe: colors.mapPoiCafe,
+  shop: colors.mapPoiShop,
+  park: colors.mapPoiPark,
+  museum: colors.mapPoiCulture,
+  culture: colors.mapPoiCulture,
+  station: colors.mapPoiStation,
+  other: colors.mapPoiOther,
 };
 
 export const radius = {
