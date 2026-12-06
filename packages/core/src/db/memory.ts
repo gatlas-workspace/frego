@@ -475,6 +475,12 @@ export function createMemoryDb(seed: Seed, opts: MemoryDbOptions = {}): MemoryDb
       }
       const t = now().toISOString();
       const attached = a.attached.map((c) => {
+        if (c.refId.startsWith('uv:')) {
+          // Như SQL: mã trong ví phải là của chính người dùng.
+          const own = data.user_vouchers.some((v) => v.id === c.refId.slice(3) && v.userId === u && v.status === 'active');
+          if (!own) throw new Error('Mã không còn dùng được');
+          return c;
+        }
         if (!c.refId.startsWith('cp:')) return c;
         const campaignId = c.refId.slice(3);
         const camp = find('campaigns', campaignId);
@@ -945,7 +951,7 @@ export function createMemoryDb(seed: Seed, opts: MemoryDbOptions = {}): MemoryDb
       const code = trip.attached.find((c) => c.service === trip.chosenService && c.source === 'sponsor');
       if (!code) return { counted: false, campaignId: null };
       const campaignId = code.refId.startsWith('uv:')
-        ? (find('user_vouchers', code.refId.slice(3))?.campaignId ?? null)
+        ? (data.user_vouchers.find((v) => v.id === code.refId.slice(3) && v.userId === u)?.campaignId ?? null)
         : code.refId.startsWith('cp:')
           ? code.refId.slice(3)
           : null;

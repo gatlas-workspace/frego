@@ -67,3 +67,15 @@ Khi promote: đổi dòng cuối thành `promoted: <file vùng>.md, yyyy-mm-dd`,
 - Nguyên nhân: hai nhánh `readOnly` / `hideActions` của `PinMap` nằm cùng chỗ trong toán tử ba ngôi, không có `key`, nên React dùng lại một thể hiện. `PinMap` đo khung bằng ResizeObserver đúng một lần lúc gắn (deps `[]`), vẫn theo dõi khung chỉ xem (180 px) đã bị gỡ.
 - Fix/bài học: đổi kiểu `PinMap` thì cho mỗi kiểu một `key` riêng (`PoiDrawer.tsx`). Cùng lúc: hộp thoại `Dialog` đặt trong `Drawer` thì Esc đóng cả hai và hai bẫy focus giành nhau, nên hỏi lại ngay trong chân khung.
 - promoted: chưa
+
+### Test SQL chưa từng xanh vì PGlite/psql tự commit từng câu, còn seed ghi mảng jsonb rỗng thành '{}' · 2026-12-06 15:00 · CI PR #1
+- Triệu chứng: CI bước "Migration, seed, RLS trên Postgres 16" đỏ từ 27/11: lỗi 42702 `column reference "code" is ambiguous` trong `record_ad_view`, `cannot extract elements from an object` trên `trips.attached`, và vài assert của `rls.test.sql` lệch dữ liệu.
+- Nguyên nhân: biến PL/pgSQL trùng tên cột (`code` và `user_vouchers.code`); `gen-seed-sql.ts` coi mọi mảng chuỗi (kể cả rỗng) là mảng Postgres nên cột jsonb nhận object rỗng; test đổi dữ liệu (tên Minh Anh) mà không trả lại, và đóng vai sai người. JS `memory.ts` không có lỗi biến trùng tên nên vitest vẫn xanh.
+- Fix/bài học: trong PL/pgSQL đặt tiền tố `v_` cho biến. Cột jsonb khai báo trong `JSONB_COLUMNS` của script sinh seed. Chạy lại bước CI trên máy không cần Docker bằng `@electric-sql/pglite` (thư mục nháp ngoài repo, có `pgcrypto`, `unaccent`); phải tách và chạy TỪNG câu lệnh, vì `exec` một chuỗi nhiều câu chạy trong một giao dịch nên `now()` giống nhau mọi nơi, khác psql. PGlite là Postgres mới hơn 16, nên vẫn chờ CI xác nhận.
+- promoted: chưa
+
+### JS record_trip nhận mã ví của người khác hoặc đã dùng, SQL thì chặn · 2026-12-06 15:20 · lệnh tin cậy
+- Triệu chứng: DEMO cho gắn `uv:` của người khác hoặc voucher đã dùng; Supabase báo "Mã không còn dùng được". `record_ad_view` JS cũng không kiểm chủ voucher.
+- Nguyên nhân: bản JS trong `memory.ts` thiếu điều kiện `userId === u` (và `status === 'active'` ở record_trip) so với SQL.
+- Fix/bài học: đã thêm vào JS, test `voucher-owner.test.ts`. Hệ quả: mở hãng thứ hai từ màn So giá cũ (selection còn mã đã dùng ở chuyến trước) giờ báo lỗi ở cả DEMO lẫn Supabase, vì `openProvider` gửi mọi mã đang gắn chứ không chỉ mã của hãng được chọn. Chưa sửa (việc riêng, cần kế hoạch).
+- promoted: chưa

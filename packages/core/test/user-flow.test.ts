@@ -114,7 +114,10 @@ describe('luồng chính khớp thiết kế: Landmark 81 → Chợ Bến Thành
     expect(r.held).toMatch(/lệch hơn 30%/);
     // Đã đủ 300 điểm báo giá hôm nay → giữ lại.
     await db.insert('points_ledger', { userId: DEMO_USER_ID, delta: 300, reason: 'test', tripId: 'trip-yday-am', createdAt: db.now().toISOString() });
-    const open2 = await svc.openProvider(plan, plan.selection, cmp.rows[1]);
+    // Lập kế hoạch lại: mã đã dùng ở chuyến đầu không gắn lại được (record_trip chỉ nhận mã ví đang dùng được).
+    const plan2 = await svc.planTrip('ben-thanh');
+    const cmp2 = await svc.compare(plan2, plan2.selection, 'bike');
+    const open2 = await svc.openProvider(plan2, plan2.selection, cmp2.rows[1]);
     await svc.simulateCodeUsed(open2.trip.id);
     const r2 = await svc.reportPrice(open2.trip.id, { verdict: 'pricier' });
     expect(r2.pointsAwarded).toBe(0);
