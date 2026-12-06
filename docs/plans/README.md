@@ -33,6 +33,9 @@ Thư mục này chỉ có trang mục lục. Không tạo `docs/plans/<tên>.md`
 | 13 | UI v3.1 — lấy cảm hứng từ Bump | 2330 | `da-thay-the` bởi v3.2 | Khối v3.2 §1 nhắm 64 bảng V32 trên canvas "UI v3.2 · bản chốt để code". Vài quyết định trong khối này vẫn được khối v3.2 dẫn là đã chốt: `expo-haptics` (dòng 2335, 2550), giá "~7.000đ" (dòng 2594), không thêm Reanimated/gesture-handler (dòng 2551, chờ spike S3), mua Thiings trước phát hành (dòng 2333) |
 | 14 | Thiết lập skill và vault Obsidian | 2665 | `da-xong` | progress.md mục "2026-12-05 · Thiết lập skill và vault Obsidian". Mốc "Để sau" (MC0, MC1a) chờ câu 9 của khối 15 |
 | 15 | v3.2 trên Supabase (phương án A), hoãn khối C | 2674 | `cho-duyet` | Thay ý B4 ở khối v3.2 §8; đánh dấu khối 1 hoãn |
+| 16 | Dựng toàn bộ front-end v3.2 trước | 3340 | `dang-lam` | Mục "Đã chốt (05/12/2026)": phạm vi QT 1–13, UI trên DEMO, nhánh `dong-bo-may`, push vẫn hỏi |
+| 17 | Đợt 9: sửa lệch giao diện theo báo cáo so sánh v3.2 | 3369 | `dang-lam` | Nằm trong khối 16. Báo cáo `docs/research/so-sanh-giao-dien-v32-2026-12-06.md` |
+| 18 | QT 14 · Quản lý địa điểm (bảng `pois`) | 3387 | `cho-duyet` | Trả lời phần trang `/quan-tri/dia-diem` của G14. 10 câu chờ chốt. Số dòng khối 16–18 đo 2026-12-06 |
 
 Số dòng trong cột "Ghi chú" đo ngày 2026-12-05.
 

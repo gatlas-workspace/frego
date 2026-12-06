@@ -3381,3 +3381,149 @@ Chủ sản phẩm yêu cầu 06/12/2026: "Chỉnh sửa lại cho nó đồng n
 - Chờ chủ sản phẩm: G-MK-02 (Green SM có nhận sẵn điểm đến không), QT8-01/QT8-02 (mã Frego đã dùng có gồm quà chào mừng không), QT7-01, QT8-07, QT10-01, QT6-01, DN-DK-02, RB-13; chiều cao nút 52/56 và kiểu nút đóng tấm (câu mở trong `DECISIONS.md`).
 - Lệch có chủ ý cần ghi thành quyết định: WP-01, WP-02, LD-01, LD-02, LD-03.
 - Không sửa lệnh tin cậy (`memory.ts`, RPC SQL): câu lỗi TK-04, TK-05 sửa ở tầng màn hình.
+
+---
+
+# Kế hoạch: QT 14 · Quản lý địa điểm (bảng `pois`) — CHỜ DUYỆT (2026-12-06)
+
+Chủ sản phẩm hỏi ngày 2026-12-06 "trong admin có chức năng quản lý nó không?" (bảng địa điểm riêng của Frego, tức các chấm màu trên bản đồ Khám phá), rồi yêu cầu "Viết kế hoạch". Hiện chưa có trang này. Địa điểm chỉ vào bảng bằng script nhập OpenStreetMap chạy tay (`supabase/scripts/import-osm-pois.mjs`) hoặc sửa thẳng trong cơ sở dữ liệu.
+
+Khối này trả lời phần "trang `/quan-tri/dia-diem`" của câu **G14** (khối "Nối app v3.2…" mục câu hỏi, câu 9; khối 15 §9 câu 31). Phần còn lại của G14 (doanh nghiệp đổi ngành thì tính lại loại; QT 5 cho ops sửa loại) vẫn nằm ở M3 và M5 của khối 15.
+
+## Mục tiêu
+- Vận hành (vai `ops`) xem, tìm, thêm, sửa, ẩn và hiện lại địa điểm trong bảng `pois` ngay trên `/quan-tri/dia-diem`, không cần lập trình viên.
+- Mọi thay đổi có nhật ký ghi ở máy chủ: người làm, vai, lúc nào, đổi gì.
+- Sửa xong thì app thấy ngay: tên, loại (màu chấm) và vị trí ghim trên Khám phá. Nơi đã ẩn không còn ghim với người chưa thích nó.
+
+## Hiện trạng (kiểm 2026-12-06, số dòng để tham khảo)
+- **Bảng `pois`** (`supabase/migrations/20261204001400_explore.sql` mục 1):
+  - Cột: `id text` (không có mặc định), `name`, `kind` (8 loại), `address`, `district`, `lat`, `lng`, `opening_hours`, `source` ('osm' | 'frego'), `osm_id`. Chưa có cột ẩn, ngày sửa hay người sửa.
+  - Quyền: `pois_read` cho mọi người đọc. `pois_admin for all` cho `is_admin('ops')` ghi, và `authenticated` có quyền `insert, update, delete`, tức ops đang ghi thẳng qua PostgREST, không có audit ở máy chủ.
+  - `supabase/tests/rls.test.sql` (dòng ~603–608) khẳng định ops thêm, sửa, xoá thẳng được.
+- **Nơi đã thích** (`favorite_places`):
+  - Trỏ tới địa điểm bằng chuỗi `poi:<id>`, không có khoá ngoại, và CHÉP tên, loại, toạ độ lúc thích.
+  - Quản trị không đọc được bảng này (có ca test). Policy thêm chỉ kiểm `user_id = auth.uid()`.
+- **"Đã đến"** tính theo khoảng cách ≤ 80 m từ điểm đến của chuyến, không theo id.
+- **Dịch vụ quản trị** `createAdminOpsService` (`packages/core/src/services/admin-ops.ts`):
+  - Ghi thẳng bảng rồi tự ghi `audit_logs` từ máy khách. `actor()` cho qua khi thiếu vai (fail-open, KI `tien-quyen.md`).
+  - Hướng đã nhận (khối v3.2 §3.1 hàng `trusted_fixes`; khối 15 M1): lệnh ghi quản trị chuyển sang RPC, audit ghi ở máy chủ, `canAdmin` fail-closed. Chưa làm.
+- **`audit_logs`** (`20261122000100_schema.sql`, dòng ~383–389): chỉ có `actor_name`, `actor_role`, `action`, không có `actor_id` hay cột đối tượng.
+  - Lịch sử kiểu `getFareHistory` lọc tiền tố chuỗi `action` trong 500 dòng mới nhất.
+  - Khối 15 §4 M1 ý 11 định thêm cột `actor_id`.
+- **Kiểm vai:** `is_admin(null)` cho qua cả admin có `admin_role` rỗng; `is_admin('ops')` chỉ đúng với ops.
+- **Interface `Db`:** không có tìm chữ, bỏ qua dòng (offset) hay đếm. Memory DB so `where` bằng `===`.
+- **Script nhập OSM** dùng `on conflict (id) do update` ghi đè name, kind, address, district, lat, lng, opening_hours. Vì vậy nhập lại sẽ xoá bản sửa tay và tạo lại dòng đã xoá.
+- **Web:**
+  - Trang quản trị là Server Component gọi service, ghi bằng server action.
+  - Đã có `Table`, `Tabs`, `Drawer`, `Dialog`, `Segmented`, `RoleGate`, `PinMap` (chọn vị trí bằng kéo bản đồ, đang dùng ở DN 7). Chưa có ô chọn (`Select`) trong `components/web`.
+  - Chưa có bảng canvas cho trang này (`docs/design/v32/FLOW_WEB.md`: trang địa điểm QT không vẽ khi chưa chốt).
+- **DEMO:** web và app là hai kho riêng.
+  - Web dùng một memory DB trong tiến trình server (`apps/web/src/lib/server/data.ts`, `g.__fregoDemoDb`).
+  - App tạo memory DB riêng, lưu AsyncStorage (`apps/mobile/src/lib/api.tsx`).
+  - Hệ quả: ẩn trên web DEMO không làm mất ghim trong app DEMO.
+- **Repo:** không có trigger tự cập nhật `updated_at`. CI (`.github/workflows/ci.yml`) chỉ chạy khi push lên `main` hoặc khi có pull request.
+
+## Giả định
+- Bảng `pois` thật sẽ có cỡ vài nghìn dòng OSM cho TP.HCM, nên danh sách cần tìm và phân trang ở máy chủ. Chưa kiểm: chưa chạy nhập trên Supabase thật.
+- Việc sửa địa điểm không đụng tiền hay điểm, nhưng đụng quyền và audit, nên theo checklist `docs/checklists/lenh-tin-cay.md` và CF39 (sửa cả `memory.ts` lẫn SQL).
+
+## Câu cần chủ sản phẩm chốt
+1. **Bỏ một địa điểm: ẩn hay xoá?**
+   - (a) Ẩn (cột `hidden`), hiện lại được.
+   - (b) Xoá hẳn.
+   - **Khuyến nghị (a):** nếu xoá thì lần nhập OSM sau tạo lại dòng, và người đã thích mất tấm chi tiết.
+2. **Người đã thích một nơi bị ẩn thì sao?**
+   - (a) Nơi đó vẫn còn trong "Yêu thích" và vẫn có ghim của riêng họ (dựng từ bản chép). Tấm chi tiết có dòng "Địa điểm này không còn hiện trên bản đồ" và họ bỏ thích được. Người khác không thấy ghim và không thích mới được.
+   - (b) Nơi đó biến mất với mọi người.
+   - **Khuyến nghị (a):** không lấy mất dữ liệu riêng của người dùng.
+3. **Dòng OSM đã sửa tay thì lần nhập sau làm gì?**
+   - (a) Giữ bản sửa tay (script bỏ qua dòng có `edited_at`).
+   - (b) Theo OSM.
+   - **Khuyến nghị (a).**
+4. **Cách ghi:**
+   - (a) RPC kiểm vai fail-closed, tự ghi audit ở máy chủ, JS tương ứng trong `memory.ts`. Thu quyền ghi thẳng của `authenticated` trên `pois`. Đúng hướng M1.
+   - (b) Ghi thẳng qua RLS như các trang QT hiện có, audit ghi từ máy khách. Nhanh hơn, nhưng M1 phải làm lại.
+   - **Khuyến nghị (a).**
+5. **Quyền theo vai** (ma trận quyền chung P15 còn chờ chốt; khối 15 §9 câu 19):
+   - (a) Cả ba vai `ops`, `accounting`, `support` xem được, kể cả nơi đã ẩn và lịch sử. Chỉ `ops` thêm, sửa, ẩn. Admin có vai rỗng bị chặn.
+   - (b) Chỉ `ops` vào được trang này.
+   - **Khuyến nghị (a).** P15 chốt khác thì sửa theo P15.
+6. **Làm lúc nào?** Khối front-end đang làm đã chốt: backend làm sau, phần cần quyền mới thì khoá nút.
+   - (a) Làm trọn ngay (SQL, `memory.ts`, web), đi trước M1, theo đúng khuôn M1.
+   - (b) Đợt này chỉ dựng UI đọc bằng DEMO, nút ghi khoá; RPC và migration làm sau M1 hoặc trong M5.
+   - (c) Chờ duyệt khối 15 rồi mới làm.
+   - **Khuyến nghị (a):** khối nhỏ, không đụng tiền. Làm theo khuôn M1 ngay thì M1 không phải làm lại.
+7. **Thiết kế:**
+   - (a) Dựng bằng thành phần web có sẵn theo khuôn Kho mã (QT 3) và Bảng giá (QT 10), chụp ảnh để duyệt, không vẽ canvas.
+   - (b) Vẽ bảng `WebQtDiaDiem` trên canvas trước.
+   - **Khuyến nghị (a):** đây là màn bảng dữ liệu, không có chi tiết thị giác mới.
+8. **Phạm vi:** thêm "QT 14 · Địa điểm" vào phạm vi phiên bản. `CLAUDE.md` và `docs/spec.md` đang ghi QT 1–12; khối front-end đã chốt QT 1–13. Bản sửa `CLAUDE.md` và spec sẽ đưa bạn duyệt riêng.
+9. **Chạy CI cho SQL:** `db:test` chỉ chạy trên CI khi push hoặc mở PR. Cho phép push nhánh `dong-bo-may` (hoặc mở PR) khi xong bước 1 không? Chưa được phép thì khối ghi "SQL chưa kiểm, chờ CI" và chưa coi là xong.
+10. **Màu chấm** (câu đang mở từ 2026-12-06): nơi Frego chưa thả tim giữ chấm màu theo loại hay đổi sang xám như điểm nền. Câu này không chặn khối này. Nhưng nếu bảng sẽ có hàng nghìn dòng OSM thì nên chốt trước khi nhập.
+
+## Phạm vi
+**Gồm**
+- **Danh sách địa điểm:**
+  - Tìm theo tên hoặc địa chỉ.
+  - Lọc theo loại, quận, nguồn (OSM / Frego) và trạng thái (Đang hiện / Đã ẩn).
+  - Phân trang.
+  - Cột: Tên, Loại, Quận, Nguồn, Lượt thích, Trạng thái.
+- **Thêm địa điểm** (nguồn `frego`): tên, loại, địa chỉ, quận, giờ mở cửa (chữ tự do như OSM), vị trí chọn trên bản đồ `PinMap`.
+- **Sửa một địa điểm** (cả dòng OSM): cùng các ô như trên. Sửa xong thì dòng được đánh dấu "đã sửa tay".
+- **Ẩn và hiện lại**, có hộp xác nhận nêu số người đã thích.
+- **Lịch sử thay đổi** của từng địa điểm.
+- **Nguồn OSM:** ghi dòng "© OpenStreetMap contributors" có liên kết giấy phép (ODbL).
+- **Chặn thật ở máy chủ:**
+  - Quyền theo câu 5. Ở web, vai chỉ xem thấy nút khoá "Chỉ Vận hành".
+  - Không ghi thẳng bảng.
+  - Không thích mới một nơi đã ẩn.
+
+**Để sau**
+- Mở rộng 41 loại (P11, M3, M8). Bản này giữ 8 loại hiện tại.
+- Nhập OSM từ giao diện: vẫn chạy script tay.
+- Ảnh địa điểm, gộp hai dòng trùng, sửa hàng loạt, xuất CSV.
+- Đồng bộ bản chép trong "Yêu thích" khi đổi tên: danh sách Yêu thích vẫn hiện tên lúc thích.
+- Cột `actor_id` trong `audit_logs`: để M1 ý 11 thêm, M1 bổ sung cho 3 RPC của khối này.
+
+## Các bước
+Mỗi bước có bước kiểm tra riêng. Bước 1 và 2 đi cùng nhau (CF39). Đọc `docs/checklists/lenh-tin-cay.md` và KI `tien-quyen.md` trước bước 1.
+
+| # | Bước | Kiểm tra |
+|---|---|---|
+| 1 | **Migration mới** `…_poi_admin.sql` (tên đặt theo giờ merge). **Cột:** `hidden boolean not null default false`, `edited_at timestamptz`, `updated_at timestamptz not null default now()`. **Quyền:** `pois_read` đổi thành `using (not hidden)`; bỏ `pois_admin`; `revoke insert, update, delete on public.pois from authenticated` (`service_role` của script nhập giữ nguyên). **Thích:** `favorite_places_self_insert` thêm điều kiện ref `poi:<id>` phải trỏ tới nơi đang hiện. **Bốn RPC `security definer`**, mỗi hàm `revoke execute from public` rồi `grant` cho `authenticated` (mẫu cuối `explore.sql`): (1) `admin_list_pois`: tìm, lọc, phân trang, trả tổng và `like_count` đếm `favorite_places` theo `'poi:' \|\| id`; cho admin đang hoạt động có vai ops/accounting/support, vai rỗng bị chặn. (2) `admin_poi_history(id)`: cùng quyền đọc, trả mọi dòng audit có tiền tố `Địa điểm <id>:`, không giới hạn 500. (3) `admin_save_poi`: thêm hoặc sửa; tự sinh id `frego-…`; kiểm tên 1–200 ký tự, loại thuộc danh sách hợp lệ, toạ độ trong khung Việt Nam; gán `edited_at = now()` và `updated_at = now()`. (4) `admin_set_poi_hidden`: gán `updated_at`. Hai RPC ghi dùng `_require_admin('ops')`. **Audit ghi trong RPC:** `action` theo khuôn `Địa điểm <id>: <việc> "<tên>"` (id bất biến nên đổi tên không mất lịch sử); `actor_name` và `actor_role` lấy từ `profiles`, không viết cứng. Câu lỗi tiếng Việt | `db:test` trên CI: (a) ops thêm, sửa, ẩn được qua RPC; (b) ops `insert`, `update`, `delete` thẳng bị chặn: sửa ca `rls.test.sql` dòng ~603–608 theo quyết định ở câu 4, đây là đổi hành vi có chủ ý, không phải sửa expected cho test qua; (c) accounting, support đọc được cả dòng ẩn qua `admin_list_pois` nhưng ghi bị chặn; (d) admin vai rỗng, người dùng và anon bị chặn ở cả 4 RPC; (e) anon và người dùng không thấy dòng ẩn; (f) người dùng không thích mới được nơi ẩn; (g) audit ghi đúng tên và vai. Không thêm dòng ẩn vào seed (ca `expect_explore` đếm mọi dòng); các ca tự tạo dòng ẩn |
+| 2 | **`memory.ts` và kiểu:** (1) Khai 4 RPC (args, result) trong interface `Rpcs` ở `packages/core/src/db/types.ts`, viết JS tương ứng trong `memory.ts` với cùng kiểm vai và cùng câu lỗi. (2) Bù cột cho dữ liệu DEMO cũ đã lưu, ở chỗ `data.pois ??= []`: `hidden ??= false`, `editedAt ??= null`. (3) Thêm `hidden`, `editedAt`, `updatedAt` vào `Poi` trong `packages/core/src/types.ts`; cập nhật `poi()` trong seed; sinh lại `supabase/seed.sql`. Kịch bản test chung chưa có (`sql-parity.test.ts` thuộc M1), nên viết tay một bảng ca (dữ liệu vào → mong đợi) dùng cho cả vitest lẫn `supabase/tests`, và ghi chú để M1 đưa các ca này vào bộ parity | vitest chạy đủ các ca (a)–(g) của bước 1 trên memory DB; `typecheck` xanh |
+| 3 | **`explore.ts`:** (1) Lọc nơi ẩn ngay trong câu truy vấn, không lọc sau `limit`: `db.list('pois', { where: { hidden: false }, … })` ở `pins`, `myPlaces`, `nearby`, `rows`. (2) `resolve('poi:x')` không đọc được poi (Supabase: RLS ẩn; memory: `hidden`) thì dựng từ dòng `favorite_places` của chính người dùng (name, address, kind, lat, lng; giờ mở cửa rỗng), kèm cờ `hidden` để tấm chi tiết hiện dòng "không còn hiện trên bản đồ". (3) `like` từ chối nơi ẩn với câu lỗi rõ. (4) Vòng nơi đã thích trong `pins` giữ ghim cho chính người đã thích (câu 2a) | Test dịch vụ dùng chung một memory DB: ẩn một nơi thì khách không còn ghim; người đã thích vẫn thấy ghim, thấy trong Yêu thích, mở được tấm chi tiết, bỏ thích được; người khác thích mới bị từ chối |
+| 4 | **`admin-ops.ts`:** thêm `getPoisPage`, `getPoiHistory`, `savePoi`, `setPoiHidden`. Tất cả gọi RPC, không ghi thẳng bảng, không `log()` từ máy khách | Test dịch vụ: câu lỗi; lịch sử còn nguyên sau khi đổi tên |
+| 5 | **Script nhập OSM:** `on conflict (id) do update … , updated_at = now() where pois.edited_at is null`. Không đụng `hidden` | Chạy với `--input` mẫu, đọc SQL sinh ra |
+| 6 | **Web `/quan-tri/dia-diem`:** (1) Theo skill `v32-man-hinh`; đọc `docs/design/v32/README.md`, `FLOW_WEB.md`, KI `giao-dien.md`. (2) Thanh bên: thêm `'diadiem'` vào `AdminNavKey`, mục "Địa điểm" trong `ADMIN_NAV` nhóm Dữ liệu (`lib/nav.ts`), key trong `ADMIN_GROUPS` và `diadiem: 'pin'` trong `DESIGN_ICON` (`Sidebar.tsx`). (3) Thành phần thiếu thì thêm vào `components/web` và trang `dev/thanh-phan` trước (nguyên tắc thành phần của khối front-end): ô chọn lọc loại và quận (chưa có `Select`), cảnh báo trùng tên trong 100 m. (4) Trang danh sách: `Table`, ô tìm `?q`, `Tabs ?trang-thai`, lọc `?loai`, `?quan`, `?nguon`, phân trang `?trang`. (5) `?chon=<id>` mở khung sửa cột phải; `?them=1` mở `Drawer` thêm. (6) `PinMap` chế độ `hideActions` ghi lat/lng. (7) Ẩn và hiện qua `Dialog` xác nhận; khung lịch sử. (8) Server action trả lỗi theo từng ô | Ảnh 1440 và 390 so với QT 3 và QT 10 ở 4 chỗ: thanh lọc, bảng, khung cột phải, Drawer. Bàn phím, nhãn, vùng chạm 44, tương phản 4.5:1, một nút chính mỗi trang, không mã màu rời |
+| 7 | **Thử tay DEMO (web):** ops thêm một nơi → thấy trong danh sách; sửa, ẩn, hiện lại → lịch sử đủ; đăng nhập vai accounting → nút ghi khoá. Phần "biến mất trên Khám phá" kiểm bằng test ở bước 3 vì hai kho DEMO tách nhau | Ghi kết quả vào `docs/progress.md` |
+| 8 | **Tài liệu:** `docs/design/v32/DECISIONS.md` (QT 14 dựng không có canvas, theo khuôn QT 3/QT 10); `docs/progress.md`; gotcha "hai kho DEMO tách nhau" nếu chưa có; bản sửa phạm vi `CLAUDE.md` và `docs/spec.md` đưa duyệt riêng (câu 8) | — |
+
+## Rủi ro
+| Rủi ro | Cách giảm |
+|---|---|
+| Dời toạ độ làm số "Đã đến" của người dùng đổi theo cả quá khứ, vì "Đã đến" tính theo khoảng cách | Hộp xác nhận khi dời quá 80 m; ghi trong lịch sử |
+| Đổi tên: ghim mang tên mới, nhưng danh sách "Yêu thích" vẫn giữ tên cũ (bản chép) | Chấp nhận ở bản này (Để sau) |
+| Thêm một nơi trùng với nơi đã có | Cảnh báo khi có nơi cùng tên trong 100 m, không chặn |
+| Làm RPC trước M1 nên lệch kiểu với các trang QT cũ | Theo đúng khuôn M1 (RPC, audit máy chủ, fail-closed); M1 chuyển các trang cũ theo cùng mẫu và thêm `actor_id` |
+| M3 đổi ràng buộc `pois.kind` (bảng tham chiếu, 41 loại) trong khi `admin_save_poi` kiểm 8 loại | Lấy danh sách loại từ một nguồn: SQL đọc check constraint hoặc bảng tham chiếu, JS dùng `PoiKind`. Khi M3 đổi thì sửa cả hai bên |
+| Thu quyền ghi thẳng làm gãy chỗ khác đang ghi `pois` bằng `authenticated` | Trước khi revoke: grep `'pois'` trong `packages/core` và `apps/`. Hiện chỉ script nhập (`service_role`) ghi |
+| Chưa được push nên `db:test` chưa chạy | Câu 9; chưa có CI xanh thì ghi "SQL chưa kiểm" |
+
+## Tiêu chí xong
+- Chạy `test`, `typecheck`, `lint` và báo kết quả.
+- Có SQL: `db:test` xanh trên CI (CF39). Chưa được push thì khối chưa xong.
+- Ca quyền theo câu 5, fail-closed ở cả `memory.ts` lẫn SQL. Ghi thẳng bảng `pois` bị chặn.
+- Nơi ẩn không còn trên bản đồ Khám phá với người chưa thích. Người đã thích vẫn mở được và bỏ thích được.
+- Lịch sử từng địa điểm còn nguyên sau khi đổi tên.
+- Ảnh trang ở 1440 và 390 khớp khuôn QT 3/QT 10 ở 4 chỗ đã nêu.
+- Không chạy migration hay nhập OSM lên production khi chưa hỏi (B3).
+
+## Liên quan
+- G14: khối "Nối app v3.2 với quản trị và cổng doanh nghiệp", mục câu hỏi, câu 9; khối 15 §9 câu 31; `docs/ra-soat-v32-admin-dn.md` mục G14.
+- Nguồn địa điểm OSM, không Google Places: khối Khám phá (bản 2), mục "Trả lời 4 câu (2026-12-04)", câu 1.
+- Hướng RPC và audit máy chủ: khối v3.2 §3.1 hàng `trusted_fixes`; khối 15 §4 M1 (ý 3: thu quyền xoá, tách policy quản trị; ý 11: `actor_id`).
+- Ma trận quyền: khối 15 §9 câu 19 (P15).
+- Khối front-end: "dựng toàn bộ front-end v3.2 trước", mục "Đã chốt" (dữ liệu, git) và "Nguyên tắc thành phần".
+- Bảng `pois`: `supabase/migrations/20261204001400_explore.sql`. Nơi dùng: `packages/core/src/services/explore.ts`. Cách vẽ: `docs/design/v32/DECISIONS.md` #34, #35, #38, #39.
+- Quyết định liên quan (`docs/decisions/README.md`): CF39 (sửa cả `memory.ts` lẫn SQL), B3 (migration production hỏi trước, bấm tay).
