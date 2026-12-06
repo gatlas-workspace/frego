@@ -2,7 +2,10 @@ import { brand } from "@frego/core";
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? `https://${brand.web.domain}`).replace(/\/$/, "");
 
-/** Dữ liệu có cấu trúc (schema.org) cho trang chủ: tổ chức vận hành + ứng dụng di động. */
+/**
+ * Dữ liệu có cấu trúc (schema.org) cho trang chủ: tổ chức vận hành + ứng dụng.
+ * Ứng dụng hiện chạy trên trình duyệt (brand.web.appUrl); app iOS, Android chưa có nên không khai báo.
+ */
 export function LandingJsonLd({ description }: { description: string }) {
   const orgId = `${SITE_URL}/#to-chuc`;
   const data = {
@@ -35,13 +38,14 @@ export function LandingJsonLd({ description }: { description: string }) {
         ],
       },
       {
-        "@type": "MobileApplication",
+        "@type": "WebApplication",
         "@id": `${SITE_URL}/#ung-dung`,
         name: brand.name,
         description,
-        url: `${SITE_URL}/`,
+        url: brand.web.appUrl,
         inLanguage: "vi",
-        operatingSystem: "iOS, Android",
+        operatingSystem: "Web",
+        browserRequirements: "Trình duyệt có bật JavaScript",
         applicationCategory: "TravelApplication",
         softwareVersion: brand.appVersion,
         offers: { "@type": "Offer", price: 0, priceCurrency: brand.currency },

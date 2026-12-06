@@ -1,0 +1,141 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>tint2</title>
+<style>
+body{margin:0;padding:16px;font:12px/1.3 Arial,sans-serif;background:#fff;color:#14152B}
+table{border-collapse:collapse}td{padding:5px 7px;text-align:center;vertical-align:middle}
+th{font-size:12px;padding:4px 8px}
+.tile{width:84px;height:84px;border-radius:20px;background:#F4F5FA;display:flex;align-items:center;justify-content:center}
+.tile canvas{width:64px;height:64px}
+.big .tile{width:150px;height:150px;border-radius:32px}.big .tile canvas{width:124px;height:124px}
+.sec{text-align:left;font-weight:700;padding-top:14px;font-size:13px}
+.note{text-align:left;color:#5A5C75;font-size:11px}
+</style></head><body><div id="root"></div>
+<script>
+const V={bike:'local-bike2',car:'a4419b1deb499e71da6ec0810e5d5bbf',suv:'24a4b12926878aec1a579ffb57566d22'};
+const B={grab:['Grab','#02B150',+10],be:['Be','#FFD21F',-14],gsm:['Green SM','#00B8D9',+10],other:['Frego','#5B59E6',+8]};
+const hex2=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+function rgb2hsl([r,g,b]){const M=Math.max(r,g,b),m=Math.min(r,g,b),l=(M+m)/2;let h=0,s=0;if(M!==m){const d=M-m;s=l>.5?d/(2-M-m):d/(M+m);h=M===r?((g-b)/d+(g<b?6:0)):M===g?(b-r)/d+2:(r-g)/d+4;h*=60}return[h,s,l]}
+function hsl2rgb([h,s,l]){h=((h%360)+360)%360;const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;let r=0,g=0,b=0;if(h<60)[r,g,b]=[c,x,0];else if(h<120)[r,g,b]=[x,c,0];else if(h<180)[r,g,b]=[0,c,x];else if(h<240)[r,g,b]=[0,x,c];else if(h<300)[r,g,b]=[x,0,c];else[r,g,b]=[c,0,x];return[r+m,g+m,b+m]}
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const sm=(x,a,b)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+const lum=(r,g,b)=>.2126*r+.7152*g+.0722*b;
+// Lab for ΔE
+function lin(c){return c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4)}
+function lab([r,g,b]){r=lin(r);g=lin(g);b=lin(b);let X=(r*.4124+g*.3576+b*.1805)/.95047,Y=r*.2126+g*.7152+b*.0722,Z=(r*.0193+g*.1192+b*.9505)/1.08883;const f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;X=f(X);Y=f(Y);Z=f(Z);return[116*Y-16,500*(X-Y),200*(Y-Z)]}
+const dE=(a,b)=>{const A=lab(a),C=lab(b);return Math.hypot(A[0]-C[0],A[1]-C[1],A[2]-C[2])};
+const imgs={};
+function load(k){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src='/_blob/'+V[k]})}
+function mask(L,ch){return sm(L,.40,.56)*(1-sm(ch,.07,.17))}
+// variants: [name, note, fn(brand)->{mid,hi,dark,contrast,shiftL}]
+const VAR={
+ mul:['A · cũ: nhân màu cả xe','tô cả lốp, kính, đèn'],
+ D:['D · chỉ thân xe, cân bằng','thân = đúng mã màu hãng ở vùng sáng vừa; lốp/kính/đèn giữ nguyên',{hi:.55,dark:.17,contrast:1,shift:0}],
+ E:['E · chỉ thân xe, sáng nhẹ','thân sáng hơn mã hãng một chút, mềm kiểu Bump',{hi:.62,dark:.24,contrast:.85,shift:-.10}],
+ F:['F · chỉ thân xe, đậm sát mã hãng','giảm đổ bóng để cả thân gần đúng mã màu hãng (gần v3 nhất)',{hi:.35,dark:.20,contrast:.6,shift:0}],
+ M:['mặt nạ thân xe (trắng = được tô)','kiểm tra',null]};
+// ---- G: F + sửa theo nhóm chấm (mặt nạ sạch, bóng Be ấm nhẹ, chuẩn hoá từng xe) ----
+const GP={grab:{hi:.35,dark:.26,shift:-6},be:{hi:.28,dark:.30,shift:-8},gsm:{hi:.35,dark:.26,shift:10},contrast:.7};
+function boxSum(a,W,H,r){const I=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let s=0;for(let x=0;x<W;x++){s+=a[y*W+x];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+s}}
+ const o=new Float32Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const x0=Math.max(0,x-r),x1=Math.min(W,x+r+1),y0=Math.max(0,y-r),y1=Math.min(H,y+r+1);o[y*W+x]=(I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0])/((x1-x0)*(y1-y0))}return o}
+function bodyMaskG(p,W,H){const N=W*H,m=new Float32Array(N),dark=new Float32Array(N),Lr=new Float32Array(N);
+ for(let i=0;i<N;i++){const a=p[i*4+3];if(a<128)continue;const r=p[i*4]/255,g=p[i*4+1]/255,b=p[i*4+2]/255,L=lum(r,g,b),ch=Math.max(r,g,b)-Math.min(r,g,b),bs=lab([r,g,b])[2];Lr[i]=L;
+  dark[i]=L<.30?1:0;m[i]=sm(L,.42,.54)*(1-sm(ch,.07,.17))*(1-sm(-bs,2,5))}
+ // điểm sáng nằm giữa vùng tối (phản chiếu trên kính, mâm xe) → bỏ
+ const nb=boxSum(dark,W,H,4);for(let i=0;i<N;i++)if(nb[i]>.42)m[i]=0;
+ // giữ các mảng thân lớn, bỏ đốm nhỏ (đèn pha, đĩa phanh, dải LED)
+ const lab_=new Int32Array(N).fill(-1),areas=[];let total=0;
+ for(let s=0;s<N;s++){if(m[s]<.5||lab_[s]>=0)continue;const id=areas.length;let n=0;const st=[s];lab_[s]=id;while(st.length){const q=st.pop();n++;const x=q%W,y=(q/W)|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const k=Y*W+X;if(m[k]>=.5&&lab_[k]<0){lab_[k]=id;st.push(k)}}}areas.push(n);total+=n}
+ const keep=areas.map(a=>a>=total*.02),core=new Float32Array(N);for(let i=0;i<N;i++)core[i]=lab_[i]>=0&&keep[lab_[i]]?1:0;
+ const near=boxSum(core,W,H,1);for(let i=0;i<N;i++)m[i]=core[i]?m[i]:(near[i]>0?m[i]:0);
+ const f=boxSum(m,W,H,1);return {m:f,Lr}}
+function renderG(p,W,H,brandKey){const brand=hex2(B[brandKey][1]),o=GP[brandKey],[h,s]=rgb2hsl(brand),hi=mix(brand,[1,1,1],o.hi),dark=hsl2rgb([h+o.shift,Math.min(1,s*1.05),o.dark]);
+ const {m,Lr}=bodyMaskG(p,W,H);let sL=0,n=0;for(let i=0;i<W*H;i++)if(m[i]>.9){sL+=Lr[i];n++}const L0=n?sL/n:.85;
+ function pass(Lref,write){let acc=[0,0,0],k=0;
+  for(let i=0;i<W*H;i++){const w=m[i];if(w<=0)continue;if(!write&&w<=.9)continue;const r=p[i*4]/255,g=p[i*4+1]/255,b=p[i*4+2]/255,L=Lr[i];const t=(L-Lref)*GP.contrast;
+   let col=t>=0?mix(brand,hi,Math.min(1,t/Math.max(.05,1-Lref))):mix(brand,dark,Math.min(1,-t/Math.max(.05,Lref-.22)));
+   col=mix(col,[r,g,b],sm(L,.93,.985)*.6);// giữ ánh bóng trắng
+   const out=mix([r,g,b],col,w);if(write){p[i*4]=out[0]*255;p[i*4+1]=out[1]*255;p[i*4+2]=out[2]*255}if(w>.9){acc[0]+=out[0];acc[1]+=out[1];acc[2]+=out[2];k++}}
+  return k?acc.map(v=>v/k):null}
+ // chuẩn hoá từng xe: dịch mốc sáng để màu trung bình của thân gần mã hãng nhất
+ let best=L0,bd=1e9;for(let d=-.2;d<=.2001;d+=.01){const a=pass(L0+d,false);const e=a?dE(a,brand):1e9;if(e<bd){bd=e;best=L0+d}}
+ return pass(best,true)}
+// ---- H: màu như F + mặt nạ bảo vệ vẽ tay theo toạ độ ảnh gốc 320px (kính, đèn, dải LED, mâm, phuộc) ----
+// full: vùng giữ nguyên hẳn (kính lái, vẽ khít khung kính).
+// iso: vùng rộng; chỉ giữ nguyên những mảng sáng nằm trọn trong vùng (không nối ra thân xe): dải LED, đĩa phanh, phuộc, phản chiếu.
+const PROTECT={
+ suv:{full:[[[99,88],[175,108],[151,151],[78,121]],[[16,153],[18,160],[22,165],[22,177],[18,178],[13,174],[13,168],[14,158]],[[79,188],[100,186],[116,186],[118,190],[112,204],[100,206],[81,207]]],iso:[[[60,175],[112,175],[112,215],[60,215]],[[60,80],[185,80],[185,160],[60,160]]]},
+ car:{full:[[[119,93],[178,104],[161,144],[93,125]]],iso:[[[80,80],[195,80],[195,155],[80,155]]]},
+ bike:{full:[[[84,171],[93,171],[93,191],[84,191]],[[70,138],[120,149],[126,153],[126,163],[122,166],[73,156],[70,151]]],iso:[[[62,130],[134,130],[134,174],[62,174]],[[74,166],[128,166],[128,276],[74,276]]]}};
+const HP={grab:{hi:.35,dark:.22,shift:-6,sat:1},be:{hi:.28,dark:.30,shift:-8,sat:1},gsm:{hi:.35,dark:.22,shift:10,sat:1},other:{hi:.26,dark:.20,shift:8,sat:1},contrast:.65};
+function polyMask(polys,W,H){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';const s=W/320;
+ for(const pl of polys){x.beginPath();pl.forEach(([a,b],i)=>i?x.lineTo(a*s,b*s):x.moveTo(a*s,b*s));x.closePath();x.fill()}
+ const d=x.getImageData(0,0,W,H).data,o=new Float32Array(W*H);for(let i=0;i<W*H;i++)o[i]=d[i*4+3]/255;return o}
+// trả về trọng số bảo vệ 0..1 cho từng điểm; cần mặt nạ thân thô `m0`
+function protectMask(k,W,H,m0){const P=PROTECT[k],full=polyMask(P.full,W,H),R=polyMask(P.iso,W,H),N=W*H,o=new Float32Array(N);
+ for(let i=0;i<N;i++)o[i]=full[i];
+ if(m0){const Bm=i=>m0[i]>.25,seen=new Uint8Array(N);
+  for(let s=0;s<N;s++){if(seen[s]||!Bm(s)||R[s]<.5)continue;const comp=[s],st=[s];seen[s]=1;let touch=false;
+   while(st.length){const q=st.pop(),x=q%W,y=(q/W)|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const n=Y*W+X;if(!Bm(n))continue;if(R[n]<.5){touch=true;continue}if(!seen[n]){seen[n]=1;st.push(n);comp.push(n)}}}
+   if(!touch)for(const q of comp){o[q]=1;const x=q%W,y=(q/W)|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H&&R[Y*W+X]>.5)o[Y*W+X]=Math.max(o[Y*W+X],.85)}}}}
+ return o}
+function renderH(p,W,H,brandKey,k){const brand=hex2(B[brandKey][1]),o=HP[brandKey],[h,s]=rgb2hsl(brand),hi=mix(brand,[1,1,1],o.hi),dark=hsl2rgb([h+o.shift,Math.min(1,s*o.sat),o.dark]);
+ const N=W*H,m=new Float32Array(N),Lr=new Float32Array(N),Ls=[];
+ const CH=new Float32Array(N);
+ for(let i=0;i<N;i++){if(p[i*4+3]<1)continue;const r=p[i*4]/255,g=p[i*4+1]/255,b=p[i*4+2]/255,L=lum(r,g,b);Lr[i]=L;CH[i]=Math.max(r,g,b)-Math.min(r,g,b);m[i]=mask(L,CH[i])}
+ const pm=protectMask(k,W,H,m);
+ if(window.__J){const R=window.__Jr||2,lo=window.__Jlo??.05,mJ=new Float32Array(N);for(let i=0;i<N;i++){if(p[i*4+3]<1)continue;const x=i%W,y=(i/W)|0;let cm=0;
+  for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const j=Y*W+X;if(p[j*4+3]>200&&Lr[j]>.25&&CH[j]>cm)cm=CH[j]}
+  const f0=1-Math.max(0,Math.min(1,(CH[i]-lo)/(Math.max(cm,.17)-lo))),f=window.__Jsharp===false?f0:sm(f0,.2,.7);mJ[i]=sm(Lr[i],window.__JLa??.40,window.__JLb??.56)*f}
+  const m0=Float32Array.from(m),nb=(i,fn)=>{const x=i%W,y=(i/W)|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H&&fn(Y*W+X))return true}return false};
+  const r1=new Uint8Array(N);for(let i=0;i<N;i++){if(p[i*4+3]<1||m0[i]>=.6)continue;if(nb(i,j=>m0[j]>.6)){r1[i]=1;m[i]=Math.max(m0[i],mJ[i])}}
+  if(window.__Jring2!==false)for(let i=0;i<N;i++){if(p[i*4+3]<1||m0[i]>=.6||r1[i])continue;if(nb(i,j=>r1[j]&&m[j]>.5))m[i]=Math.max(m0[i],mJ[i])}
+  // làm mịn mặt nạ ở vùng sáng ít màu (lấp chấm lẻ, không tạo lốm đốm)
+  let holes=0;const IT=window.__smIt??2,Lmin=window.__smL??.5;
+  for(let it=0;it<IT;it++){const mm=Float32Array.from(m);for(let i=0;i<N;i++){if(p[i*4+3]<200||mm[i]>=(window.__smMax??.95)||Lr[i]<=Lmin||CH[i]>=.22||pm[i]>=.5)continue;const x=i%W,y=(i/W)|0;let s2=0,n2=0;
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const j=Y*W+X;if(p[j*4+3]<200)continue;s2+=mm[j];n2++}
+   const v=s2/n2;if(v>m[i]){m[i]=v;holes++}}}
+  window.__holes=holes}
+ for(let i=0;i<N;i++){m[i]*=1-pm[i];if(m[i]>.8&&p[i*4+3]>200)Ls.push(Lr[i])}
+ Ls.sort((a,b)=>a-b);const Lref=Ls[Ls.length>>1]||.85;let acc=[0,0,0],n=0;
+ for(let i=0;i<N;i++){const w=m[i];if(w<=0)continue;const r=p[i*4]/255,g=p[i*4+1]/255,b=p[i*4+2]/255,t=(Lr[i]-Lref)*HP.contrast;
+  const col=t>=0?mix(brand,hi,Math.min(1,t/Math.max(.05,1-Lref))):mix(brand,dark,Math.min(1,-t/Math.max(.05,Lref-.22)));
+  const out=mix([r,g,b],col,w);p[i*4]=out[0]*255;p[i*4+1]=out[1]*255;p[i*4+2]=out[2]*255;if(w>.9){acc[0]+=out[0];acc[1]+=out[1];acc[2]+=out[2];n++}}
+ window.__lastM=m;return n?acc.map(v=>v/n):null}
+VAR.H=['H · màu như F + mặt nạ bảo vệ vẽ tay','kính, đèn, dải LED, mâm, phuộc giữ nguyên; bóng vàng Be ấm, không xỉn',null];
+VAR.HM=['mặt nạ H','kiểm tra',null];
+VAR.G=['G · F đã sửa theo nhóm chấm','mặt nạ sạch (kính, đèn, mâm giữ nguyên), bóng vàng Be ấm nhẹ, độ sáng đều giữa 3 xe',null];
+function render(img,brandKey,vk){
+ const W=img.naturalWidth,H=img.naturalHeight,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(img,0,0);
+ if(!brandKey)return {c};
+ if(vk==='H'||vk==='HM'){const d=x.getImageData(0,0,W,H),k=Object.keys(imgs).find(q=>imgs[q]===img);let avg=null;
+  if(vk==='HM'){const m0=new Float32Array(W*H);for(let i=0;i<W*H;i++){const r=d.data[i*4]/255,g=d.data[i*4+1]/255,b=d.data[i*4+2]/255;m0[i]=mask(lum(r,g,b),Math.max(r,g,b)-Math.min(r,g,b))}
+   const pm=protectMask(k,W,H,m0);for(let i=0;i<W*H;i++){const w=m0[i]*(1-pm[i]);d.data[i*4]=w*255;d.data[i*4+1]=w*255;d.data[i*4+2]=Math.max(w,pm[i]*m0[i])*255}}
+  else{const orig=new Uint8ClampedArray(d.data);avg=renderH(d.data,W,H,brandKey,k);if(window.__useI)window.__lastEdge=edgeFix(orig,d.data,W,H,window.__lastM,window.__edgeOpt)}x.putImageData(d,0,0);return {c,avg,dE:avg?dE(avg,hex2(B[brandKey][1])):null}}
+ if(vk==='G'||vk==='GM'){const d=x.getImageData(0,0,W,H);let avg=null;
+  if(vk==='GM'){const {m}=bodyMaskG(d.data,W,H);for(let i=0;i<W*H;i++){d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=m[i]*255}}else avg=renderG(d.data,W,H,brandKey);
+  x.putImageData(d,0,0);return {c,avg,dE:avg?dE(avg,hex2(B[brandKey][1])):null}}
+ const d=x.getImageData(0,0,W,H),p=d.data,[bn,bh,hs]=B[brandKey],brand=hex2(bh);
+ // body reference luminance = median L of body pixels
+ const Ls=[];for(let i=0;i<p.length;i+=4){if(p[i+3]<200)continue;const r=p[i]/255,g=p[i+1]/255,b=p[i+2]/255,L=lum(r,g,b),ch=Math.max(r,g,b)-Math.min(r,g,b);if(mask(L,ch)>.8)Ls.push(L)}
+ Ls.sort((a,b)=>a-b);const Lmed=Ls[Ls.length>>1]||.85;
+ let acc=[0,0,0],n=0;
+ if(vk==='mul'){for(let i=0;i<p.length;i+=4){p[i]*=brand[0];p[i+1]*=brand[1];p[i+2]*=brand[2]}}
+ else if(vk==='M'){for(let i=0;i<p.length;i+=4){const r=p[i]/255,g=p[i+1]/255,b=p[i+2]/255,w=mask(lum(r,g,b),Math.max(r,g,b)-Math.min(r,g,b));p[i]=p[i+1]=p[i+2]=w*255}}
+ else{const o=VAR[vk][2],[h,s]=rgb2hsl(brand),hi=mix(brand,[1,1,1],o.hi),dark=hsl2rgb([h+hs,Math.min(1,s*1.05),o.dark]),Lref=Lmed+o.shift;
+  for(let i=0;i<p.length;i+=4){if(!p[i+3])continue;const r=p[i]/255,g=p[i+1]/255,b=p[i+2]/255,L=lum(r,g,b),w=mask(L,Math.max(r,g,b)-Math.min(r,g,b));if(w<=0)continue;
+   const t=(L-Lref)*o.contrast;let col=t>=0?mix(brand,hi,Math.min(1,t/Math.max(.05,1-Lref))):mix(brand,dark,Math.min(1,-t/Math.max(.05,Lref-.22)));
+   const out=mix([r,g,b],col,w);p[i]=out[0]*255;p[i+1]=out[1]*255;p[i+2]=out[2]*255;if(w>.9){acc=acc.map((v,j)=>v+out[j]);n++}}}
+ x.putImageData(d,0,0);const avg=n?acc.map(v=>v/n):null;
+ return {c,dE:avg?dE(avg,brand):null,avg};
+}
+(async()=>{for(const k in V)imgs[k]=await load(k);
+ const stats={};let h='<table><tr><th></th><th>Gốc</th>';Object.values(B).forEach(b=>h+='<th>'+b[0]+'</th>');h+='</tr>';
+ const cells=[];
+ VAR.GM=['mặt nạ G','kiểm tra',null];
+ for(const vk of ['F','H','HM']){h+='<tr><td colspan="5" class="sec">'+VAR[vk][0]+' <span class="note">— '+VAR[vk][1]+'</span></td></tr>';
+  for(const k in V){h+='<tr><td>'+k+'</td><td><div class="tile" data-c="'+cells.length+'"></div></td>';cells.push(render(imgs[k],null));
+   for(const bk in B){const r=render(imgs[k],bk,vk);if(r.dE!=null)(stats[vk+'/'+bk+'/'+k]=Math.round(r.dE*10)/10);h+='<td><div class="tile" data-c="'+cells.length+'"></div></td>';cells.push(r)}h+='</tr>'}}
+ h+='</table>';document.getElementById('root').innerHTML=h;
+ document.querySelectorAll('[data-c]').forEach(el=>el.appendChild(cells[+el.dataset.c].c));
+ window.__stats=stats;window.__PROTECT=PROTECT;window.__render=render;window.__imgs=imgs;document.title='ok tint2';
+})();
+</script><script src="/_edge.js"></script><script src="/_export.js"></script></body></html>

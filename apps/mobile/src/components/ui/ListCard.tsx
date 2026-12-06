@@ -1,6 +1,6 @@
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, radius, shadow } from '@/theme/tokens';
+import { colors, elevation, radius, shadow } from '@/theme/tokens';
 
 export type DividerInset = 'full' | 'sides' | 'lead' | 'none';
 
@@ -32,8 +32,12 @@ export interface ListCardProps {
   children?: ReactNode;
   /** Kiểu vạch ngăn giữa các hàng (xem Divider). Mặc định full. Danh sách có icon đầu (Tài khoản, Liên kết) dùng `lead`. */
   divider?: DividerInset;
-  /** Nền: surface (trắng + bóng thẻ) · bg (xám #F4F5FA, không bóng — dùng trên màn nền trắng như Quyền dữ liệu) · alt (#F1F2F8, không bóng). */
-  tone?: 'surface' | 'bg' | 'alt';
+  /**
+   * Nền: surface (v3: trắng + bóng thẻ) · bg (xám #F4F5FA, không bóng — dùng trên màn nền trắng như Quyền dữ liệu) ·
+   * alt (#F1F2F8, không bóng) · e0 (v3.2 `<ul class="e0">`: trắng viền 1 `line`, không bóng, bo 16) ·
+   * e1 (v3.2 `.e1`: viền `lineSoft`, bóng e1, bo 20).
+   */
+  tone?: 'surface' | 'bg' | 'alt' | 'e0' | 'e1';
   /** Nhãn nhóm cho trình đọc màn hình (thiết kế: `aria-label` của ul/nav). */
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
@@ -43,13 +47,18 @@ export interface ListCardProps {
 export function ListCard({ children, divider = 'full', tone = 'surface', accessibilityLabel, style }: ListCardProps) {
   const items = Children.toArray(children).filter(isValidElement);
   const bg = tone === 'bg' ? colors.bg : tone === 'alt' ? colors.surfaceAlt : colors.surface;
+  const r = tone === 'e1' ? radius.panel : tone === 'e0' ? radius.row : radius.card;
+  const box =
+    tone === 'e0' || tone === 'e1'
+      ? { ...elevation[tone], borderRadius: r }
+      : { borderRadius: r, backgroundColor: bg, boxShadow: tone === 'surface' ? shadow.card : undefined };
   return (
     <View
       accessibilityRole={accessibilityLabel ? 'list' : undefined}
       accessibilityLabel={accessibilityLabel}
-      style={[{ borderRadius: radius.card, backgroundColor: bg, boxShadow: tone === 'surface' ? shadow.card : undefined }, style]}
+      style={[box, style]}
     >
-      <View style={{ borderRadius: radius.card, overflow: 'hidden' }}>
+      <View style={{ borderRadius: r - (tone === 'e0' || tone === 'e1' ? 1 : 0), overflow: 'hidden' }}>
         {items.map((child, i) => (
           <Fragment key={child.key ?? i}>
             {i > 0 ? <Divider inset={divider} /> : null}

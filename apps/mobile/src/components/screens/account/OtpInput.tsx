@@ -17,7 +17,8 @@ export interface OtpInputProps {
 
 /**
  * Ô nhập mã OTP: một TextInput thật (tự điền mã từ tin nhắn: one-time-code / sms-otp) nằm ẩn
- * phủ lên 6 ô số 48×58. Ô đang nhập có viền tím và con trỏ.
+ * phủ lên 6 ô số 48×58 (V32-XacNhan `.otp`): viền 1.5 `handle`, ô trống nền `bg`; ô đang nhập viền tím, vòng `primarySoft` 3
+ * và con trỏ tím đứng yên (v3.2 bỏ nhấp nháy); mã sai thì mọi ô viền đỏ.
  */
 export const OtpInput = forwardRef<TextInputInstance | null, OtpInputProps>(function OtpInput(
   { value, onChange, length = 6, error, onSubmit, autoFocus },
@@ -32,6 +33,7 @@ export const OtpInput = forwardRef<TextInputInstance | null, OtpInputProps>(func
     <View style={{ position: 'relative' }}>
       <Pressable
         onPress={() => input.current?.focus()}
+        accessibilityRole="none"
         accessible={false}
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
@@ -41,6 +43,7 @@ export const OtpInput = forwardRef<TextInputInstance | null, OtpInputProps>(func
           const digit = value[i] ?? '';
           const isActive = focused && i === active;
           const showCaret = isActive && value.length < length;
+          const filled = i < value.length;
           return (
             <View
               key={i}
@@ -52,15 +55,16 @@ export const OtpInput = forwardRef<TextInputInstance | null, OtpInputProps>(func
                 borderRadius: 14,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: isActive ? colors.surface : colors.surfaceAlt,
-                borderWidth: 2,
-                borderColor: error ? colors.bad : isActive ? colors.primary : 'transparent',
+                backgroundColor: isActive || filled ? colors.surface : colors.bg,
+                borderWidth: 1.5,
+                borderColor: error ? colors.bad : isActive ? colors.primary : colors.handle,
+                boxShadow: isActive && !error ? `0 0 0 3px ${colors.primarySoft}` : undefined,
               }}
             >
               {showCaret && !digit ? (
                 <View style={{ width: 2, height: 26, borderRadius: 1, backgroundColor: colors.primary }} />
               ) : (
-                <T weight={800} size={24} lineHeight={30} style={{ fontVariant: ['tabular-nums'] }}>
+                <T weight={800} size={24} lineHeight={30} tabular>
                   {digit}
                 </T>
               )}

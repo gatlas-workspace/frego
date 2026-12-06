@@ -10,6 +10,10 @@ insert into auth.users (instance_id, id, aud, role, email, phone, created_at) va
 insert into auth.users (instance_id, id, aud, role, email, phone, created_at) values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-000000000004', 'authenticated', 'authenticated', null, '84903444012', '2026-10-28T11:30:00.000Z') on conflict (id) do nothing;
 insert into auth.users (instance_id, id, aud, role, email, phone, created_at) values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000a1', 'authenticated', 'authenticated', 'vanhanh@frego.vn', '84327878987', '2026-07-01T02:00:00.000Z') on conflict (id) do nothing;
 insert into auth.users (instance_id, id, aud, role, email, phone, created_at) values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000b1', 'authenticated', 'authenticated', 'chu@caphemay.vn', '84283000482', '2026-09-05T03:00:00.000Z') on conflict (id) do nothing;
+insert into auth.users (instance_id, id, aud, role, email, phone, created_at) values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000c1', 'authenticated', 'authenticated', null, '84908111222', '2026-11-08T12:00:00.000Z') on conflict (id) do nothing;
+insert into auth.users (instance_id, id, aud, role, email, phone, created_at) values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000c2', 'authenticated', 'authenticated', null, '84909333444', '2026-11-14T03:00:00.000Z') on conflict (id) do nothing;
+insert into auth.users (instance_id, id, aud, role, email, phone, created_at) values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000c3', 'authenticated', 'authenticated', null, '84937555666', '2026-11-20T14:00:00.000Z') on conflict (id) do nothing;
+insert into auth.users (instance_id, id, aud, role, email, phone, created_at) values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000c4', 'authenticated', 'authenticated', null, '84976777888', '2026-10-12T02:00:00.000Z') on conflict (id) do nothing;
 insert into auth.users (instance_id, id, aud, role, email, phone, created_at) values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000a0005', 'authenticated', 'authenticated', null, '84903552552', '2026-11-19T13:00:00.000Z') on conflict (id) do nothing;
 insert into auth.users (instance_id, id, aud, role, email, phone, created_at) values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000a2', 'authenticated', 'authenticated', null, '84327878902', '2026-07-01T02:00:00.000Z') on conflict (id) do nothing;
 insert into auth.users (instance_id, id, aud, role, email, phone, created_at) values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000a3', 'authenticated', 'authenticated', null, '84327878903', '2026-07-01T02:00:00.000Z') on conflict (id) do nothing;
@@ -17,32 +21,32 @@ insert into auth.users (instance_id, id, aud, role, email, phone, created_at) va
 insert into auth.users (instance_id, id, aud, role, email, phone, created_at) values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000a5', 'authenticated', 'authenticated', null, '84327878905', '2026-07-01T02:00:00.000Z') on conflict (id) do nothing;
 
 -- places (11)
-insert into public.places (id, name, address, district, lat, lng) values
-  ('landmark81', 'Landmark 81', '720A Điện Biên Phủ, Bình Thạnh', 'Bình Thạnh', 10.7949, 106.7219),
-  ('ben-thanh', 'Chợ Bến Thành', 'Đường Lê Lợi, phường Bến Thành', 'Quận 1', 10.7725, 106.698),
-  ('ben-thanh-bac', 'Chợ Bến Thành, cửa Bắc', 'Đường Lê Thánh Tôn, phường Bến Thành', 'Quận 1', 10.7731, 106.6979),
-  ('cho-dem-ben-thanh', 'Chợ đêm Bến Thành', 'Đường Phan Bội Châu, phường Bến Thành', 'Quận 1', 10.7712, 106.6975),
-  ('metro-ben-thanh', 'Ga metro Bến Thành', 'Đường Lê Lợi, phường Bến Thành', 'Quận 1', 10.7705, 106.6935),
-  ('tan-son-nhat', 'Sân bay Tân Sơn Nhất', 'Đường Trường Sơn', 'Tân Bình', 10.8188, 106.6519),
-  ('nguyen-hue', 'Phố đi bộ Nguyễn Huệ', 'Phường Sài Gòn', 'Quận 1', 10.7741, 106.7038),
-  ('ho-con-rua', 'Hồ Con Rùa', 'Công trường Quốc Tế, Quận 3', 'Quận 3', 10.7826, 106.6959),
-  ('cho-tan-dinh', 'Chợ Tân Định', 'Đường Hai Bà Trưng, Quận 1', 'Quận 1', 10.7891, 106.6905),
-  ('nha-minh-anh', 'Nhà', 'Đường Nguyễn Văn Đậu, Bình Thạnh', 'Bình Thạnh', 10.8061, 106.6935),
-  ('cty-minh-anh', 'Công ty', 'Đường Nguyễn Đình Chiểu, Quận 3', 'Quận 3', 10.7786, 106.6906)
-on conflict (id) do update set name = excluded.name, address = excluded.address, district = excluded.district, lat = excluded.lat, lng = excluded.lng;
+insert into public.places (id, name, address, district, lat, lng, is_airport) values
+  ('landmark81', 'Landmark 81', '720A Điện Biên Phủ, Bình Thạnh', 'Bình Thạnh', 10.7949, 106.7219, default),
+  ('ben-thanh', 'Chợ Bến Thành', 'Đường Lê Lợi, phường Bến Thành', 'Quận 1', 10.7725, 106.698, default),
+  ('ben-thanh-bac', 'Chợ Bến Thành, cửa Bắc', 'Đường Lê Thánh Tôn, phường Bến Thành', 'Quận 1', 10.7731, 106.6979, default),
+  ('cho-dem-ben-thanh', 'Chợ đêm Bến Thành', 'Đường Phan Bội Châu, phường Bến Thành', 'Quận 1', 10.7712, 106.6975, default),
+  ('metro-ben-thanh', 'Ga metro Bến Thành', 'Đường Lê Lợi, phường Bến Thành', 'Quận 1', 10.7705, 106.6935, default),
+  ('tan-son-nhat', 'Sân bay Tân Sơn Nhất', 'Đường Trường Sơn', 'Tân Bình', 10.8188, 106.6519, true),
+  ('nguyen-hue', 'Phố đi bộ Nguyễn Huệ', 'Phường Sài Gòn', 'Quận 1', 10.7741, 106.7038, default),
+  ('ho-con-rua', 'Hồ Con Rùa', 'Công trường Quốc Tế, Quận 3', 'Quận 3', 10.7826, 106.6959, default),
+  ('cho-tan-dinh', 'Chợ Tân Định', 'Đường Hai Bà Trưng, Quận 1', 'Quận 1', 10.7891, 106.6905, default),
+  ('nha-minh-anh', 'Nhà', 'Đường Nguyễn Văn Đậu, Bình Thạnh', 'Bình Thạnh', 10.8061, 106.6935, default),
+  ('cty-minh-anh', 'Công ty', 'Đường Nguyễn Đình Chiểu, Quận 3', 'Quận 3', 10.7786, 106.6906, default)
+on conflict (id) do update set name = excluded.name, address = excluded.address, district = excluded.district, lat = excluded.lat, lng = excluded.lng, is_airport = excluded.is_airport;
 
 -- partners (9)
-insert into public.partners (id, kind, name, mono, description, integration, sort_order) values
-  ('vpb', 'bank', 'VPBank', 'VP', 'Thẻ tín dụng · hợp mã VPBTRANSPORT', 'record_only', 1),
-  ('klb', 'bank', 'KienLongBank', 'KL', 'Liên kết để mở mã KLBIKE cho GrabBike', 'record_only', 2),
-  ('momo', 'wallet', 'MoMo', 'Mo', 'Hợp mã đặt xe trả bằng MoMo', 'record_only', 3),
-  ('zalo', 'wallet', 'ZaloPay', 'Za', 'Hợp mã đặt xe trả bằng ZaloPay', 'record_only', 4),
-  ('shopee', 'wallet', 'ShopeePay', 'Sh', 'Hợp mã đặt xe trả bằng ShopeePay', 'record_only', 5),
-  ('be', 'app', 'Be', 'Be', 'Biết khi mã được dùng để nhắc báo giá', 'planned', 6),
-  ('grab', 'app', 'Grab', 'Gr', 'Biết khi mã được dùng để nhắc báo giá', 'planned', 7),
-  ('gsm', 'app', 'Green SM', 'GS', 'Biết khi mã được dùng để nhắc báo giá', 'planned', 8),
-  ('gmail', 'email', 'Gmail', 'Gm', 'Đọc biên nhận chuyến đi để tự báo giá', 'planned', 9)
-on conflict (id) do update set kind = excluded.kind, name = excluded.name, mono = excluded.mono, description = excluded.description, integration = excluded.integration, sort_order = excluded.sort_order;
+insert into public.partners (id, kind, name, mono, description, integration, sort_order, linked_description) values
+  ('vpb', 'bank', 'VPBank', 'VP', 'Thẻ tín dụng · hợp mã VPBTRANSPORT', 'record_only', 1, default),
+  ('klb', 'bank', 'KienLongBank', 'KL', 'Liên kết để mở mã KLBIKE cho GrabBike', 'record_only', 2, 'Hợp mã KLBIKE cho GrabBike'),
+  ('momo', 'wallet', 'MoMo', 'Mo', 'Hợp mã đặt xe trả bằng MoMo', 'record_only', 3, default),
+  ('zalo', 'wallet', 'ZaloPay', 'Za', 'Hợp mã đặt xe trả bằng ZaloPay', 'record_only', 4, default),
+  ('shopee', 'wallet', 'ShopeePay', 'Sh', 'Hợp mã đặt xe trả bằng ShopeePay', 'record_only', 5, default),
+  ('be', 'app', 'Be', 'Be', 'Bấm nếu bạn có cài app Be để ưu tiên mã cho hãng này', 'record_only', 6, 'Đã cài app · ưu tiên mã Be khi so giá'),
+  ('grab', 'app', 'Grab', 'Gr', 'Bấm nếu bạn có cài app Grab để ưu tiên mã cho hãng này', 'record_only', 7, 'Đã cài app · ưu tiên mã Grab khi so giá'),
+  ('gsm', 'app', 'Green SM', 'GS', 'Bấm nếu bạn có cài app Green SM để ưu tiên mã cho hãng này', 'record_only', 8, 'Đã cài app · ưu tiên mã Green SM khi so giá'),
+  ('gmail', 'email', 'Gmail', 'Gm', 'Đọc biên nhận chuyến đi để tự báo giá', 'planned', 9, default)
+on conflict (id) do update set kind = excluded.kind, name = excluded.name, mono = excluded.mono, description = excluded.description, integration = excluded.integration, sort_order = excluded.sort_order, linked_description = excluded.linked_description;
 
 -- fare_tables (9)
 insert into public.fare_tables (id, provider_id, vehicle_class, region, open_fare, open_km, per_km, per_min, peak_factor, min_fare, enabled, report_count, accuracy, median_bias, updated_at) values
@@ -57,25 +61,31 @@ insert into public.fare_tables (id, provider_id, vehicle_class, region, open_far
   ('ft-gsm-car7', 'gsm', 'car7', 'hcm', 36000, 2, 13500, 450, 1.15, 36000, false, 4, null, null, '2026-11-18T02:00:00.000Z')
 on conflict (id) do update set provider_id = excluded.provider_id, vehicle_class = excluded.vehicle_class, region = excluded.region, open_fare = excluded.open_fare, open_km = excluded.open_km, per_km = excluded.per_km, per_min = excluded.per_min, peak_factor = excluded.peak_factor, min_fare = excluded.min_fare, enabled = excluded.enabled, report_count = excluded.report_count, accuracy = excluded.accuracy, median_bias = excluded.median_bias, updated_at = excluded.updated_at;
 
--- profiles (11)
-insert into public.profiles (avatar_url, birthday, interests, vehicle_prefs, points, saved_amount, saved_count, role, admin_role, status, lock_reason, id, phone, display_name, created_at, onboarded_at) values
-  (null, null, '{"cafe","food"}', '{"bike"}', 1250, 85000, 6, 'user', null, 'active', null, '00000000-0000-4000-8000-000000000001', '+84909555123', 'Minh Anh', '2026-08-14T13:10:00.000Z', '2026-08-14T13:14:00.000Z'),
-  (null, null, '{}', '{}', 640, 40000, 3, 'user', null, 'active', null, '00000000-0000-4000-8000-000000000002', '+84938222456', 'Gia Huy', '2026-09-02T01:00:00.000Z', '2026-09-02T01:03:00.000Z'),
-  (null, null, '{}', '{}', 2180, 30000, 2, 'user', null, 'locked', 'Nhiều báo giá trùng nhau trong thời gian ngắn', '00000000-0000-4000-8000-000000000003', '+84977111789', 'Thu Hà', '2026-10-11T05:00:00.000Z', '2026-10-11T05:02:00.000Z'),
-  (null, null, '{}', '{}', 310, 20000, 2, 'user', null, 'active', null, '00000000-0000-4000-8000-000000000004', '+84903444012', 'Quốc Bảo', '2026-10-28T11:30:00.000Z', '2026-10-28T11:31:00.000Z'),
-  (null, null, '{}', '{}', 0, 0, 0, 'admin', 'ops', 'active', null, '00000000-0000-4000-8000-0000000000a1', '+84327878987', 'Vận hành Frego', '2026-07-01T02:00:00.000Z', '2026-07-01T02:00:00.000Z'),
-  (null, null, '{}', '{}', 0, 0, 0, 'user', null, 'active', null, '00000000-0000-4000-8000-0000000000b1', '+84283000482', 'Chủ Cà phê Mây', '2026-09-05T03:00:00.000Z', '2026-09-05T03:00:00.000Z'),
-  (null, null, '{}', '{}', 0, 0, 0, 'user', null, 'active', null, '00000000-0000-4000-8000-0000000a0005', '+84903552552', 'Ngọc Linh', '2026-11-19T13:00:00.000Z', '2026-11-19T13:02:00.000Z'),
-  (null, null, '{}', '{}', 0, 0, 0, 'admin', 'ops', 'active', null, '00000000-0000-4000-8000-0000000000a2', '+84327878902', 'Đức Thịnh', '2026-07-01T02:00:00.000Z', '2026-07-01T02:00:00.000Z'),
-  (null, null, '{}', '{}', 0, 0, 0, 'admin', 'accounting', 'active', null, '00000000-0000-4000-8000-0000000000a3', '+84327878903', 'Thanh Tâm', '2026-07-01T02:00:00.000Z', '2026-07-01T02:00:00.000Z'),
-  (null, null, '{}', '{}', 0, 0, 0, 'admin', 'support', 'active', null, '00000000-0000-4000-8000-0000000000a4', '+84327878904', 'Ngọc Hân', '2026-07-01T02:00:00.000Z', '2026-07-01T02:00:00.000Z'),
-  (null, null, '{}', '{}', 0, 0, 0, 'admin', 'support', 'active', null, '00000000-0000-4000-8000-0000000000a5', '+84327878905', 'Bảo Long', '2026-07-01T02:00:00.000Z', '2026-07-01T02:00:00.000Z')
-on conflict (id) do update set avatar_url = excluded.avatar_url, birthday = excluded.birthday, interests = excluded.interests, vehicle_prefs = excluded.vehicle_prefs, points = excluded.points, saved_amount = excluded.saved_amount, saved_count = excluded.saved_count, role = excluded.role, admin_role = excluded.admin_role, status = excluded.status, lock_reason = excluded.lock_reason, phone = excluded.phone, display_name = excluded.display_name, created_at = excluded.created_at, onboarded_at = excluded.onboarded_at;
+-- profiles (15)
+insert into public.profiles (avatar_url, birthday, interests, vehicle_prefs, points, saved_amount, saved_count, role, admin_role, status, lock_reason, id, phone, display_name, referral_code, created_at, onboarded_at) values
+  (null, null, '{"cafe","food"}', '{"bike"}', 1250, 85000, 6, 'user', null, 'active', null, '00000000-0000-4000-8000-000000000001', '+84909555123', 'Minh Anh', 'MINHA7K', '2026-08-14T13:10:00.000Z', '2026-08-14T13:14:00.000Z'),
+  (null, null, '{}', '{}', 640, 40000, 3, 'user', null, 'active', null, '00000000-0000-4000-8000-000000000002', '+84938222456', 'Gia Huy', 'GIAH4P', '2026-09-02T01:00:00.000Z', '2026-09-02T01:03:00.000Z'),
+  (null, null, '{}', '{}', 2180, 30000, 2, 'user', null, 'locked', 'Nhiều báo giá trùng nhau trong thời gian ngắn', '00000000-0000-4000-8000-000000000003', '+84977111789', 'Thu Hà', 'THUH8M', '2026-10-11T05:00:00.000Z', '2026-10-11T05:02:00.000Z'),
+  (null, null, '{}', '{}', 310, 20000, 2, 'user', null, 'active', null, '00000000-0000-4000-8000-000000000004', '+84903444012', 'Quốc Bảo', 'QUOCB3X', '2026-10-28T11:30:00.000Z', '2026-10-28T11:31:00.000Z'),
+  (null, null, '{}', '{}', 0, 0, 0, 'admin', 'ops', 'active', null, '00000000-0000-4000-8000-0000000000a1', '+84327878987', 'Vận hành Frego', 'VANF2R', '2026-07-01T02:00:00.000Z', '2026-07-01T02:00:00.000Z'),
+  (null, null, '{}', '{}', 0, 0, 0, 'user', null, 'active', null, '00000000-0000-4000-8000-0000000000b1', '+84283000482', 'Chủ Cà phê Mây', 'CHUM5T', '2026-09-05T03:00:00.000Z', '2026-09-05T03:00:00.000Z'),
+  (null, null, '{}', '{}', 100, 0, 0, 'user', null, 'active', null, '00000000-0000-4000-8000-0000000000c1', '+84908111222', 'Lan Nguyễn', 'LAN7QX', '2026-11-08T12:00:00.000Z', '2026-11-08T12:04:00.000Z'),
+  (null, null, '{}', '{}', 100, 0, 0, 'user', null, 'active', null, '00000000-0000-4000-8000-0000000000c2', '+84909333444', 'Hùng Trần', 'HUNGT5R', '2026-11-14T03:00:00.000Z', '2026-11-14T03:01:00.000Z'),
+  (null, null, '{}', '{}', 0, 0, 0, 'user', null, 'active', null, '00000000-0000-4000-8000-0000000000c3', '+84937555666', 'Vy Phạm', 'VYP8KD', '2026-11-20T14:00:00.000Z', '2026-11-20T14:02:00.000Z'),
+  (null, null, '{}', '{}', 0, 0, 0, 'user', null, 'active', null, '00000000-0000-4000-8000-0000000000c4', '+84976777888', 'Khoa Lê', 'KHOAL2N', '2026-10-12T02:00:00.000Z', '2026-10-12T02:01:00.000Z'),
+  (null, null, '{}', '{}', 0, 0, 0, 'user', null, 'active', null, '00000000-0000-4000-8000-0000000a0005', '+84903552552', 'Ngọc Linh', 'NGOCL9D', '2026-11-19T13:00:00.000Z', '2026-11-19T13:02:00.000Z'),
+  (null, null, '{}', '{}', 0, 0, 0, 'admin', 'ops', 'active', null, '00000000-0000-4000-8000-0000000000a2', '+84327878902', 'Đức Thịnh', 'DUCT6W', '2026-07-01T02:00:00.000Z', '2026-07-01T02:00:00.000Z'),
+  (null, null, '{}', '{}', 0, 0, 0, 'admin', 'accounting', 'active', null, '00000000-0000-4000-8000-0000000000a3', '+84327878903', 'Thanh Tâm', 'THANT3J', '2026-07-01T02:00:00.000Z', '2026-07-01T02:00:00.000Z'),
+  (null, null, '{}', '{}', 0, 0, 0, 'admin', 'support', 'active', null, '00000000-0000-4000-8000-0000000000a4', '+84327878904', 'Ngọc Hân', 'NGOCH7E', '2026-07-01T02:00:00.000Z', '2026-07-01T02:00:00.000Z'),
+  (null, null, '{}', '{}', 0, 0, 0, 'admin', 'support', 'active', null, '00000000-0000-4000-8000-0000000000a5', '+84327878905', 'Bảo Long', 'BAOL4Z', '2026-07-01T02:00:00.000Z', '2026-07-01T02:00:00.000Z')
+on conflict (id) do update set avatar_url = excluded.avatar_url, birthday = excluded.birthday, interests = excluded.interests, vehicle_prefs = excluded.vehicle_prefs, points = excluded.points, saved_amount = excluded.saved_amount, saved_count = excluded.saved_count, role = excluded.role, admin_role = excluded.admin_role, status = excluded.status, lock_reason = excluded.lock_reason, phone = excluded.phone, display_name = excluded.display_name, referral_code = excluded.referral_code, created_at = excluded.created_at, onboarded_at = excluded.onboarded_at;
 
--- consents (1)
-insert into public.consents (user_id, location, share_data, personalized, updated_at) values
-  ('00000000-0000-4000-8000-000000000001', true, false, true, '2026-08-14T13:14:00.000Z')
-on conflict (user_id) do update set location = excluded.location, share_data = excluded.share_data, personalized = excluded.personalized, updated_at = excluded.updated_at;
+-- consents (3)
+insert into public.consents (user_id, location, share_data, personalized, updated_at, public_likes) values
+  ('00000000-0000-4000-8000-000000000001', true, false, true, '2026-08-14T13:14:00.000Z', default),
+  ('00000000-0000-4000-8000-0000000000c1', true, false, false, '2026-11-08T12:04:00.000Z', true),
+  ('00000000-0000-4000-8000-0000000000c2', true, false, false, '2026-11-14T03:01:00.000Z', true)
+on conflict (user_id) do update set location = excluded.location, share_data = excluded.share_data, personalized = excluded.personalized, updated_at = excluded.updated_at, public_likes = excluded.public_likes;
 
 -- notification_prefs (1)
 insert into public.notification_prefs (user_id, gift, card, expire, report, points, promo, quiet) values
@@ -137,7 +147,7 @@ insert into public.businesses (legal_name, tax_code, representative, industry, a
   ('Hộ kinh doanh Cà phê Sách Chậm', '0317100122', '', 'Ăn uống · Cà phê sách', 'Quốc lộ 50, Bình Chánh, TP.HCM', 'Bình Chánh', '{"weekdays":"07:00 – 22:00","saturday":"07:00 – 22:00","sunday":"07:00 – 22:00"}', 'active', 0, '{"enabled":false,"amount":2000000,"threshold":500000}', 'Hộ kinh doanh Cà phê Sách Chậm', '', '', '', null, true, 'FREGO CSC1122', '{"review":true,"lowBalance":true,"weekly":true}', '2026-11-15T08:00:00.000Z', 'biz-qt-ca-phe-sach-cham', 'Cà phê Sách Chậm', 'book', 'chợ Bình Chánh', 10.7305, 106.6205),
   ('Hộ kinh doanh Tiệm nail Xinh', '0317100123', '', 'Làm đẹp · Tiệm nail', 'Đường Ba Tháng Hai, Quận 10, TP.HCM', 'Quận 10', '{"weekdays":"07:00 – 22:00","saturday":"07:00 – 22:00","sunday":"07:00 – 22:00"}', 'locked', 120000, '{"enabled":false,"amount":2000000,"threshold":500000}', 'Hộ kinh doanh Tiệm nail Xinh', '', '', '', null, true, 'FREGO NXI1123', '{"review":true,"lowBalance":true,"weekly":true}', '2026-10-05T03:00:00.000Z', 'biz-qt-nail-xinh', 'Tiệm nail Xinh', 'tea', 'Vạn Hạnh', 10.7735, 106.665),
   ('Hộ kinh doanh Quán ốc Bà Tư', '0317100124', '', 'Ăn uống · Quán ốc', 'Đường Dương Bá Trạc, Quận 8, TP.HCM', 'Quận 8', '{"weekdays":"07:00 – 22:00","saturday":"07:00 – 22:00","sunday":"07:00 – 22:00"}', 'locked', 350000, '{"enabled":false,"amount":2000000,"threshold":500000}', 'Hộ kinh doanh Quán ốc Bà Tư', '', '', '', null, true, 'FREGO OBT1124', '{"review":true,"lowBalance":true,"weekly":true}', '2026-09-30T11:00:00.000Z', 'biz-qt-oc-ba-tu', 'Quán ốc Bà Tư', 'bowl', 'cầu Nguyễn Văn Cừ', 10.7455, 106.687),
-  ('Công ty TNHH Nhà sách Gió', '0318456789', 'Trần Minh Khoa', 'Bán lẻ · Sách, văn phòng phẩm', 'Đường Võ Văn Tần, Quận 3, TP.HCM', 'Quận 3', '{"weekdays":"07:00 – 22:00","saturday":"07:00 – 22:00","sunday":"07:00 – 22:00"}', 'pending', 0, '{"enabled":false,"amount":2000000,"threshold":500000}', 'Công ty TNHH Nhà sách Gió', '', 'cuahang2@nhasachgio.vn', '0283 ••• 215', null, false, 'FREGO NSG2108', '{"review":true,"lowBalance":true,"weekly":true}', '2026-11-21T09:30:00.000Z', 'biz-qt-sach-gio-dk', 'Nhà sách Gió', 'book', 'công viên Tao Đàn', 10.7768, 106.6902)
+  ('Công ty TNHH Nhà sách Gió', '0318456789', 'Trần Minh Khoa', 'Bán lẻ · Sách, văn phòng phẩm', 'Đường Võ Văn Tần, Quận 3, TP.HCM', 'Quận 3', '{"weekdays":"07:00 – 22:00","saturday":"07:00 – 22:00","sunday":"07:00 – 22:00"}', 'pending', 0, '{"enabled":false,"amount":2000000,"threshold":500000}', 'Công ty TNHH Nhà sách Gió', '', 'cuahang2@nhasachgio.vn', '0283 ••• 215', null, false, 'FREGO NSG2108', '{"review":true,"lowBalance":true,"weekly":true}', '2026-11-21T09:30:00.000Z', 'biz-qt-sach-gio-dk', 'Nhà sách Gió Võ Văn Tần', 'book', 'công viên Tao Đàn', 10.7768, 106.6902)
 on conflict (id) do update set legal_name = excluded.legal_name, tax_code = excluded.tax_code, representative = excluded.representative, industry = excluded.industry, address = excluded.address, district = excluded.district, open_hours = excluded.open_hours, status = excluded.status, wallet_balance = excluded.wallet_balance, auto_topup = excluded.auto_topup, invoice_name = excluded.invoice_name, invoice_email = excluded.invoice_email, contact_email = excluded.contact_email, contact_phone = excluded.contact_phone, logo_url = excluded.logo_url, storefront_verified = excluded.storefront_verified, transfer_code = excluded.transfer_code, notify_prefs = excluded.notify_prefs, joined_at = excluded.joined_at, name = excluded.name, category = excluded.category, landmark = excluded.landmark, lat = excluded.lat, lng = excluded.lng;
 
 -- business_members (2)
@@ -146,59 +156,60 @@ insert into public.business_members (id, business_id, user_id, email, role, invi
   ('bm-2', 'biz-cafe-may', null, 'ketoan@caphemay.vn', 'accountant', '2026-09-06T02:00:00.000Z')
 on conflict (id) do update set business_id = excluded.business_id, user_id = excluded.user_id, email = excluded.email, role = excluded.role, invited_at = excluded.invited_at;
 
--- campaigns (46)
-insert into public.campaigns (status, reject_reason, paused_by, radius_m, hours_from, hours_to, only_open_hours, daily_cap, budget, spent, issued_count, used_count, starts_at, ends_at, image_url, submitted_at, approved_at, created_at, id, business_id, name, provider_id, vehicle_class, amount) values
-  ('active', null, null, 500, '13:00', '19:00', true, 40, 10000000, 7176000, 980, 312, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-30T03:00:00.000Z', '2026-10-31T02:00:00.000Z', '2026-10-30T02:30:00.000Z', 'cp-may-chieu', 'biz-cafe-may', 'Khách chiều quanh Chợ Bến Thành', 'grab', 'car4', 20000),
-  ('paused', null, 'business', 500, '07:00', '22:00', true, 30, 3000000, 962000, 260, 74, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-30T03:00:00.000Z', '2026-10-31T02:00:00.000Z', '2026-10-30T02:30:00.000Z', 'cp-may-xe-may', 'biz-cafe-may', 'Xe máy cuối tuần', 'be', 'bike', 10000),
-  ('pending', null, null, 800, '07:00', '22:00', true, 30, 4000000, 0, 0, 0, '2026-11-30T17:00:00.000Z', '2026-12-31T16:59:00.000Z', null, '2026-11-22T08:45:00.000Z', null, '2026-10-30T02:30:00.000Z', 'cp-may-mon-moi', 'biz-cafe-may', 'Khai trương món mới', 'gsm', 'bike', 15000),
-  ('rejected', 'ảnh có số điện thoại và mã QR.', null, 500, '07:00', '22:00', true, 30, 5000000, 0, 0, 0, '2026-12-19T17:00:00.000Z', '2026-12-26T16:59:00.000Z', null, '2026-11-21T13:00:00.000Z', null, '2026-10-30T02:30:00.000Z', 'cp-may-giang-sinh', 'biz-cafe-may', 'Ưu đãi Giáng sinh', 'grab', 'car4', 25000),
-  ('active', null, null, 1000, '06:00', '21:00', true, 30, 6000000, 2860000, 640, 220, '2026-10-31T17:00:00.000Z', '2026-12-15T16:59:00.000Z', null, '2026-10-30T03:00:00.000Z', '2026-10-31T02:00:00.000Z', '2026-10-30T02:30:00.000Z', 'cp-bun-trua', 'biz-bun-ngo-nho', 'Bữa trưa phố đi bộ', 'grab', 'bike', 10000),
-  ('active', null, null, 300, '08:00', '21:00', true, 30, 3000000, 1170000, 300, 90, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-30T03:00:00.000Z', '2026-10-31T02:00:00.000Z', '2026-10-30T02:30:00.000Z', 'cp-tra-sen', 'biz-tra-sen', 'Trà chiều Bến Thành', 'be', 'bike', 10000),
-  ('pending', null, null, 300, '07:00', '22:00', true, 30, 5000000, 0, 0, 0, '2026-11-30T17:00:00.000Z', '2026-12-31T16:59:00.000Z', null, '2026-11-22T06:45:00.000Z', null, '2026-10-30T02:30:00.000Z', 'cp-tra-sen-cuoi-tuan', 'biz-tra-sen', 'Trà chiều cuối tuần', 'be', 'bike', 10000),
-  ('active', null, null, 600, '07:00', '22:00', true, 30, 4000000, 1404000, 410, 78, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-30T03:00:00.000Z', '2026-10-31T02:00:00.000Z', '2026-10-30T02:30:00.000Z', 'cp-sach-gio', 'biz-sach-gio', 'Đọc sách cuối tuần', 'be', 'bike', 15000),
-  ('active', null, null, 600, '07:00', '22:00', true, 30, 6000000, 2160000, 520, 120, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-30T03:00:00.000Z', '2026-10-31T02:00:00.000Z', '2026-10-30T02:30:00.000Z', 'cp-tap-nhip', 'biz-tap-nhip', 'Tập tối Landmark', 'gsm', 'car4', 15000),
-  ('pending', null, null, 600, '07:00', '22:00', true, 30, 5000000, 0, 0, 0, '2026-11-30T17:00:00.000Z', '2026-12-31T16:59:00.000Z', null, '2026-11-22T05:45:00.000Z', null, '2026-10-30T02:30:00.000Z', 'cp-tap-sang', 'biz-tap-nhip', 'Tập sáng', 'grab', 'bike', 15000),
-  ('active', null, null, 500, '07:00', '22:00', true, 30, 3000000, 1066000, 330, 82, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-30T03:00:00.000Z', '2026-10-31T02:00:00.000Z', '2026-10-30T02:30:00.000Z', 'cp-banh-moc', 'biz-banh-moc', 'Bánh nóng buổi sáng', 'be', 'bike', 10000),
-  ('ended', null, null, 300, '07:00', '22:00', true, 20, 2000000, 1677000, 410, 129, '2026-09-30T17:00:00.000Z', '2026-10-31T16:59:00.000Z', null, '2026-09-28T03:00:00.000Z', '2026-09-29T02:00:00.000Z', '2026-09-28T02:30:00.000Z', 'cp-may-thang-10', 'biz-cafe-may', 'Thử nghiệm tháng 10', 'grab', 'bike', 10000),
-  ('active', null, null, 600, '07:00', '22:00', true, 30, 4000000, 528000, 210, 48, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-song-chieu', 'biz-qt-ca-phe-song', 'Chiều cuối tuần Phú Mỹ Hưng', 'grab', 'car4', 8000),
-  ('active', null, null, 500, '07:00', '22:00', true, 30, 1500000, 240000, 140, 30, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-song-sang', 'biz-qt-ca-phe-song', 'Cà phê sáng đi làm', 'be', 'bike', 5000),
-  ('active', null, null, 1000, '07:00', '22:00', true, 30, 2500000, 682000, 260, 62, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-bunbo-trua', 'biz-qt-bun-bo-ba-ba', 'Bún bò trưa Gò Vấp', 'grab', 'bike', 8000),
-  ('active', null, null, 500, '07:00', '22:00', true, 30, 1000000, 924000, 300, 84, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-moclan-chieu', 'biz-qt-tra-moc-lan', 'Trà chiều Tân Phú', 'be', 'bike', 8000),
-  ('active', null, null, 500, '06:00', '10:00', true, 30, 2000000, 440000, 240, 55, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-que-sang', 'biz-qt-banh-mi-que', 'Bánh mì sáng', 'be', 'bike', 5000),
-  ('active', null, null, 800, '07:00', '22:00', true, 30, 1500000, 275000, 120, 25, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-que-trua', 'biz-qt-banh-mi-que', 'Ăn trưa văn phòng Quận 10', 'grab', 'bike', 8000),
-  ('active', null, null, 800, '17:00', '21:00', true, 30, 3000000, 440000, 190, 40, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-song-toi', 'biz-qt-phong-tap-song', 'Tập tối Thủ Đức', 'gsm', 'car4', 8000),
-  ('active', null, null, 600, '07:00', '22:00', true, 30, 1500000, 176000, 110, 22, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-song-bike', 'biz-qt-phong-tap-song', 'Đi xe máy điện tới phòng tập', 'gsm', 'bike', 5000),
-  ('active', null, null, 600, '07:00', '22:00', true, 30, 2000000, 396000, 170, 36, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-mo-cuoituan', 'biz-qt-sach-mo', 'Đọc sách Chủ nhật', 'be', 'bike', 8000),
-  ('active', null, null, 800, '10:30', '14:00', true, 30, 950000, 858000, 280, 78, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-phuc-trua', 'biz-qt-com-tam-phuc', 'Cơm trưa Quận 8', 'grab', 'bike', 8000),
-  ('active', null, null, 800, '07:00', '22:00', true, 30, 2000000, 66000, 60, 6, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-phuc-toi', 'biz-qt-com-tam-phuc', 'Cơm tối gia đình', 'grab', 'car4', 8000),
-  ('active', null, null, 700, '17:00', '22:00', true, 30, 3000000, 572000, 230, 52, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-gocpho-toi', 'biz-qt-ca-phe-goc-pho', 'Cà phê tối Thanh Đa', 'grab', 'car4', 8000),
-  ('active', null, null, 700, '07:00', '22:00', true, 30, 1500000, 224000, 150, 28, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-gocpho-bike', 'biz-qt-ca-phe-goc-pho', 'Ghé quán bằng xe máy', 'be', 'bike', 5000),
-  ('active', null, null, 800, '07:00', '22:00', true, 30, 2500000, 484000, 200, 44, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-melam-cuoituan', 'biz-qt-banh-me-lam', 'Bánh sinh nhật cuối tuần', 'grab', 'car4', 8000),
-  ('active', null, null, 500, '07:00', '22:00', true, 30, 1500000, 517000, 210, 47, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-la-chieu', 'biz-qt-tra-quan-la', 'Trà chiều Chợ Lớn', 'be', 'bike', 8000),
-  ('active', null, null, 500, '07:00', '22:00', true, 30, 1000000, 160000, 100, 20, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-la-toi', 'biz-qt-tra-quan-la', 'Trà tối cuối tuần', 'gsm', 'bike', 5000),
-  ('active', null, null, 800, '05:30', '08:30', true, 30, 2000000, 418000, 160, 38, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-yoga-sang', 'biz-qt-yoga-an', 'Yoga sáng sớm', 'grab', 'bike', 8000),
-  ('active', null, null, 800, '07:00', '22:00', true, 30, 2500000, 286000, 130, 26, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-yoga-toi', 'biz-qt-yoga-an', 'Yoga sau giờ làm', 'grab', 'car4', 8000),
-  ('active', null, null, 700, '06:00', '10:00', true, 30, 1500000, 80000, 90, 10, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-pho-sang', 'biz-qt-pho-ha-thanh', 'Phở sáng', 'be', 'bike', 5000),
-  ('active', null, null, 700, '19:00', '23:00', true, 30, 850000, 770000, 220, 70, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-pho-toi', 'biz-qt-pho-ha-thanh', 'Phở đêm', 'grab', 'bike', 8000),
-  ('active', null, null, 1000, '07:00', '22:00', true, 30, 2000000, 363000, 150, 33, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-vuon-cuoituan', 'biz-qt-ca-phe-vuon-nha', 'Cuối tuần ở Vườn Nhà', 'gsm', 'car4', 8000),
-  ('active', null, null, 800, '07:00', '22:00', true, 30, 1500000, 328000, 190, 41, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-bendoc-sv', 'biz-qt-sach-ben-doc', 'Sinh viên đọc sách', 'be', 'bike', 5000),
-  ('active', null, null, 800, '07:00', '22:00', true, 30, 2000000, 132000, 90, 12, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-bendoc-nhom', 'biz-qt-sach-ben-doc', 'Đi nhóm đến nhà sách', 'grab', 'car4', 8000),
-  ('active', null, null, 600, '06:00', '10:00', true, 30, 780000, 704000, 230, 64, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-thanh-sang', 'biz-qt-banh-cuon-thanh', 'Bánh cuốn sáng', 'be', 'bike', 8000),
-  ('active', null, null, 600, '07:00', '22:00', true, 30, 1500000, 506000, 200, 46, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-dao-chieu', 'biz-qt-tra-dao-pho', 'Trà đào buổi chiều', 'grab', 'bike', 8000),
-  ('active', null, null, 600, '07:00', '22:00', true, 30, 1000000, 144000, 100, 18, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-dao-toi', 'biz-qt-tra-dao-pho', 'Trà tối Gò Vấp', 'be', 'bike', 5000),
-  ('active', null, null, 800, '17:00', '21:30', true, 30, 2000000, 385000, 150, 35, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-lua-toi', 'biz-qt-quyen-anh-lua', 'Tập tối Tân Phú', 'grab', 'bike', 8000),
-  ('active', null, null, 500, '07:00', '22:00', true, 30, 2000000, 550000, 210, 50, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-loinho-sang', 'biz-qt-ca-phe-loi-nho', 'Cà phê sáng An Phú', 'grab', 'bike', 8000),
-  ('active', null, null, 500, '07:00', '22:00', true, 30, 2000000, 220000, 110, 20, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-loinho-nhom', 'biz-qt-ca-phe-loi-nho', 'Họp nhóm ở Lối Nhỏ', 'grab', 'car4', 8000),
-  ('active', null, null, 600, '07:00', '22:00', true, 30, 1500000, 473000, 200, 43, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-bosua-chieu', 'biz-qt-banh-bo-sua', 'Bánh chiều Phú Mỹ Hưng', 'be', 'bike', 8000),
-  ('active', null, null, 600, '07:00', '22:00', true, 30, 2000000, 165000, 90, 15, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-bosua-dat', 'biz-qt-banh-bo-sua', 'Đặt bánh cuối tuần', 'gsm', 'car4', 8000),
-  ('active', null, null, 1000, '07:00', '22:00', true, 30, 1500000, 429000, 180, 39, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-sau-trua', 'biz-qt-com-nha-sau', 'Cơm trưa Nhà Bè', 'grab', 'bike', 8000),
-  ('paused', null, 'business', 1000, '07:00', '22:00', true, 30, 1000000, 168000, 120, 21, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-sau-toi', 'biz-qt-com-nha-sau', 'Cơm tối công nhân', 'be', 'bike', 5000),
-  ('paused', null, 'frego', 500, '07:00', '22:00', true, 30, 3000000, 533000, 300, 41, '2026-10-31T17:00:00.000Z', '2026-12-25T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-xinh-noel', 'biz-qt-nail-xinh', 'Ưu đãi Noel', 'grab', 'bike', 10000)
-on conflict (id) do update set status = excluded.status, reject_reason = excluded.reject_reason, paused_by = excluded.paused_by, radius_m = excluded.radius_m, hours_from = excluded.hours_from, hours_to = excluded.hours_to, only_open_hours = excluded.only_open_hours, daily_cap = excluded.daily_cap, budget = excluded.budget, spent = excluded.spent, issued_count = excluded.issued_count, used_count = excluded.used_count, starts_at = excluded.starts_at, ends_at = excluded.ends_at, image_url = excluded.image_url, submitted_at = excluded.submitted_at, approved_at = excluded.approved_at, created_at = excluded.created_at, business_id = excluded.business_id, name = excluded.name, provider_id = excluded.provider_id, vehicle_class = excluded.vehicle_class, amount = excluded.amount;
+-- campaigns (47)
+insert into public.campaigns (status, reject_reason, paused_by, ad_view_count, radius_m, hours_from, hours_to, only_open_hours, daily_cap, budget, spent, issued_count, used_count, starts_at, ends_at, image_url, submitted_at, approved_at, created_at, id, business_id, name, provider_id, vehicle_class, amount) values
+  ('active', null, null, 86, 500, '13:00', '19:00', true, 40, 10000000, 7176000, 980, 312, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-30T03:00:00.000Z', '2026-10-31T02:00:00.000Z', '2026-10-30T02:30:00.000Z', 'cp-may-chieu', 'biz-cafe-may', 'Khách chiều quanh Chợ Bến Thành', 'grab', 'car4', 20000),
+  ('paused', null, 'business', 0, 500, '07:00', '22:00', true, 30, 3000000, 962000, 260, 74, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-30T03:00:00.000Z', '2026-10-31T02:00:00.000Z', '2026-10-30T02:30:00.000Z', 'cp-may-xe-may', 'biz-cafe-may', 'Xe máy cuối tuần', 'be', 'bike', 10000),
+  ('pending', null, null, 0, 800, '07:00', '22:00', true, 30, 4000000, 0, 0, 0, '2026-11-30T17:00:00.000Z', '2026-12-31T16:59:00.000Z', null, '2026-11-22T08:45:00.000Z', null, '2026-10-30T02:30:00.000Z', 'cp-may-mon-moi', 'biz-cafe-may', 'Khai trương món mới', 'gsm', 'bike', 15000),
+  ('rejected', 'ảnh có số điện thoại và mã QR.', null, 0, 500, '07:00', '22:00', true, 30, 5000000, 0, 0, 0, '2026-12-19T17:00:00.000Z', '2026-12-26T16:59:00.000Z', null, '2026-11-21T13:00:00.000Z', null, '2026-10-30T02:30:00.000Z', 'cp-may-giang-sinh', 'biz-cafe-may', 'Ưu đãi Giáng sinh', 'grab', 'car4', 25000),
+  ('active', null, null, 0, 1000, '06:00', '21:00', true, 30, 6000000, 2860000, 640, 220, '2026-10-31T17:00:00.000Z', '2026-12-15T16:59:00.000Z', null, '2026-10-30T03:00:00.000Z', '2026-10-31T02:00:00.000Z', '2026-10-30T02:30:00.000Z', 'cp-bun-trua', 'biz-bun-ngo-nho', 'Bữa trưa phố đi bộ', 'grab', 'bike', 10000),
+  ('active', null, null, 0, 300, '08:00', '21:00', true, 30, 3000000, 1170000, 300, 90, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-30T03:00:00.000Z', '2026-10-31T02:00:00.000Z', '2026-10-30T02:30:00.000Z', 'cp-tra-sen', 'biz-tra-sen', 'Trà chiều Bến Thành', 'be', 'bike', 10000),
+  ('pending', null, null, 0, 300, '07:00', '22:00', true, 30, 5000000, 0, 0, 0, '2026-11-30T17:00:00.000Z', '2026-12-31T16:59:00.000Z', null, '2026-11-22T06:45:00.000Z', null, '2026-10-30T02:30:00.000Z', 'cp-tra-sen-cuoi-tuan', 'biz-tra-sen', 'Trà chiều cuối tuần', 'be', 'bike', 10000),
+  ('active', null, null, 0, 600, '07:00', '22:00', true, 30, 4000000, 1404000, 410, 78, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-30T03:00:00.000Z', '2026-10-31T02:00:00.000Z', '2026-10-30T02:30:00.000Z', 'cp-sach-gio', 'biz-sach-gio', 'Đọc sách cuối tuần', 'be', 'bike', 15000),
+  ('active', null, null, 0, 600, '07:00', '22:00', true, 30, 6000000, 2160000, 520, 120, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-30T03:00:00.000Z', '2026-10-31T02:00:00.000Z', '2026-10-30T02:30:00.000Z', 'cp-tap-nhip', 'biz-tap-nhip', 'Tập tối Landmark', 'gsm', 'car4', 15000),
+  ('pending', null, null, 0, 600, '07:00', '22:00', true, 30, 5000000, 0, 0, 0, '2026-11-30T17:00:00.000Z', '2026-12-31T16:59:00.000Z', null, '2026-11-22T05:45:00.000Z', null, '2026-10-30T02:30:00.000Z', 'cp-tap-sang', 'biz-tap-nhip', 'Tập sáng', 'grab', 'bike', 15000),
+  ('active', null, null, 0, 500, '07:00', '22:00', true, 30, 3000000, 1066000, 330, 82, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-30T03:00:00.000Z', '2026-10-31T02:00:00.000Z', '2026-10-30T02:30:00.000Z', 'cp-banh-moc', 'biz-banh-moc', 'Bánh nóng buổi sáng', 'be', 'bike', 10000),
+  ('ended', null, null, 0, 300, '07:00', '22:00', true, 20, 2000000, 1677000, 410, 129, '2026-09-30T17:00:00.000Z', '2026-10-31T16:59:00.000Z', null, '2026-09-28T03:00:00.000Z', '2026-09-29T02:00:00.000Z', '2026-09-28T02:30:00.000Z', 'cp-may-thang-10', 'biz-cafe-may', 'Thử nghiệm tháng 10', 'grab', 'bike', 10000),
+  ('active', null, null, 0, 600, '07:00', '22:00', true, 30, 4000000, 528000, 210, 48, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-song-chieu', 'biz-qt-ca-phe-song', 'Chiều cuối tuần Phú Mỹ Hưng', 'grab', 'car4', 8000),
+  ('active', null, null, 0, 500, '07:00', '22:00', true, 30, 1500000, 240000, 140, 30, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-song-sang', 'biz-qt-ca-phe-song', 'Cà phê sáng đi làm', 'be', 'bike', 5000),
+  ('active', null, null, 0, 1000, '07:00', '22:00', true, 30, 2500000, 682000, 260, 62, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-bunbo-trua', 'biz-qt-bun-bo-ba-ba', 'Bún bò trưa Gò Vấp', 'grab', 'bike', 8000),
+  ('active', null, null, 0, 500, '07:00', '22:00', true, 30, 1000000, 924000, 300, 84, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-moclan-chieu', 'biz-qt-tra-moc-lan', 'Trà chiều Tân Phú', 'be', 'bike', 8000),
+  ('active', null, null, 0, 500, '06:00', '10:00', true, 30, 2000000, 440000, 240, 55, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-que-sang', 'biz-qt-banh-mi-que', 'Bánh mì sáng', 'be', 'bike', 5000),
+  ('active', null, null, 0, 800, '07:00', '22:00', true, 30, 1500000, 275000, 120, 25, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-que-trua', 'biz-qt-banh-mi-que', 'Ăn trưa văn phòng Quận 10', 'grab', 'bike', 8000),
+  ('active', null, null, 0, 800, '17:00', '21:00', true, 30, 3000000, 440000, 190, 40, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-song-toi', 'biz-qt-phong-tap-song', 'Tập tối Thủ Đức', 'gsm', 'car4', 8000),
+  ('active', null, null, 0, 600, '07:00', '22:00', true, 30, 1500000, 176000, 110, 22, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-song-bike', 'biz-qt-phong-tap-song', 'Đi xe máy điện tới phòng tập', 'gsm', 'bike', 5000),
+  ('active', null, null, 0, 600, '07:00', '22:00', true, 30, 2000000, 396000, 170, 36, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-mo-cuoituan', 'biz-qt-sach-mo', 'Đọc sách Chủ nhật', 'be', 'bike', 8000),
+  ('active', null, null, 0, 800, '10:30', '14:00', true, 30, 950000, 858000, 280, 78, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-phuc-trua', 'biz-qt-com-tam-phuc', 'Cơm trưa Quận 8', 'grab', 'bike', 8000),
+  ('active', null, null, 0, 800, '07:00', '22:00', true, 30, 2000000, 66000, 60, 6, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-phuc-toi', 'biz-qt-com-tam-phuc', 'Cơm tối gia đình', 'grab', 'car4', 8000),
+  ('active', null, null, 0, 700, '17:00', '22:00', true, 30, 3000000, 572000, 230, 52, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-gocpho-toi', 'biz-qt-ca-phe-goc-pho', 'Cà phê tối Thanh Đa', 'grab', 'car4', 8000),
+  ('active', null, null, 0, 700, '07:00', '22:00', true, 30, 1500000, 224000, 150, 28, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-gocpho-bike', 'biz-qt-ca-phe-goc-pho', 'Ghé quán bằng xe máy', 'be', 'bike', 5000),
+  ('active', null, null, 0, 800, '07:00', '22:00', true, 30, 2500000, 484000, 200, 44, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-melam-cuoituan', 'biz-qt-banh-me-lam', 'Bánh sinh nhật cuối tuần', 'grab', 'car4', 8000),
+  ('active', null, null, 0, 500, '07:00', '22:00', true, 30, 1500000, 517000, 210, 47, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-la-chieu', 'biz-qt-tra-quan-la', 'Trà chiều Chợ Lớn', 'be', 'bike', 8000),
+  ('active', null, null, 0, 500, '07:00', '22:00', true, 30, 1000000, 160000, 100, 20, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-la-toi', 'biz-qt-tra-quan-la', 'Trà tối cuối tuần', 'gsm', 'bike', 5000),
+  ('active', null, null, 0, 800, '05:30', '08:30', true, 30, 2000000, 418000, 160, 38, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-yoga-sang', 'biz-qt-yoga-an', 'Yoga sáng sớm', 'grab', 'bike', 8000),
+  ('active', null, null, 0, 800, '07:00', '22:00', true, 30, 2500000, 286000, 130, 26, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-yoga-toi', 'biz-qt-yoga-an', 'Yoga sau giờ làm', 'grab', 'car4', 8000),
+  ('active', null, null, 0, 700, '06:00', '10:00', true, 30, 1500000, 80000, 90, 10, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-pho-sang', 'biz-qt-pho-ha-thanh', 'Phở sáng', 'be', 'bike', 5000),
+  ('active', null, null, 0, 700, '19:00', '23:00', true, 30, 850000, 770000, 220, 70, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-pho-toi', 'biz-qt-pho-ha-thanh', 'Phở đêm', 'grab', 'bike', 8000),
+  ('active', null, null, 0, 1000, '07:00', '22:00', true, 30, 2000000, 363000, 150, 33, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-vuon-cuoituan', 'biz-qt-ca-phe-vuon-nha', 'Cuối tuần ở Vườn Nhà', 'gsm', 'car4', 8000),
+  ('active', null, null, 0, 800, '07:00', '22:00', true, 30, 1500000, 328000, 190, 41, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-bendoc-sv', 'biz-qt-sach-ben-doc', 'Sinh viên đọc sách', 'be', 'bike', 5000),
+  ('active', null, null, 0, 800, '07:00', '22:00', true, 30, 2000000, 132000, 90, 12, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-bendoc-nhom', 'biz-qt-sach-ben-doc', 'Đi nhóm đến nhà sách', 'grab', 'car4', 8000),
+  ('active', null, null, 0, 600, '06:00', '10:00', true, 30, 780000, 704000, 230, 64, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-thanh-sang', 'biz-qt-banh-cuon-thanh', 'Bánh cuốn sáng', 'be', 'bike', 8000),
+  ('active', null, null, 0, 600, '07:00', '22:00', true, 30, 1500000, 506000, 200, 46, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-dao-chieu', 'biz-qt-tra-dao-pho', 'Trà đào buổi chiều', 'grab', 'bike', 8000),
+  ('active', null, null, 0, 600, '07:00', '22:00', true, 30, 1000000, 144000, 100, 18, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-dao-toi', 'biz-qt-tra-dao-pho', 'Trà tối Gò Vấp', 'be', 'bike', 5000),
+  ('active', null, null, 0, 800, '17:00', '21:30', true, 30, 2000000, 385000, 150, 35, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-lua-toi', 'biz-qt-quyen-anh-lua', 'Tập tối Tân Phú', 'grab', 'bike', 8000),
+  ('active', null, null, 0, 500, '07:00', '22:00', true, 30, 2000000, 550000, 210, 50, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-loinho-sang', 'biz-qt-ca-phe-loi-nho', 'Cà phê sáng An Phú', 'grab', 'bike', 8000),
+  ('active', null, null, 0, 500, '07:00', '22:00', true, 30, 2000000, 220000, 110, 20, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-loinho-nhom', 'biz-qt-ca-phe-loi-nho', 'Họp nhóm ở Lối Nhỏ', 'grab', 'car4', 8000),
+  ('active', null, null, 0, 600, '07:00', '22:00', true, 30, 1500000, 473000, 200, 43, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-bosua-chieu', 'biz-qt-banh-bo-sua', 'Bánh chiều Phú Mỹ Hưng', 'be', 'bike', 8000),
+  ('active', null, null, 0, 600, '07:00', '22:00', true, 30, 2000000, 165000, 90, 15, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-bosua-dat', 'biz-qt-banh-bo-sua', 'Đặt bánh cuối tuần', 'gsm', 'car4', 8000),
+  ('active', null, null, 0, 1000, '07:00', '22:00', true, 30, 1500000, 429000, 180, 39, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-sau-trua', 'biz-qt-com-nha-sau', 'Cơm trưa Nhà Bè', 'grab', 'bike', 8000),
+  ('paused', null, 'business', 0, 1000, '07:00', '22:00', true, 30, 1000000, 168000, 120, 21, '2026-10-31T17:00:00.000Z', '2026-11-30T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-sau-toi', 'biz-qt-com-nha-sau', 'Cơm tối công nhân', 'be', 'bike', 5000),
+  ('paused', null, 'frego', 0, 500, '07:00', '22:00', true, 30, 3000000, 533000, 300, 41, '2026-10-31T17:00:00.000Z', '2026-12-25T16:59:00.000Z', null, '2026-10-29T03:00:00.000Z', '2026-10-30T02:00:00.000Z', '2026-10-29T02:30:00.000Z', 'cp-qt-xinh-noel', 'biz-qt-nail-xinh', 'Ưu đãi Noel', 'grab', 'bike', 10000),
+  ('pending', null, null, 0, 500, '06:00', '10:00', true, 30, 1000000, 0, 0, 0, '2026-11-30T17:00:00.000Z', '2026-12-31T16:59:00.000Z', null, '2026-11-21T08:20:00.000Z', '2026-11-16T02:00:00.000Z', '2026-11-15T03:00:00.000Z', 'cp-qt-thaomoc-sang', 'biz-qt-tra-thao-moc', 'Bữa sáng gần trường', 'grab', 'bike', 10000)
+on conflict (id) do update set status = excluded.status, reject_reason = excluded.reject_reason, paused_by = excluded.paused_by, ad_view_count = excluded.ad_view_count, radius_m = excluded.radius_m, hours_from = excluded.hours_from, hours_to = excluded.hours_to, only_open_hours = excluded.only_open_hours, daily_cap = excluded.daily_cap, budget = excluded.budget, spent = excluded.spent, issued_count = excluded.issued_count, used_count = excluded.used_count, starts_at = excluded.starts_at, ends_at = excluded.ends_at, image_url = excluded.image_url, submitted_at = excluded.submitted_at, approved_at = excluded.approved_at, created_at = excluded.created_at, business_id = excluded.business_id, name = excluded.name, provider_id = excluded.provider_id, vehicle_class = excluded.vehicle_class, amount = excluded.amount;
 
--- campaign_events (17)
+-- campaign_events (19)
 insert into public.campaign_events (id, campaign_id, at, text) values
-  ('ce-1', 'cp-may-chieu', '2026-11-22T01:00:00.000Z', 'Ví còn dưới 1.500.000đ, Frego đã gửi email nhắc nạp'),
+  ('ce-1', 'cp-may-chieu', '2026-11-22T02:00:00.000Z', 'Frego nhắc nạp ví · số dư đủ khoảng 3 ngày.'),
   ('ce-2', 'cp-may-chieu', '2026-11-14T15:00:00.000Z', 'Ngày nhiều mã được dùng nhất: 21 mã'),
   ('ce-3', 'cp-may-chieu', '2026-11-06T03:00:00.000Z', 'Tăng ngân sách từ 8.000.000đ lên 10.000.000đ'),
   ('ce-4', 'cp-may-chieu', '2026-10-31T02:00:00.000Z', 'Frego duyệt, bắt đầu chạy từ 01/11'),
@@ -214,7 +225,9 @@ insert into public.campaign_events (id, campaign_id, at, text) values
   ('ce-may-t10-3', 'cp-may-thang-10', '2026-10-31T16:59:00.000Z', 'Kết thúc, 129 mã được dùng'),
   ('ce-qt-1', 'cp-qt-xinh-noel', '2026-11-20T03:00:00.000Z', 'Frego tạm dừng vì bị báo lỗi'),
   ('ce-qt-2', 'cp-qt-xinh-noel', '2026-10-30T02:00:00.000Z', 'Frego duyệt, bắt đầu chạy từ 01/11'),
-  ('ce-qt-3', 'cp-qt-sau-toi', '2026-11-18T14:00:00.000Z', 'Doanh nghiệp tạm dừng')
+  ('ce-qt-3', 'cp-qt-sau-toi', '2026-11-18T14:00:00.000Z', 'Doanh nghiệp tạm dừng'),
+  ('ce-qt-4', 'cp-qt-thaomoc-sang', '2026-11-16T02:00:00.000Z', 'Frego duyệt, bắt đầu chạy từ 01/12'),
+  ('ce-qt-5', 'cp-qt-thaomoc-sang', '2026-11-21T08:20:00.000Z', 'Quay lại chờ duyệt vì quán đổi địa chỉ')
 on conflict (id) do update set campaign_id = excluded.campaign_id, at = excluded.at, text = excluded.text;
 
 -- frego_codes (5)
@@ -250,23 +263,27 @@ insert into public.public_codes (provider_id, vehicle_classes, amount, percent, 
 on conflict (id) do update set provider_id = excluded.provider_id, vehicle_classes = excluded.vehicle_classes, amount = excluded.amount, percent = excluded.percent, max_amount = excluded.max_amount, min_fare = excluded.min_fare, requires_partner_id = excluded.requires_partner_id, airport_only = excluded.airport_only, notes = excluded.notes, conditions = excluded.conditions, source_name = excluded.source_name, source_url = excluded.source_url, source_title = excluded.source_title, last_checked_at = excluded.last_checked_at, expires_at = excluded.expires_at, status = excluded.status, ok_reports_24h = excluded.ok_reports_24h, bad_reports_24h = excluded.bad_reports_24h, used_count = excluded.used_count, created_at = excluded.created_at, code = excluded.code, title = excluded.title;
 
 -- trips (7)
-insert into public.trips (user_id, origin_label, origin_place_id, distance_km, duration_min, attached, chosen_service, estimate_low, estimate_high, compared_count, status, verdict, paid_amount, report_source, points_awarded, opened_at, code_used_at, reported_at, id, dest_place_id, dest_label, created_at) values
-  ('00000000-0000-4000-8000-000000000001', 'Landmark 81', 'landmark81', 5.8, 20, '[{"service":"be-bike","source":"frego","refId":"uv:uv-welcome","code":"FREGO20","label":"FREGO20","amount":20000}]', 'be-bike', 11000, 16000, 3, 'code_used', null, null, null, 0, '2026-11-22T10:41:00.000Z', '2026-11-22T11:05:00.000Z', null, 'trip-today', 'ben-thanh', 'Chợ Bến Thành', '2026-11-22T10:40:00.000Z'),
-  ('00000000-0000-4000-8000-000000000001', 'Phố đi bộ Nguyễn Huệ', 'nguyen-hue', 2.1, 9, '{}', null, null, null, 3, 'compared', null, null, null, 0, null, null, null, 'trip-yday-eve', 'ho-con-rua', 'Hồ Con Rùa', '2026-11-21T12:05:00.000Z'),
-  ('00000000-0000-4000-8000-000000000001', 'Nhà', 'nha-minh-anh', 5.8, 20, '{}', 'grab-car4', 75000, 86000, 3, 'reported', 'within', 78000, 'receipt', 50, '2026-11-21T01:16:00.000Z', '2026-11-21T01:40:00.000Z', '2026-11-21T01:52:00.000Z', 'trip-yday-am', 'cty-minh-anh', 'Công ty', '2026-11-21T01:15:00.000Z'),
-  ('00000000-0000-4000-8000-000000000001', 'Chợ Tân Định', 'cho-tan-dinh', 3.4, 13, '[{"service":"be-bike","source":"sponsor","refId":"cp:cp-banh-moc","code":"MOC4H8T","label":"Tiệm bánh Mộc","amount":10000}]', 'be-bike', 21000, 25000, 3, 'reported', 'within', 24000, 'amount', 50, '2026-11-20T05:31:00.000Z', '2026-11-20T05:50:00.000Z', '2026-11-20T06:10:00.000Z', 'trip-fri', 'nha-minh-anh', 'Nhà', '2026-11-20T05:30:00.000Z'),
-  ('00000000-0000-4000-8000-000000000004', 'Landmark 81', 'landmark81', 5.8, 20, '{}', 'be-bike', 21000, 26000, 3, 'reported', 'cheaper', null, 'tap', 10, '2026-11-22T10:06:00.000Z', '2026-11-22T10:28:00.000Z', '2026-11-22T10:32:00.000Z', 'trip-qt-qb-1', 'ben-thanh', 'Chợ Bến Thành', '2026-11-22T10:05:00.000Z'),
-  ('00000000-0000-4000-8000-000000000002', 'Phú Nhuận', null, 4.6, 17, '{}', 'grab-bike', 28000, 33000, 3, 'reported', 'pricier', null, 'tap', 10, '2026-11-18T12:21:00.000Z', '2026-11-18T12:30:00.000Z', '2026-11-18T12:45:00.000Z', 'trip-qt-gh-1', 'ben-thanh', 'Quận 1', '2026-11-18T12:20:00.000Z'),
-  ('00000000-0000-4000-8000-000000000003', 'Quận 7', null, 9.4, 28, '{}', 'gsm-bike', null, null, 2, 'reported', null, 41000, 'amount', 100, '2026-11-18T14:04:00.000Z', '2026-11-18T14:15:00.000Z', '2026-11-18T14:40:00.000Z', 'trip-qt-th-1', 'landmark81', 'Bình Thạnh', '2026-11-18T14:03:00.000Z')
-on conflict (id) do update set user_id = excluded.user_id, origin_label = excluded.origin_label, origin_place_id = excluded.origin_place_id, distance_km = excluded.distance_km, duration_min = excluded.duration_min, attached = excluded.attached, chosen_service = excluded.chosen_service, estimate_low = excluded.estimate_low, estimate_high = excluded.estimate_high, compared_count = excluded.compared_count, status = excluded.status, verdict = excluded.verdict, paid_amount = excluded.paid_amount, report_source = excluded.report_source, points_awarded = excluded.points_awarded, opened_at = excluded.opened_at, code_used_at = excluded.code_used_at, reported_at = excluded.reported_at, dest_place_id = excluded.dest_place_id, dest_label = excluded.dest_label, created_at = excluded.created_at;
+insert into public.trips (user_id, origin_label, origin_place_id, ad_viewed_at, distance_km, duration_min, attached, chosen_service, estimate_low, estimate_high, compared_count, status, verdict, paid_amount, report_source, points_awarded, opened_at, code_used_at, reported_at, id, dest_place_id, dest_label, created_at) values
+  ('00000000-0000-4000-8000-000000000001', 'Landmark 81', 'landmark81', null, 5.8, 20, '[{"service":"be-bike","source":"frego","refId":"uv:uv-welcome","code":"FREGO20","label":"FREGO20","amount":20000}]', 'be-bike', 11000, 16000, 3, 'code_used', null, null, null, 0, '2026-11-22T10:41:00.000Z', '2026-11-22T11:05:00.000Z', null, 'trip-today', 'ben-thanh', 'Chợ Bến Thành', '2026-11-22T10:40:00.000Z'),
+  ('00000000-0000-4000-8000-000000000001', 'Phố đi bộ Nguyễn Huệ', 'nguyen-hue', null, 2.1, 9, '[]', null, null, null, 3, 'compared', null, null, null, 0, null, null, null, 'trip-yday-eve', 'ho-con-rua', 'Hồ Con Rùa', '2026-11-21T12:05:00.000Z'),
+  ('00000000-0000-4000-8000-000000000001', 'Nhà', 'nha-minh-anh', null, 5.8, 20, '[]', 'grab-car4', 75000, 86000, 3, 'reported', 'within', 78000, 'receipt', 50, '2026-11-21T01:16:00.000Z', '2026-11-21T01:40:00.000Z', '2026-11-21T01:52:00.000Z', 'trip-yday-am', 'cty-minh-anh', 'Công ty', '2026-11-21T01:15:00.000Z'),
+  ('00000000-0000-4000-8000-000000000001', 'Chợ Tân Định', 'cho-tan-dinh', null, 3.4, 13, '[{"service":"be-bike","source":"sponsor","refId":"cp:cp-banh-moc","code":"MOC4H8T","label":"Tiệm bánh Mộc","amount":10000}]', 'be-bike', 21000, 25000, 3, 'reported', 'within', 24000, 'amount', 50, '2026-11-20T05:31:00.000Z', '2026-11-20T05:50:00.000Z', '2026-11-20T06:10:00.000Z', 'trip-fri', 'nha-minh-anh', 'Nhà', '2026-11-20T05:30:00.000Z'),
+  ('00000000-0000-4000-8000-000000000004', 'Landmark 81', 'landmark81', null, 5.8, 20, '[]', 'be-bike', 21000, 26000, 3, 'reported', 'cheaper', null, 'tap', 10, '2026-11-22T10:06:00.000Z', '2026-11-22T10:28:00.000Z', '2026-11-22T10:32:00.000Z', 'trip-qt-qb-1', 'ben-thanh', 'Chợ Bến Thành', '2026-11-22T10:05:00.000Z'),
+  ('00000000-0000-4000-8000-000000000002', 'Phú Nhuận', null, null, 4.6, 17, '[]', 'grab-bike', 28000, 33000, 3, 'reported', 'pricier', null, 'tap', 10, '2026-11-18T12:21:00.000Z', '2026-11-18T12:30:00.000Z', '2026-11-18T12:45:00.000Z', 'trip-qt-gh-1', 'ben-thanh', 'Quận 1', '2026-11-18T12:20:00.000Z'),
+  ('00000000-0000-4000-8000-000000000003', 'Quận 7', null, null, 9.4, 28, '[]', 'gsm-bike', null, null, 2, 'reported', null, 41000, 'amount', 100, '2026-11-18T14:04:00.000Z', '2026-11-18T14:15:00.000Z', '2026-11-18T14:40:00.000Z', 'trip-qt-th-1', 'landmark81', 'Bình Thạnh', '2026-11-18T14:03:00.000Z')
+on conflict (id) do update set user_id = excluded.user_id, origin_label = excluded.origin_label, origin_place_id = excluded.origin_place_id, ad_viewed_at = excluded.ad_viewed_at, distance_km = excluded.distance_km, duration_min = excluded.duration_min, attached = excluded.attached, chosen_service = excluded.chosen_service, estimate_low = excluded.estimate_low, estimate_high = excluded.estimate_high, compared_count = excluded.compared_count, status = excluded.status, verdict = excluded.verdict, paid_amount = excluded.paid_amount, report_source = excluded.report_source, points_awarded = excluded.points_awarded, opened_at = excluded.opened_at, code_used_at = excluded.code_used_at, reported_at = excluded.reported_at, dest_place_id = excluded.dest_place_id, dest_label = excluded.dest_label, created_at = excluded.created_at;
 
--- points_ledger (12)
+-- points_ledger (16)
 insert into public.points_ledger (id, user_id, delta, reason, trip_id, created_at) values
   ('pe-1', '00000000-0000-4000-8000-000000000001', 50, 'Nhập số tiền chuyến Be, trả 24.000đ', 'trip-fri', '2026-11-20T06:10:00.000Z'),
   ('pe-2', '00000000-0000-4000-8000-000000000001', 10, 'Báo giá một chạm, Grab ô tô', null, '2026-11-19T02:00:00.000Z'),
   ('pe-3', '00000000-0000-4000-8000-000000000001', 10, 'Báo giá một chạm, Be xe máy', null, '2026-11-15T11:00:00.000Z'),
   ('pe-4', '00000000-0000-4000-8000-000000000001', 50, 'Biên nhận email, Grab ô tô 78.000đ', 'trip-yday-am', '2026-11-12T02:00:00.000Z'),
-  ('pe-0', '00000000-0000-4000-8000-000000000001', 1130, 'Điểm tích lũy trước đó', null, '2026-10-31T17:00:00.000Z'),
+  ('pe-ref-hung', '00000000-0000-4000-8000-000000000001', 200, 'Giới thiệu bạn bè: Hùng T.', null, '2026-11-18T11:20:00.000Z'),
+  ('pe-ref-lan', '00000000-0000-4000-8000-000000000001', 200, 'Giới thiệu bạn bè: Lan N.', null, '2026-11-12T01:30:00.000Z'),
+  ('pe-0', '00000000-0000-4000-8000-000000000001', 730, 'Điểm tích lũy trước đó', null, '2026-10-31T17:00:00.000Z'),
+  ('pe-lan-ref', '00000000-0000-4000-8000-0000000000c1', 100, 'Nhập mã giới thiệu của Minh A.', null, '2026-11-12T01:30:00.000Z'),
+  ('pe-hung-ref', '00000000-0000-4000-8000-0000000000c2', 100, 'Nhập mã giới thiệu của Minh A.', null, '2026-11-18T11:20:00.000Z'),
   ('pe-qt-gh-0', '00000000-0000-4000-8000-000000000002', 580, 'Điểm tích lũy trước đó', null, '2026-10-31T17:00:00.000Z'),
   ('pe-qt-gh-1', '00000000-0000-4000-8000-000000000002', 50, 'Nhập số tiền chuyến Be, trả 22.000đ', null, '2026-11-10T05:30:00.000Z'),
   ('pe-qt-gh-2', '00000000-0000-4000-8000-000000000002', 10, 'Báo giá một chạm, Grab xe máy', 'trip-qt-gh-1', '2026-11-18T12:45:00.000Z'),
@@ -278,7 +295,7 @@ on conflict (id) do update set user_id = excluded.user_id, delta = excluded.delt
 
 -- notifications (5)
 insert into public.notifications (id, user_id, category, kind, icon, tone, logo, title, body, cta, link, created_at, read_at) values
-  ('nt-used', '00000000-0000-4000-8000-000000000001', 'trip', 'code_used', 'receipt', 'tint', 'be', 'Mã FREGO20 đã được dùng cho chuyến Be', 'Giá thật tiết kiệm được bao nhiêu? Báo giá để được cộng điểm.', 'Báo giá ›', '/bao-gia/trip-today', '2026-11-22T11:05:00.000Z', null),
+  ('nt-used', '00000000-0000-4000-8000-000000000001', 'trip', 'code_used', 'receipt', 'tint', 'be', 'Chuyến Be với mã FREGO20 thế nào?', 'Bạn vừa mở app Be kèm mã FREGO20. Báo giá thật để được cộng điểm.', 'Báo giá ›', '/bao-gia/trip-today', '2026-11-22T11:05:00.000Z', null),
   ('nt-gift', '00000000-0000-4000-8000-000000000001', 'voucher', 'gift', 'gift', 'deal', 'cafe', 'Cà phê Mây tặng bạn voucher −20.000đ', 'Dùng cho chuyến Grab ô tô đến khu Chợ Bến Thành, hạn 30/11.', 'Xem mã ›', '/voucher/uv-may7k2q', '2026-11-22T08:20:00.000Z', null),
   ('nt-card', '00000000-0000-4000-8000-000000000001', 'voucher', 'card_match', 'card2', 'deal', 'grab', 'Mã mới hợp thẻ VPBank của bạn', 'VPBTRANSPORT giảm 15.000đ cho chuyến GrabBike, GrabCar từ 50.000đ.', 'Chi tiết ›', '/ma/pc-vpb', '2026-11-22T02:12:00.000Z', null),
   ('nt-points', '00000000-0000-4000-8000-000000000001', 'trip', 'points', 'sparkplus', 'tint', 'frego', 'Bạn được cộng 50 điểm', 'Cảm ơn bạn đã báo giá chuyến Grab ô tô Nhà → Công ty. Bạn đang có 1.250 điểm.', 'Đổi voucher ›', '/diem-thuong', '2026-11-21T01:52:00.000Z', '2026-11-21T02:00:00.000Z'),
@@ -288,13 +305,13 @@ on conflict (id) do update set user_id = excluded.user_id, category = excluded.c
 -- wallet_transactions (12)
 insert into public.wallet_transactions (id, business_id, kind, amount, note, status, reference, created_at) values
   ('wt-1', 'biz-cafe-may', 'deduction', -437000, 'Mã được dùng ngày 21/11 · 19 mã Grab ô tô', 'done', null, '2026-11-21T17:05:00.000Z'),
-  ('wt-2', 'biz-cafe-may', 'topup', 5000000, 'Nạp chuyển khoản', 'pending', 'FREGO CPM1024', '2026-11-21T09:20:00.000Z'),
+  ('wt-2', 'biz-cafe-may', 'topup', 5000000, 'Nạp chuyển khoản', 'pending', 'FREGO CPM1024-2', '2026-11-21T09:20:00.000Z'),
   ('wt-3', 'biz-cafe-may', 'deduction', -299000, 'Mã được dùng ngày 20/11 · 13 mã Grab ô tô', 'done', null, '2026-11-20T17:05:00.000Z'),
   ('wt-4', 'biz-cafe-may', 'deduction', -253000, 'Mã được dùng ngày 19/11 · 11 mã Grab ô tô', 'done', null, '2026-11-19T17:05:00.000Z'),
-  ('wt-5', 'biz-cafe-may', 'topup', 2000000, 'Tự nạp tiền · Số dư xuống dưới 500.000đ', 'done', 'Thẻ đã lưu', '2026-11-18T17:06:00.000Z'),
+  ('wt-5', 'biz-cafe-may', 'topup', 2000000, 'Nạp chuyển khoản', 'done', 'FREGO CPM1024-1', '2026-11-19T01:06:00.000Z'),
   ('wt-6', 'biz-cafe-may', 'deduction', -276000, 'Mã được dùng ngày 18/11 · 12 mã Grab ô tô', 'done', null, '2026-11-18T17:05:00.000Z'),
-  ('wt-ops-tse-0451', 'biz-tra-sen', 'topup', 2000000, 'Nạp chuyển khoản', 'pending', 'FREGO TSE1040', '2026-11-21T04:02:00.000Z'),
-  ('wt-ops-bnn-0317', 'biz-bun-ngo-nho', 'topup', 3000000, 'Nạp chuyển khoản', 'done', 'FREGO BNN1031', '2026-11-21T02:40:00.000Z'),
+  ('wt-ops-tse-0451', 'biz-tra-sen', 'topup', 2000000, 'Nạp chuyển khoản', 'pending', 'FREGO TSE1040-1', '2026-11-21T04:02:00.000Z'),
+  ('wt-ops-bnn-0317', 'biz-bun-ngo-nho', 'topup', 3000000, 'Nạp chuyển khoản', 'done', 'FREGO BNN1031-1', '2026-11-21T02:40:00.000Z'),
   ('wt-ops-bnn-1122', 'biz-bun-ngo-nho', 'deduction', -182000, 'Mã được dùng ngày 21/11 · 14 mã Grab xe máy', 'done', null, '2026-11-21T17:05:00.000Z'),
   ('wt-ops-tbm-1122', 'biz-banh-moc', 'deduction', -117000, 'Mã được dùng ngày 21/11 · 9 mã Be xe máy', 'done', null, '2026-11-21T17:05:00.000Z'),
   ('wt-ops-tse-1122', 'biz-tra-sen', 'deduction', -91000, 'Mã được dùng ngày 21/11 · 7 mã Be xe máy', 'done', null, '2026-11-21T17:05:00.000Z'),
@@ -305,19 +322,32 @@ on conflict (id) do update set business_id = excluded.business_id, kind = exclud
 insert into public.invoices (id, business_id, month, amount, status, issued_at) values
   ('inv-2026-11', 'biz-cafe-may', '2026-11', 8138000, 'draft', null),
   ('inv-2026-10', 'biz-cafe-may', '2026-10', 1677000, 'issued', '2026-11-01T01:00:00.000Z'),
-  ('inv-bnn-2026-11', 'biz-bun-ngo-nho', '2026-11', 3263000, 'draft', null),
+  ('inv-bnn-2026-11', 'biz-bun-ngo-nho', '2026-11', 2860000, 'draft', null),
   ('inv-bnn-2026-10', 'biz-bun-ngo-nho', '2026-10', 2418000, 'issued', '2026-11-01T01:00:00.000Z')
 on conflict (id) do update set business_id = excluded.business_id, month = excluded.month, amount = excluded.amount, status = excluded.status, issued_at = excluded.issued_at;
 
 -- support_tickets (6)
 insert into public.support_tickets (id, requester_name, requester_kind, topic, subject, status, due_at, created_at) values
-  ('st-1', 'Gia Huy', 'user', 'points', 'Chưa được cộng điểm báo giá', 'open', null, '2026-11-22T01:30:00.000Z'),
+  ('st-1043', 'Gia Huy', 'user', 'points', 'Chưa được cộng điểm báo giá', 'open', null, '2026-11-22T01:30:00.000Z'),
   ('st-1042', 'Minh Anh', 'user', 'code', 'Mã FREGO20 báo hết hạn khi nhập', 'open', null, '2026-11-22T10:35:00.000Z'),
   ('st-1041', 'Tiệm trà Sen', 'business', 'billing', 'Đã chuyển khoản nhưng ví chưa cộng', 'pending', null, '2026-11-22T09:45:00.000Z'),
   ('st-1040', 'Quốc Bảo', 'user', 'data_delete', 'Xin xóa dữ liệu tài khoản', 'pending', '2026-12-21T13:10:00.000Z', '2026-11-21T13:10:00.000Z'),
   ('st-1039', 'Phòng tập Nhịp', 'business', 'other', 'Hỏi lý do chiến dịch bị từ chối', 'done', null, '2026-11-21T08:20:00.000Z'),
   ('st-1038', 'Gia Huy', 'user', 'points', 'Báo giá không được cộng điểm', 'done', null, '2026-11-20T03:05:00.000Z')
 on conflict (id) do update set requester_name = excluded.requester_name, requester_kind = excluded.requester_kind, topic = excluded.topic, subject = excluded.subject, status = excluded.status, due_at = excluded.due_at, created_at = excluded.created_at;
+
+-- ticket_messages (9)
+insert into public.ticket_messages (id, ticket_id, author_kind, author_name, body, created_at) values
+  ('tm-1043-1', 'st-1043', 'requester', 'Gia Huy', 'Hôm qua mình báo giá chuyến Grab xe máy về Chợ Bến Thành mà chưa thấy cộng điểm.', '2026-11-22T01:30:00.000Z'),
+  ('tm-1042-1', 'st-1042', 'requester', 'Minh Anh', 'Mình nhập FREGO20 trong app Be thì báo mã hết hạn, nhưng trong Ví Frego vẫn còn hạn tới 30/11.', '2026-11-22T10:35:00.000Z'),
+  ('tm-1041-1', 'st-1041', 'requester', 'Tiệm trà Sen', 'Sáng 21/11 tiệm đã chuyển khoản 2.000.000đ, nội dung FREGO TSE1040-1, mà ví vẫn chưa cộng.', '2026-11-22T09:45:00.000Z'),
+  ('tm-1041-2', 'st-1041', 'admin', 'Kế toán Frego', 'Frego đang đối chiếu sao kê, sẽ cộng vào ví ngay khi thấy giao dịch. Tiệm gửi giúp ảnh biên lai chuyển khoản nhé.', '2026-11-22T10:05:00.000Z'),
+  ('tm-1040-1', 'st-1040', 'requester', 'Quốc Bảo', 'Mình muốn xóa tài khoản Frego và toàn bộ dữ liệu.', '2026-11-21T13:10:00.000Z'),
+  ('tm-1039-1', 'st-1039', 'requester', 'Phòng tập Nhịp', 'Chiến dịch Tập sáng bị từ chối, cho mình hỏi lý do cụ thể.', '2026-11-21T08:20:00.000Z'),
+  ('tm-1039-2', 'st-1039', 'admin', 'Vận hành Frego', 'Ảnh chiến dịch có số điện thoại nên chưa duyệt được. Bạn đổi ảnh khác rồi gửi lại, Frego duyệt trong 1 ngày làm việc.', '2026-11-21T09:02:00.000Z'),
+  ('tm-1038-1', 'st-1038', 'requester', 'Gia Huy', 'Mình nhập số tiền chuyến Be 22.000đ nhưng không được cộng điểm.', '2026-11-20T03:05:00.000Z'),
+  ('tm-1038-2', 'st-1038', 'admin', 'Hỗ trợ Frego', 'Frego đã cộng 50 điểm cho chuyến này. Cảm ơn bạn đã báo.', '2026-11-20T03:30:00.000Z')
+on conflict (id) do update set ticket_id = excluded.ticket_id, author_kind = excluded.author_kind, author_name = excluded.author_name, body = excluded.body, created_at = excluded.created_at;
 
 -- audit_logs (9)
 insert into public.audit_logs (id, actor_name, actor_role, action, created_at) values
@@ -332,10 +362,11 @@ insert into public.audit_logs (id, actor_name, actor_role, action, created_at) v
   ('al-ops-bg-1118', 'Vận hành Frego', 'ops', 'Sửa bảng giá Be xe máy TP.HCM: cập nhật theo 1.410 báo giá', '2026-11-18T02:00:00.000Z')
 on conflict (id) do update set actor_name = excluded.actor_name, actor_role = excluded.actor_role, action = excluded.action, created_at = excluded.created_at;
 
--- broadcasts (2)
+-- broadcasts (3)
 insert into public.broadcasts (id, title, body, audience, scheduled_at, status, recipients, created_at) values
   ('bc-gsm-25', 'Green SM giảm 25% cả tuần', 'Green SM tự giảm 25% mọi chuyến, không cần mã, đến hết 28/02/2027.', 'promo', '2026-11-20T10:30:00.000Z', 'sent', 1880, '2026-11-19T03:00:00.000Z'),
-  ('bc-grab-cuoi-tuan', 'Grab giảm 20% cuối tuần', 'Mã GRABCUOITUAN cho GrabCar từ 100.000đ, đến hết Chủ nhật.', 'promo', '2026-11-28T10:30:00.000Z', 'draft', 0, '2026-11-22T09:10:00.000Z')
+  ('bc-grab-cuoi-tuan', 'Grab giảm 20% cuối tuần', 'Mã GRABCUOITUAN cho GrabCar từ 100.000đ, đến hết Chủ nhật.', 'promo', '2026-11-28T10:30:00.000Z', 'draft', 0, '2026-11-22T09:10:00.000Z'),
+  ('bc-v32-be-cuoi-tuan', 'Cuối tuần đi Be −10.000đ', 'Be giảm 10.000đ chuyến xe máy thứ Bảy và Chủ nhật.', 'promo', '2026-11-22T02:00:00.000Z', 'scheduled', 1880, '2026-11-21T08:00:00.000Z')
 on conflict (id) do update set title = excluded.title, body = excluded.body, audience = excluded.audience, scheduled_at = excluded.scheduled_at, status = excluded.status, recipients = excluded.recipients, created_at = excluded.created_at;
 
 -- stats (254)
@@ -368,22 +399,22 @@ insert into public.stats (id, scope, metric, period, key, value, sort) values
   ('biz:biz-cafe-may|arrivals_daily|2026-11|2026-11-20', 'biz:biz-cafe-may', 'arrivals_daily', '2026-11', '2026-11-20', 13, 19),
   ('biz:biz-cafe-may|arrivals_daily|2026-11|2026-11-21', 'biz:biz-cafe-may', 'arrivals_daily', '2026-11', '2026-11-21', 19, 20),
   ('biz:biz-cafe-may|arrivals_daily|2026-11|2026-11-22', 'biz:biz-cafe-may', 'arrivals_daily', '2026-11', '2026-11-22', 17, 21),
-  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|7', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '7', 6, 0),
-  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|8', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '8', 9, 1),
-  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|9', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '9', 12, 2),
-  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|10', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '10', 14, 3),
-  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|11', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '11', 18, 4),
-  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|12', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '12', 21, 5),
-  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|13', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '13', 26, 6),
-  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|14', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '14', 33, 7),
-  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|15', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '15', 52, 8),
-  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|16', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '16', 58, 9),
-  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|17', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '17', 45, 10),
-  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|18', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '18', 32, 11),
-  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|19', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '19', 24, 12),
-  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|20', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '20', 17, 13),
-  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|21', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '21', 12, 14),
-  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|22', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '22', 7, 15),
+  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|7', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '7', 3, 0),
+  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|8', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '8', 4, 1),
+  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|9', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '9', 5, 2),
+  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|10', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '10', 6, 3),
+  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|11', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '11', 6, 4),
+  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|12', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '12', 6, 5),
+  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|13', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '13', 38, 6),
+  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|14', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '14', 48, 7),
+  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|15', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '15', 73, 8),
+  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|16', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '16', 81, 9),
+  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|17', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '17', 59, 10),
+  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|18', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '18', 39, 11),
+  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|19', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '19', 5, 12),
+  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|20', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '20', 5, 13),
+  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|21', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '21', 4, 14),
+  ('biz:biz-cafe-may|arrivals_by_hour|2026-11|22', 'biz:biz-cafe-may', 'arrivals_by_hour', '2026-11', '22', 4, 15),
   ('biz:biz-cafe-may|arrivals_by_weekday|2026-11|1', 'biz:biz-cafe-may', 'arrivals_by_weekday', '2026-11', '1', 41, 0),
   ('biz:biz-cafe-may|arrivals_by_weekday|2026-11|2', 'biz:biz-cafe-may', 'arrivals_by_weekday', '2026-11', '2', 39, 1),
   ('biz:biz-cafe-may|arrivals_by_weekday|2026-11|3', 'biz:biz-cafe-may', 'arrivals_by_weekday', '2026-11', '3', 44, 2),
@@ -556,8 +587,8 @@ insert into public.stats (id, scope, metric, period, key, value, sort) values
   ('platform|recon_payable|2026-11|grab', 'platform', 'recon_payable', '2026-11', 'grab', 36371600, 0),
   ('platform|recon_payable|2026-11|be', 'platform', 'recon_payable', '2026-11', 'be', 16400000, 1),
   ('platform|recon_payable|2026-11|gsm', 'platform', 'recon_payable', '2026-11', 'gsm', 2475000, 2),
-  ('platform|points_awarded|2026-11|total', 'platform', 'points_awarded', '2026-11', 'total', 186400, 0),
-  ('platform|points_awarded|2026-10|total', 'platform', 'points_awarded', '2026-10', 'total', 158000, 0),
+  ('platform|points_awarded|2026-11|total', 'platform', 'points_awarded', '2026-11', 'total', 86200, 0),
+  ('platform|points_awarded|2026-10|total', 'platform', 'points_awarded', '2026-10', 'total', 74300, 0),
   ('platform|price_reports|2026-11|total', 'platform', 'price_reports', '2026-11', 'total', 3996, 0),
   ('platform|points_rule_uses|2026-11|tap', 'platform', 'points_rule_uses', '2026-11', 'tap', 2840, 0),
   ('platform|points_rule_uses|2026-11|amount', 'platform', 'points_rule_uses', '2026-11', 'amount', 736, 1),
@@ -595,5 +626,63 @@ insert into public.stats (id, scope, metric, period, key, value, sort) values
   ('platform|partner_linked|2026-11|shopee', 'platform', 'partner_linked', '2026-11', 'shopee', 870, 4),
   ('platform|partner_linked|2026-11|gmail', 'platform', 'partner_linked', '2026-11', 'gmail', 2150, 5)
 on conflict (id) do update set scope = excluded.scope, metric = excluded.metric, period = excluded.period, key = excluded.key, value = excluded.value, sort = excluded.sort;
+
+-- ad_banners (2)
+insert into public.ad_banners (id, business_id, image_url, title, body, status, reject_reason, submitted_at, reviewed_at, reviewed_by) values
+  ('ad-may-1', 'biz-cafe-may', 'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%221200%22%20height%3D%22675%22%20viewBox%3D%220%200%201200%20675%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%236B4226%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23B07A4F%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%221200%22%20height%3D%22675%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%221010%22%20cy%3D%22150%22%20r%3D%22230%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.10%22%2F%3E%3Ccircle%20cx%3D%221090%22%20cy%3D%22560%22%20r%3D%22160%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.08%22%2F%3E%3Ctext%20x%3D%2280%22%20y%3D%22330%22%20font-family%3D%22Arial%2C%20sans-serif%22%20font-size%3D%2288%22%20font-weight%3D%22800%22%20fill%3D%22%23ffffff%22%3EC%C3%A0%20ph%C3%AA%20s%E1%BB%AFa%20%C4%91%C3%A1%3C%2Ftext%3E%3Ctext%20x%3D%2280%22%20y%3D%22420%22%20font-family%3D%22Arial%2C%20sans-serif%22%20font-size%3D%2244%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.9%22%3EMua%202%20t%E1%BA%B7ng%201%20%C2%B7%2013%3A00%E2%80%9319%3A00%3C%2Ftext%3E%3C%2Fsvg%3E', 'Cà phê sữa đá mua 2 tặng 1', 'Ghé Cà phê Mây cạnh chợ Bến Thành, đưa màn hình này để được tặng 1 ly khi mua 2. Áp dụng 13:00–19:00.', 'approved', null, '2026-11-18T03:00:00.000Z', '2026-11-19T02:30:00.000Z', 'Vận hành Frego'),
+  ('ad-tra-sen-1', 'biz-tra-sen', 'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%221200%22%20height%3D%22675%22%20viewBox%3D%220%200%201200%20675%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%232F6B4F%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%236FA47F%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%221200%22%20height%3D%22675%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%221010%22%20cy%3D%22150%22%20r%3D%22230%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.10%22%2F%3E%3Ccircle%20cx%3D%221090%22%20cy%3D%22560%22%20r%3D%22160%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.08%22%2F%3E%3Ctext%20x%3D%2280%22%20y%3D%22330%22%20font-family%3D%22Arial%2C%20sans-serif%22%20font-size%3D%2288%22%20font-weight%3D%22800%22%20fill%3D%22%23ffffff%22%3ETr%C3%A0%20sen%20T%C3%A2y%20H%E1%BB%93%3C%2Ftext%3E%3Ctext%20x%3D%2280%22%20y%3D%22420%22%20font-family%3D%22Arial%2C%20sans-serif%22%20font-size%3D%2244%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.9%22%3EGi%E1%BA%A3m%2015%25%20cho%20kh%C3%A1ch%20%C4%91i%20Be%3C%2Ftext%3E%3C%2Fsvg%3E', 'Trà sen Tây Hồ giảm 15%', 'Khách đến bằng Be được giảm 15% mọi loại trà sen. Quán cách chợ Bến Thành 150 m.', 'pending', null, '2026-11-22T09:30:00.000Z', null, null)
+on conflict (id) do update set business_id = excluded.business_id, image_url = excluded.image_url, title = excluded.title, body = excluded.body, status = excluded.status, reject_reason = excluded.reject_reason, submitted_at = excluded.submitted_at, reviewed_at = excluded.reviewed_at, reviewed_by = excluded.reviewed_by;
+
+-- referrals (4)
+insert into public.referrals (id, referrer_id, referee_id, status, created_at, qualified_at, rewarded_at, note) values
+  ('ref-lan', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000000000c1', 'rewarded', '2026-11-08T12:05:00.000Z', '2026-11-12T01:30:00.000Z', '2026-11-12T01:30:00.000Z', null),
+  ('ref-hung', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000000000c2', 'rewarded', '2026-11-14T03:02:00.000Z', '2026-11-18T11:20:00.000Z', '2026-11-18T11:20:00.000Z', null),
+  ('ref-vy', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000000000c3', 'pending', '2026-11-20T14:03:00.000Z', null, null, null),
+  ('ref-khoa', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000000000c4', 'expired', '2026-10-12T02:05:00.000Z', null, null, 'Quá 30 ngày chưa có chuyến đầu')
+on conflict (id) do update set referrer_id = excluded.referrer_id, referee_id = excluded.referee_id, status = excluded.status, created_at = excluded.created_at, qualified_at = excluded.qualified_at, rewarded_at = excluded.rewarded_at, note = excluded.note;
+
+-- shop_photos (1)
+insert into public.shop_photos (id, user_id, trip_id, business_id, storage_path, sha_256, taken_at, lat, lng, distance_m, status, reject_reason, reviewed_by, reviewed_at, created_at) values
+  ('sph-banh-moc', '00000000-0000-4000-8000-000000000001', 'trip-fri', 'biz-banh-moc', '00000000-0000-4000-8000-000000000001/demo-banh-moc.jpg', '5d41402abc4b2a76b9719d911017c592ae1d2f8e1b6b0e7f5a0c3d6a7e8f9a01', '2026-11-20T06:05:00.000Z', 10.7896, 106.6899, 15, 'pending', null, null, null, '2026-11-20T06:06:00.000Z')
+on conflict (id) do update set user_id = excluded.user_id, trip_id = excluded.trip_id, business_id = excluded.business_id, storage_path = excluded.storage_path, sha_256 = excluded.sha_256, taken_at = excluded.taken_at, lat = excluded.lat, lng = excluded.lng, distance_m = excluded.distance_m, status = excluded.status, reject_reason = excluded.reject_reason, reviewed_by = excluded.reviewed_by, reviewed_at = excluded.reviewed_at, created_at = excluded.created_at;
+
+-- pois (21)
+insert into public.pois (id, name, kind, address, district, lat, lng, opening_hours, source, osm_id) values
+  ('cv-23-9', 'Công viên 23/9', 'park', 'Đường Phạm Ngũ Lão, Quận 1', 'Quận 1', 10.7687, 106.693, '', 'frego', null),
+  ('cv-tao-dan', 'Công viên Tao Đàn', 'park', 'Đường Trương Định, Quận 1', 'Quận 1', 10.7745, 106.6925, '', 'frego', null),
+  ('cv-le-van-tam', 'Công viên Lê Văn Tám', 'park', 'Đường Hai Bà Trưng, Quận 1', 'Quận 1', 10.7883, 106.6966, '', 'frego', null),
+  ('thao-cam-vien', 'Thảo Cầm Viên', 'park', '2 Nguyễn Bỉnh Khiêm, Quận 1', 'Quận 1', 10.7877, 106.7053, 'Mo-Su 07:00-18:30', 'frego', null),
+  ('ben-bach-dang', 'Bến Bạch Đằng', 'park', 'Đường Tôn Đức Thắng, Quận 1', 'Quận 1', 10.7745, 106.7067, '', 'frego', null),
+  ('cv-bo-song', 'Công viên bờ sông Sài Gòn', 'park', 'Đường Nguyễn Hữu Cảnh, Bình Thạnh', 'Bình Thạnh', 10.7955, 106.7225, '', 'frego', null),
+  ('bt-my-thuat', 'Bảo tàng Mỹ thuật TP.HCM', 'museum', '97A Phó Đức Chính, Quận 1', 'Quận 1', 10.7699, 106.699, 'Tu-Su 08:00-17:00', 'frego', null),
+  ('bt-chung-tich', 'Bảo tàng Chứng tích Chiến tranh', 'museum', '28 Võ Văn Tần, Quận 3', 'Quận 3', 10.7795, 106.6921, 'Mo-Su 07:30-17:30', 'frego', null),
+  ('bt-tphcm', 'Bảo tàng TP.HCM', 'museum', '65 Lý Tự Trọng, Quận 1', 'Quận 1', 10.7762, 106.6998, 'Mo-Su 08:00-17:00', 'frego', null),
+  ('dinh-doc-lap', 'Dinh Độc Lập', 'culture', '135 Nam Kỳ Khởi Nghĩa, Quận 1', 'Quận 1', 10.777, 106.6953, 'Mo-Su 08:00-16:30', 'frego', null),
+  ('nha-tho-duc-ba', 'Nhà thờ Đức Bà', 'culture', 'Công xã Paris, Quận 1', 'Quận 1', 10.7798, 106.699, '', 'frego', null),
+  ('buu-dien', 'Bưu điện Thành phố', 'culture', '2 Công xã Paris, Quận 1', 'Quận 1', 10.7799, 106.7, '', 'frego', null),
+  ('nha-hat', 'Nhà hát Thành phố', 'culture', '7 Công trường Lam Sơn, Quận 1', 'Quận 1', 10.7766, 106.7031, '', 'frego', null),
+  ('bui-vien', 'Phố đi bộ Bùi Viện', 'culture', 'Đường Bùi Viện, Quận 1', 'Quận 1', 10.7672, 106.6925, '', 'frego', null),
+  ('cc-42-nguyen-hue', 'Chung cư 42 Nguyễn Huệ', 'cafe', '42 Nguyễn Huệ, Quận 1', 'Quận 1', 10.7737, 106.704, '', 'frego', null),
+  ('cf-cong-xa', 'Cà phê bệt Công xã Paris', 'cafe', 'Công xã Paris, Quận 1', 'Quận 1', 10.7794, 106.6994, '', 'frego', null),
+  ('duong-sach', 'Đường sách Nguyễn Văn Bình', 'shop', 'Đường Nguyễn Văn Bình, Quận 1', 'Quận 1', 10.7806, 106.6998, 'Mo-Su 08:00-21:30', 'frego', null),
+  ('pho-am-thuc-vk', 'Phố ẩm thực Vĩnh Khánh', 'food', 'Đường Vĩnh Khánh, Quận 4', 'Quận 4', 10.7605, 106.7031, '', 'frego', null),
+  ('ho-thi-ky', 'Chợ hoa Hồ Thị Kỷ', 'food', 'Hẻm Hồ Thị Kỷ, Quận 10', 'Quận 10', 10.7663, 106.6812, '', 'frego', null),
+  ('ga-nha-hat', 'Ga metro Nhà hát Thành phố', 'station', 'Đường Lê Lợi, Quận 1', 'Quận 1', 10.7759, 106.7027, '', 'frego', null),
+  ('ga-ba-son', 'Ga metro Ba Son', 'station', 'Đường Tôn Đức Thắng, Quận 1', 'Quận 1', 10.7862, 106.7067, '', 'frego', null)
+on conflict (id) do update set name = excluded.name, kind = excluded.kind, address = excluded.address, district = excluded.district, lat = excluded.lat, lng = excluded.lng, opening_hours = excluded.opening_hours, source = excluded.source, osm_id = excluded.osm_id;
+
+-- favorite_places (10)
+insert into public.favorite_places (id, user_id, place_ref, name, address, kind, lat, lng, created_at) values
+  ('00000000-0000-4000-8000-00000000f001', '00000000-0000-4000-8000-000000000001', 'poi:cv-23-9', 'Công viên 23/9', 'Đường Phạm Ngũ Lão, Quận 1', 'park', 10.7687, 106.693, '2026-10-02T11:10:00.000Z'),
+  ('00000000-0000-4000-8000-00000000f002', '00000000-0000-4000-8000-000000000001', 'poi:bt-my-thuat', 'Bảo tàng Mỹ thuật TP.HCM', '97A Phó Đức Chính, Quận 1', 'museum', 10.7699, 106.699, '2026-10-19T03:30:00.000Z'),
+  ('00000000-0000-4000-8000-00000000f003', '00000000-0000-4000-8000-000000000001', 'biz:biz-cafe-may', 'Cà phê Mây', 'Đường Lê Thánh Tôn, gần Chợ Bến Thành, Quận 1, TP.HCM', 'cafe', 10.7733, 106.699, '2026-11-03T01:05:00.000Z'),
+  ('00000000-0000-4000-8000-00000000f011', '00000000-0000-4000-8000-0000000000c1', 'poi:cv-23-9', 'Công viên 23/9', 'Đường Phạm Ngũ Lão, Quận 1', 'park', 10.7687, 106.693, '2026-11-09T10:00:00.000Z'),
+  ('00000000-0000-4000-8000-00000000f012', '00000000-0000-4000-8000-0000000000c2', 'poi:cv-23-9', 'Công viên 23/9', 'Đường Phạm Ngũ Lão, Quận 1', 'park', 10.7687, 106.693, '2026-11-15T00:40:00.000Z'),
+  ('00000000-0000-4000-8000-00000000f013', '00000000-0000-4000-8000-0000000000c3', 'poi:cv-23-9', 'Công viên 23/9', 'Đường Phạm Ngũ Lão, Quận 1', 'park', 10.7687, 106.693, '2026-11-20T23:30:00.000Z'),
+  ('00000000-0000-4000-8000-00000000f014', '00000000-0000-4000-8000-0000000000c4', 'poi:cv-23-9', 'Công viên 23/9', 'Đường Phạm Ngũ Lão, Quận 1', 'park', 10.7687, 106.693, '2026-10-20T12:00:00.000Z'),
+  ('00000000-0000-4000-8000-00000000f015', '00000000-0000-4000-8000-0000000000c1', 'poi:bt-my-thuat', 'Bảo tàng Mỹ thuật TP.HCM', '97A Phó Đức Chính, Quận 1', 'museum', 10.7699, 106.699, '2026-11-10T08:00:00.000Z'),
+  ('00000000-0000-4000-8000-00000000f016', '00000000-0000-4000-8000-0000000000c2', 'poi:thao-cam-vien', 'Thảo Cầm Viên', '2 Nguyễn Bỉnh Khiêm, Quận 1', 'park', 10.7877, 106.7053, '2026-11-16T02:00:00.000Z'),
+  ('00000000-0000-4000-8000-00000000f017', '00000000-0000-4000-8000-0000000000c3', 'biz:biz-cafe-may', 'Cà phê Mây', 'Đường Lê Thánh Tôn, gần Chợ Bến Thành, Quận 1, TP.HCM', 'cafe', 10.7733, 106.699, '2026-11-21T01:00:00.000Z')
+on conflict (id) do update set user_id = excluded.user_id, place_ref = excluded.place_ref, name = excluded.name, address = excluded.address, kind = excluded.kind, lat = excluded.lat, lng = excluded.lng, created_at = excluded.created_at;
 
 commit;

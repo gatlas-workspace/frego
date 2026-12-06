@@ -20,6 +20,7 @@ type NavGroup = { group: string; items: NavItem[] };
 const DESIGN_ICON: Record<string, AnyIconName> = {
   tongquan: 'home',
   chiendich: 'ticket',
+  quangcao: 'megaphone',
   baocao: 'chart',
   vi: 'wallet',
   hoso: 'brief',
@@ -31,15 +32,19 @@ const DESIGN_ICON: Record<string, AnyIconName> = {
   thongbao: 'bell',
   khoma: 'tag',
   banggia: 'chart',
+  diadiem: 'pin',
   doitac: 'link',
   hotro: 'info',
+  anhtaiquan: 'camera',
+  anhbia: 'image',
 };
 
 /** Nhóm của trang quản trị theo thiết kế: Vận hành · Người dùng · Dữ liệu · Hệ thống (nhãn, href lấy từ ADMIN_NAV). */
 const ADMIN_GROUPS: { group: string; keys: AdminNavKey[] }[] = [
   { group: 'Vận hành', keys: ['tongquan', 'duyet', 'doanhnghiep', 'chiendich', 'tien'] },
-  { group: 'Người dùng', keys: ['nguoidung', 'diem', 'thongbao'] },
-  { group: 'Dữ liệu', keys: ['khoma', 'banggia', 'doitac'] },
+  // T5: "Ảnh tại quán" là một tab của Duyệt, không còn mục riêng trên thanh bên (ADMIN_NAV giữ mục này cho tiêu đề trang cũ).
+  { group: 'Người dùng', keys: ['nguoidung', 'diem', 'thongbao', 'anhbia'] },
+  { group: 'Dữ liệu', keys: ['khoma', 'banggia', 'diadiem', 'doitac'] },
   { group: 'Hệ thống', keys: ['hotro'] },
 ];
 
@@ -60,8 +65,15 @@ function navFor(role: SidebarRole): NavGroup[] {
   }));
 }
 
+/** Route không có mục riêng trên thanh bên → mục cha cần tô. T5: hàng chờ "Ảnh tại quán" là một tab của Duyệt (route cũ vẫn giữ). */
+const NAV_PARENT: { href: string; key: AdminNavKey }[] = [{ href: '/quan-tri/anh-tai-quan', key: 'duyet' }];
+
 /** Mục đang mở: href dài nhất trùng đầu đường dẫn (vd. /doanh-nghiep/chien-dich/tao → chiendich). */
 export function activeNavKey(role: SidebarRole, pathname: string): string | undefined {
+  if (role === 'admin') {
+    const parent = NAV_PARENT.find((p) => pathname === p.href || pathname.startsWith(`${p.href}/`));
+    if (parent) return parent.key;
+  }
   const items = navFor(role).flatMap((g) => g.items);
   let best: NavItem | undefined;
   for (const it of items) {
@@ -196,7 +208,7 @@ export function Sidebar({ role, active, badge = 0, businessName, businessCategor
             aria-expanded={menuOpen}
             aria-controls={menuId}
             onClick={() => setMenuOpen((v) => !v)}
-            className="flex h-9 w-full cursor-pointer items-center gap-2 rounded-frame border-0 bg-transparent px-2.5 text-left text-ink hover:bg-hover"
+            className="flex h-9 w-full cursor-pointer items-center gap-2 rounded-frame border-0 bg-transparent px-2.5 text-left text-ink hover:bg-hover max-[900px]:h-11"
           >
             {mark}
             <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{title}</span>
@@ -204,7 +216,7 @@ export function Sidebar({ role, active, badge = 0, businessName, businessCategor
             <span className="sr-only">: tài khoản</span>
           </button>
           {menuOpen ? (
-            <div id={menuId} className="absolute inset-x-0 top-[40px] z-50 rounded-frame bg-white p-1 shadow-pop">
+            <div id={menuId} className="absolute inset-x-0 top-[40px] z-50 rounded-frame bg-white p-1 shadow-pop max-[900px]:top-[48px]">
               {account?.email || account?.displayName ? (
                 <div className="flex flex-col gap-px px-2 pb-2 pt-1.5">
                   <span className="text-[12px] text-ink-2">Đang đăng nhập</span>
@@ -215,7 +227,7 @@ export function Sidebar({ role, active, badge = 0, businessName, businessCategor
               <form action={signOut} className="border-t border-line pt-1">
                 <button
                   type="submit"
-                  className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-ctl border-0 bg-transparent px-2 text-left text-[14px] text-ink hover:bg-hover"
+                  className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-ctl border-0 bg-transparent px-2 text-left text-[14px] text-ink hover:bg-hover max-[900px]:h-11"
                 >
                   <WebIcon name="logout" size={16} className="text-ink-2" />
                   Đăng xuất
@@ -231,7 +243,7 @@ export function Sidebar({ role, active, badge = 0, businessName, businessCategor
             type="button"
             aria-keyshortcuts="Control+K"
             onClick={() => setSearchOpen(true)}
-            className="flex h-7 cursor-pointer items-center gap-2 rounded-frame border-0 bg-transparent pl-2.5 pr-2 text-left text-[14px] font-medium text-nav-ink hover:bg-hover"
+            className="flex h-7 cursor-pointer items-center gap-2 rounded-frame border-0 bg-transparent pl-2.5 pr-2 text-left text-[14px] font-medium text-nav-ink hover:bg-hover max-[900px]:h-11"
           >
             <WebIcon name="search" size={18} className="text-nav-icon" />
             <span className="flex-1">Tìm kiếm</span>
@@ -254,7 +266,8 @@ export function Sidebar({ role, active, badge = 0, businessName, businessCategor
                       aria-current={on ? 'page' : undefined}
                       onClick={() => setOpen(false)}
                       className={cx(
-                        'flex h-7 items-center gap-2 rounded-frame pl-2.5 pr-2 text-[14px] font-medium no-underline max-[900px]:h-9',
+                        // Màn hẹp (thường là cảm ứng): mục cao 44px cho vùng chạm; màn rộng giữ 28 như WebSidebar.
+                        'flex h-7 items-center gap-2 rounded-frame pl-2.5 pr-2 text-[14px] font-medium no-underline max-[900px]:h-11',
                         on ? 'bg-nav-active text-ink' : 'text-nav-ink hover:bg-hover',
                       )}
                     >

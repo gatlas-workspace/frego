@@ -1,39 +1,64 @@
 import { View, type StyleProp, type ViewStyle } from 'react-native';
+import type { IconName } from '@frego/core';
 import { Icon } from './Icon';
 import { T } from './Text';
-import { colors, radius } from '@/theme/tokens';
+import { chip, colors, iconSize } from '@/theme/tokens';
 
-export type ChipTone = 'deal' | 'tint' | 'neutral' | 'outline' | 'solid' | 'dark';
+/**
+ * Tông chip trạng thái v3.2 (`.chip` + `c-*` trong V32-ThanhPhan):
+ * - `good` `c-good`: "Rẻ nhất", "Đã liên kết" (6,8:1).
+ * - `deal` `c-deal`: số tiền giảm, quán tặng.
+ * - `brand` `c-brand`: "Quà chào mừng", Frego tặng.
+ * - `neu` `c-neu`: "Còn 3 ngày", HSD.
+ * Tên v3: `tint` (= `brand`), `neutral` (= `neu`); `outline`, `solid`, `dark` không có trên bảng v3.2.
+ */
+export type ChipTone =
+  | 'good'
+  | 'deal'
+  | 'brand'
+  | 'neu'
+  /** @deprecated Dùng `brand` (`c-brand`); vẽ như `brand`. */
+  | 'tint'
+  /** @deprecated Dùng `neu` (`c-neu`); vẽ như `neu`. */
+  | 'neutral'
+  /** @deprecated Không có trên bảng v3.2 (nhãn "Tài trợ" viền). */
+  | 'outline'
+  /** @deprecated Không có trên bảng v3.2. */
+  | 'solid'
+  /** @deprecated Không có trên bảng v3.2. */
+  | 'dark';
 
 export interface ChipProps {
-  /** Chữ (design `text`), VD "3 voucher", "−20.000đ". */
+  /** Chữ, VD "Rẻ nhất", "−20.000đ" (tiền đã qua `formatDiscount`/`formatVnd`). */
   text: string;
-  /** Tông (design `tone`): deal (cam) · tint (tím nhạt) · neutral (xám) · outline (viền) · solid (tím) · dark. Mặc định deal. */
+  /** Tông (xem `ChipTone`). Mặc định `deal`. */
   tone?: ChipTone;
-  /** Cỡ (design `size`): sm (12px, đệm 2×8) | md (13px, đệm 4×10). Mặc định md. */
+  /** Cỡ: `md` cao 28 (mặc định), `sm` cao 24 (chip trong thẻ, trên thân vé). Chữ luôn `t-label` 12/16/600. */
   size?: 'sm' | 'md';
-  /** Icon đứng trước (design `icon`): check | spark. */
-  icon?: 'check' | 'spark';
-  /** Bo góc 6px thay vì tròn (design `square`, dùng cho nhãn "Tài trợ"). */
+  /** Icon 16 nét 2 đứng trước chữ (VD `check` cho "Đã liên kết"). */
+  icon?: IconName;
+  /** Bo góc 6 thay vì tròn (nhãn "Tài trợ" của v3). */
   square?: boolean;
   /** Kiểu cho khung ngoài (lề, alignSelf). Chip luôn ôm vừa chữ, kể cả trong cột. */
   style?: StyleProp<ViewStyle>;
 }
 
 const TONES: Record<ChipTone, { bg: string; fg: string; border?: string }> = {
-  deal: { bg: colors.deal, fg: colors.dealInk },
-  tint: { bg: colors.primarySoft, fg: colors.primaryDeep },
-  neutral: { bg: colors.surfaceAlt, fg: colors.ink2 },
+  good: { bg: chip.tone.good.backgroundColor, fg: chip.tone.good.color },
+  deal: { bg: chip.tone.deal.backgroundColor, fg: chip.tone.deal.color },
+  brand: { bg: chip.tone.brand.backgroundColor, fg: chip.tone.brand.color },
+  neu: { bg: chip.tone.neu.backgroundColor, fg: chip.tone.neu.color },
+  tint: { bg: chip.tone.brand.backgroundColor, fg: chip.tone.brand.color },
+  neutral: { bg: chip.tone.neu.backgroundColor, fg: chip.tone.neu.color },
   outline: { bg: 'transparent', fg: colors.ink2, border: colors.dash },
   solid: { bg: colors.primary, fg: colors.white },
   dark: { bg: colors.ink, fg: colors.white },
 };
 
-/** UiChip: nhãn nhỏ không bấm được (số voucher, trạng thái, số tiền giảm). */
+/** Chip trạng thái `.chip` (không bấm được): cao 28 (24 trong thẻ), bo 14, chữ 12/16/600, số đều độ rộng. */
 export function Chip({ text, tone = 'deal', size = 'md', icon, square, style }: ChipProps) {
   const t = TONES[tone];
   const sm = size === 'sm';
-  const fs = sm ? 12 : 13;
   return (
     <View style={[{ flexDirection: 'row' }, style]}>
       <View
@@ -41,24 +66,17 @@ export function Chip({ text, tone = 'deal', size = 'md', icon, square, style }: 
           {
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 4,
-            borderRadius: square ? 6 : radius.pill,
-            paddingVertical: sm ? 2 : 4,
-            paddingHorizontal: sm ? 8 : 10,
+            gap: chip.gap,
+            minHeight: sm ? chip.heightSm : chip.height,
+            borderRadius: square ? 6 : chip.radius,
+            paddingHorizontal: sm ? chip.paddingHorizontalSm : chip.paddingHorizontal,
             backgroundColor: t.bg,
           },
           t.border ? { borderWidth: 1, borderColor: t.border } : null,
         ]}
       >
-        {icon ? <Icon name={icon} size={14} color={t.fg} strokeWidth={icon === 'check' ? 2.2 : 2} /> : null}
-        <T
-          weight={700}
-          size={fs}
-          lineHeight={Math.round(fs * 1.35)}
-          color={t.fg}
-          numberOfLines={1}
-          style={{ fontVariant: ['tabular-nums'] }}
-        >
+        {icon ? <Icon name={icon} size={iconSize.sm} color={t.fg} /> : null}
+        <T variant="label" color={t.fg} numberOfLines={1} tabular>
           {text}
         </T>
       </View>

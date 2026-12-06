@@ -13,35 +13,35 @@ export interface StepsProps {
 /** Chữ nhấn trong một bước: đậm 700, màu chữ chính. */
 export function Strong({ children }: { children: ReactNode }) {
   return (
-    <T weight={700} size={14} lineHeight={21}>
+    <T variant="body" weight={700}>
       {children}
     </T>
   );
 }
 
-/** Danh sách bước đánh số (vòng 26px tím nhạt) — màn Mở app hãng. */
+/** Danh sách bước đánh số `.ma-steps` (vòng 28 tím nhạt, chữ t-body) — màn Mở app hãng (V32-MoApp). */
 export function Steps({ items, accessibilityLabel, style }: StepsProps) {
   return (
-    <View accessibilityRole="list" accessibilityLabel={accessibilityLabel} style={[{ gap: 12 }, style]}>
+    <View accessibilityRole="list" accessibilityLabel={accessibilityLabel} style={[{ gap: 10, paddingHorizontal: 2 }, style]}>
       {items.map((item, i) => (
         <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
           <View
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             style={{
-              width: 26,
-              height: 26,
-              borderRadius: 13,
+              width: 28,
+              height: 28,
+              borderRadius: 14,
               backgroundColor: colors.primarySoft,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <T weight={800} size={13} lineHeight={16} color={colors.primaryDeep}>
+            <T weight={700} size={13} lineHeight={16} color={colors.primary}>
               {String(i + 1)}
             </T>
           </View>
-          <T size={14} lineHeight={21} color={colors.ink2} style={{ flex: 1, minWidth: 0 }}>
+          <T variant="body" color={colors.ink} style={{ flex: 1, minWidth: 0, paddingTop: 3 }}>
             {item}
           </T>
         </View>

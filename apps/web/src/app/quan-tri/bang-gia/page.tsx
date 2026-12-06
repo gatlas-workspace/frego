@@ -20,6 +20,7 @@ import {
   type TableRow,
 } from '@/components/web';
 import { adminOpsService } from '@/lib/server/data';
+import { currentAdminRole } from '../_lib/role';
 import { FareEditor } from './_components/FareEditor';
 
 export const metadata: Metadata = { title: 'Bảng giá ước tính' };
@@ -46,7 +47,7 @@ export default async function FarePage({ searchParams }: { searchParams: Promise
   const historyOpen = first(params['lich-su']) === '1';
 
   const { svc } = await adminOpsService();
-  const v = await svc.getFareTables(region, chosen);
+  const [v, role] = await Promise.all([svc.getFareTables(region, chosen), currentAdminRole()]);
   const sel = v.selected;
   const regionLabel = v.regions.find((r) => r.key === region)?.label ?? '';
   const hrefFor = (id: string, extra = '') => `${BASE}?khu-vuc=${region}&chon=${encodeURIComponent(id)}${extra}`;
@@ -56,10 +57,11 @@ export default async function FarePage({ searchParams }: { searchParams: Promise
     key: r.id,
     cells: [
       { text: r.label, logo: r.providerId, strong: true, href: hrefFor(r.id) },
+      // Bảng chưa bật: "chưa có" xám, các cột số ghi "—" (WebQtBangGia).
       { text: r.openText, muted: r.muted },
-      { text: r.perKmText, muted: r.muted },
-      { text: r.perMinText, muted: r.muted },
-      { text: r.peakText, muted: r.muted },
+      r.perKmText,
+      r.perMinText,
+      r.peakText,
       r.accuracyText,
       { text: r.status.text, status: r.status.tone },
     ],
@@ -100,6 +102,7 @@ export default async function FarePage({ searchParams }: { searchParams: Promise
                 trailing={<ProviderMark provider={sel.table.providerId} size={24} />}
               />
               <FareEditor
+                role={role}
                 key={sel.table.id}
                 table={sel.table}
                 label={sel.label}

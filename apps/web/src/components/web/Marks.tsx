@@ -5,17 +5,12 @@ import { PROVIDER_LOGO_SRC } from '@/components/app/ProviderLogo';
 
 /* Các ô biểu tượng nhỏ: logo Frego, logo quán theo ngành, logo hãng xe, ảnh đại diện chữ cái. Đều là trang trí (aria-hidden). */
 
-/** Logo chữ F tím của Frego (thanh bên quản trị 20px, khung trang đứng riêng 24px). */
+/** Logo Frego (quạt vé màu hãng, chốt 04/12/2026): thanh bên quản trị 20px, khung trang đứng riêng 24px, đăng nhập 32px. */
 export function FregoMark({ size = 20, className }: { size?: 20 | 24 | 32 | 40; className?: string }) {
-  const look = { 20: 'rounded-ctl text-[12px]', 24: 'rounded-[5px] text-[13px]', 32: 'rounded-mark text-[16px]', 40: 'rounded-tile text-[20px]' }[size];
+  const look = { 20: 'rounded-ctl', 24: 'rounded-[5px]', 32: 'rounded-mark', 40: 'rounded-tile' }[size];
   return (
-    <span
-      aria-hidden="true"
-      className={cx('flex flex-none items-center justify-center bg-frego font-bold leading-none text-white', look, className)}
-      style={{ width: size, height: size }}
-    >
-      F
-    </span>
+    // eslint-disable-next-line @next/next/no-img-element -- logo nhỏ, tĩnh; chạy tốt cả trong trình duyệt Zalo/Facebook
+    <img src="/logos/frego.png" alt="" aria-hidden="true" width={size} height={size} className={cx('block flex-none bg-frego object-cover', look, className)} />
   );
 }
 

@@ -3,7 +3,8 @@ import {
   formatDiscount,
   formatKm,
   formatVnd,
-  formatVndRange,
+  formatVndApprox,
+  formatVndApproxLabel,
   POINTS_RULES,
   PROVIDER_ORDER,
   PROVIDERS,
@@ -17,8 +18,11 @@ import { Wrap } from "./ui";
 export const PROVIDER_NAMES = PROVIDER_ORDER.map((p) => PROVIDERS[p].name).join(", ");
 
 // Ví dụ Landmark 81 → Chợ Bến Thành giờ cao điểm: Be xe máy 31.000–36.000đ trước mã chào mừng.
-const BE_FINAL = formatVndRange(31000 - brand.welcomeAmount, 36000 - brand.welcomeAmount);
-const GRAB_FINAL = formatVndRange(25000, 30000);
+// Giá xe v3.2 hiện một số trung bình có dấu "~" (DECISIONS 17), nhãn đọc "khoảng … đồng".
+const BE_LOW = 31000 - brand.welcomeAmount;
+const BE_HIGH = 36000 - brand.welcomeAmount;
+const BE_FINAL = formatVndApprox(BE_LOW, BE_HIGH);
+const GRAB_FINAL = formatVndApprox(25000, 30000);
 
 /** Dữ liệu mẫu màn So giá trong điện thoại (heroRows của thiết kế). */
 const HERO_ROWS: PriceRowData[] = [
@@ -27,7 +31,7 @@ const HERO_ROWS: PriceRowData[] = [
     name: PROVIDERS.be.name,
     service: SERVICES["be-bike"].name,
     final: BE_FINAL,
-    base: formatVndRange(31000, 36000),
+    base: formatVndApprox(31000, 36000),
     voucherText: `Đã gắn ${brand.welcomeCode}, giảm ${formatVnd(brand.welcomeAmount)}`,
     priced: true,
     kind: "bike",
@@ -37,7 +41,7 @@ const HERO_ROWS: PriceRowData[] = [
     name: PROVIDERS.grab.name,
     service: SERVICES["grab-bike"].name,
     final: GRAB_FINAL,
-    base: formatVndRange(35000, 40000),
+    base: formatVndApprox(35000, 40000),
     voucherText: `Đã gắn mã Quán bún Ngõ Nhỏ, giảm ${formatVnd(10000)}`,
     priced: true,
     kind: "bike",
@@ -69,7 +73,7 @@ function HeroPhone() {
   return (
     <div
       role="img"
-      aria-label={`Màn hình So giá sau voucher của app ${brand.name}: Be xe máy còn ${BE_FINAL} sau mã ${brand.welcomeCode}, Grab xe máy còn ${GRAB_FINAL}`}
+      aria-label={`Màn hình So giá sau voucher của app ${brand.name}: Be xe máy còn ${formatVndApproxLabel(BE_LOW, BE_HIGH)} sau mã ${brand.welcomeCode}, Grab xe máy còn ${formatVndApproxLabel(25000, 30000)}`}
       className="absolute left-1/2 top-[-26px] -ml-[162px] box-border h-[678px] w-[324px] rounded-[54px] bg-app-ink p-2.5 shadow-app-phone"
     >
       <div aria-hidden="true" className="relative h-[658px] w-[304px] overflow-hidden rounded-[44px] bg-app-bg">
@@ -138,7 +142,7 @@ function HeroArt() {
 
       <div aria-hidden="true" className="absolute -left-10 top-[430px] w-[270px] [transform:rotate(-3deg)] max-[640px]:hidden">
         <PushNotif
-          title={`Mã ${brand.welcomeCode} vừa được dùng`}
+          title={`Chuyến Be với mã ${brand.welcomeCode} thế nào?`}
           body={`Chuyến Be xe máy tới Chợ Bến Thành. Chạm để báo giá, nhận ${POINTS_RULES.tap} điểm.`}
           time="vừa xong"
         />

@@ -3,6 +3,7 @@ import * as base from './base';
 import { businessSeed } from './web-business';
 import { adminSeed } from './web-admin';
 import { adminOpsSeed } from './web-admin-ops';
+import { adminV32Seed } from './web-admin-v32';
 import { baseStats } from './stats';
 import { businessStats } from './stats-business';
 import { adminStats } from './stats-admin';
@@ -37,9 +38,18 @@ const empty = (): Seed => ({
   invoices: [],
   redemptions: [],
   support_tickets: [],
+  ticket_messages: [],
   audit_logs: [],
   broadcasts: [],
   stats: [],
+  ad_banners: [],
+  gmail_connections: [],
+  gmail_receipts: [],
+  referrals: [],
+  app_banners: [],
+  shop_photos: [],
+  pois: [],
+  favorite_places: [],
 });
 
 /** Seed đầy đủ (bản sao mới mỗi lần gọi). */
@@ -53,7 +63,7 @@ export function createSeed(): Seed {
   add({
     places: base.places,
     fare_tables: base.fareTables,
-    profiles: base.profiles,
+    profiles: [...base.profiles, ...base.friendProfiles],
     consents: base.consents,
     notification_prefs: base.notificationPrefs,
     saved_places: base.savedPlaces,
@@ -71,10 +81,16 @@ export function createSeed(): Seed {
     trips: base.trips,
     points_ledger: base.pointsLedger,
     notifications: base.notifications,
+    ad_banners: base.adBanners,
+    referrals: base.referrals,
+    shop_photos: base.shopPhotos,
+    pois: base.pois,
+    favorite_places: base.favoritePlaces,
   });
   add(businessSeed);
   add(adminSeed);
   add(adminOpsSeed);
+  add(adminV32Seed);
   add({ stats: [...baseStats, ...businessStats, ...adminStats, ...adminOpsStats] });
   return JSON.parse(JSON.stringify(s));
 }

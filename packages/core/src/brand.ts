@@ -19,9 +19,21 @@ export const brand = {
   },
   web: {
     domain: 'frego.vn',
+    /** App bản web (Expo Hosting): đăng ký/đăng nhập và dùng ngay trên trình duyệt, cài được như app. */
+    appUrl: 'https://frego.expo.app',
     // Chưa có link chính thức (ghi chú landing: cần chốt).
     appStoreUrl: '#tai-app',
     playStoreUrl: '#tai-app',
+  },
+  /**
+   * Tài khoản nhận tiền nạp ví doanh nghiệp (chuyển khoản tay, khi chưa bật PayOS).
+   * [ĐIỀN SỐ TÀI KHOẢN]: chủ dự án điền tên ngân hàng, số tài khoản, chủ tài khoản thật trước khi ra mắt.
+   */
+  bank: {
+    bankName: '[ĐIỀN TÊN NGÂN HÀNG]',
+    accountNumber: '[ĐIỀN SỐ TÀI KHOẢN]',
+    accountName: 'CONG TY TNHH GATLAS',
+    branch: '[ĐIỀN CHI NHÁNH]',
   },
   /** Số mẫu cần chốt (ghi chú thiết kế): phí dịch vụ mỗi mã được dùng. */
   serviceFeePerCode: 3000,
@@ -47,6 +59,8 @@ export const brand = {
     primarySoft: '#ECEBFF',
     deal: '#FFF0E5',
     dealInk: '#9A3412',
+    /** Lớp phủ tối trên ảnh bìa Trang chủ (QT 13) để chữ trắng dễ đọc. */
+    coverOverlay: '#14152B',
   },
 } as const;
 

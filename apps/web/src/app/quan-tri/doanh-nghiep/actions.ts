@@ -15,13 +15,14 @@ export async function bizAction(_prev: BizActionState, formData: FormData): Prom
     if (op === 'remind') {
       const r = await svc.remindTopup(id);
       revalidatePath('/quan-tri', 'layout');
-      return { ok: true, op, message: `Đã gửi email nhắc nạp ví cho ${r.name}.`, at };
+      // remindTopup hiện chỉ ghi nhật ký quản trị: chưa gửi email, chưa hiện trong cổng doanh nghiệp (G19).
+      return { ok: true, op, message: `Đã ghi nhắc nạp ví cho ${r.name} vào nhật ký. Lời nhắc chưa hiện trong cổng doanh nghiệp.`, at };
     }
     if (op === 'lock') {
       if (!reason) return { ok: false, op, message: 'Nhập lý do để gửi doanh nghiệp.', field: 'reason', at };
       await svc.setBusinessLocked(id, true, reason);
       revalidatePath('/quan-tri', 'layout');
-      return { ok: true, op, message: 'Đã tạm khóa, doanh nghiệp được báo qua email.', at };
+      return { ok: true, op, message: 'Đã tạm khóa. Chiến dịch đang chạy đã dừng.', at };
     }
     if (op === 'unlock') {
       await svc.setBusinessLocked(id, false);

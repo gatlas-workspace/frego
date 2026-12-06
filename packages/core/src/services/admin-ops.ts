@@ -9,14 +9,16 @@
  * yêu cầu hỗ trợ, nhật ký) tính trực tiếp nên đổi ngay khi quản trị viên thao tác.
  */
 import { brand } from '../brand';
-import { POINTS_RULES, PROVIDERS, PROVIDER_ORDER, SERVICES, VEHICLE_ORDER, serviceFullLabel, serviceKey, serviceShortLabel } from '../catalog';
+import { HOME_COVER_RULES, POINTS_RULES, PROVIDERS, PROVIDER_ORDER, SERVICES, VEHICLE_ORDER, serviceFullLabel, serviceKey, serviceShortLabel } from '../catalog';
 import type { Db } from '../db/types';
 import type { StatRow } from '../db/schema';
-import { formatDate, formatDateTime, formatDayMonth, formatDiscount, formatKm, formatNumber, formatPercent, formatTime, formatVnd, formatVndRange, MINUS, parseVnd, vnParts } from '../format';
+import { formatDate, formatDateTime, formatDayMonth, formatDiscount, formatKm, formatNumber, formatPercent, formatTime, formatVnd, formatVndRange, maskName, maskPhone, MINUS, parseVnd, vnParts } from '../format';
 import { estimateRoute } from '../geo';
 import { estimateFare, isPeak } from '../pricing';
+import { POI_KIND_LABEL } from './explore';
 import type {
   AdminRole,
+  AppBanner,
   AuditLog,
   Broadcast,
   Business,
@@ -25,8 +27,12 @@ import type {
   NotificationPrefs,
   Partner,
   PartnerKind,
+  Poi,
+  PoiKind,
   ProviderId,
+  ReferralStatus,
   RegionId,
+  ShopPhotoStatus,
   SupportTicket,
   VehicleClass,
   WalletTransaction,
@@ -76,7 +82,7 @@ export const NOTIFICATION_TYPES: { key: NotifPrefKey; title: string; trigger: st
   { key: 'gift', title: 'Voucher tặng riêng', trigger: 'Doanh nghiệp tặng mã cho người hay đến gần quán', mode: 'auto' },
   { key: 'card', title: 'Mã mới hợp thẻ, ví', trigger: 'Kho mã có mã mới khớp thẻ, ví người dùng đã lưu', mode: 'auto' },
   { key: 'expire', title: 'Voucher sắp hết hạn', trigger: 'Còn 3 ngày, mã vẫn nằm trong Ví', mode: 'auto' },
-  { key: 'report', title: 'Nhắc báo giá sau chuyến', trigger: 'Hãng ghi nhận mã đã dùng', mode: 'auto' },
+  { key: 'report', title: 'Nhắc báo giá sau chuyến', trigger: 'Sau khi mở app hãng kèm mã', mode: 'auto' },
   { key: 'points', title: 'Điểm thưởng', trigger: 'Được cộng điểm hoặc đủ điểm đổi quà', mode: 'auto' },
   {
     key: 'promo',
@@ -157,14 +163,23 @@ export interface InvoiceRowView {
 export interface MoneyView {
   stats: { walletHeld: OpsStat; deducted: OpsStat; serviceFee: OpsStat; pendingTopups: OpsStat };
   topups: TopupRowView[];
-  /** Nạp tiền đang chờ khớp, theo thứ tự trong bảng. */
-  pendingTopups: { id: string; businessName: string; amountText: string }[];
+  /** Nạp tiền đang chờ khớp, theo thứ tự trong bảng (mỗi dòng có nút "Khớp …" riêng). */
+  pendingTopups: { id: string; businessName: string; amountText: string; reference: string; timeText: string }[];
   deductions: {
     /** "22/11": ngày chạy trừ ví gần nhất */
     runDayText: string;
     /** "21/11": ngày mã được dùng */
     usedDayText: string;
     rows: DeductionRowView[];
+    /** Dòng tóm tắt lần chạy (WebQtThanhToan "Lần chạy 22/11 00:05 · 5 doanh nghiệp · 957.000đ · 1 lỗi"); null khi chưa chạy. */
+    summary: {
+      runText: string;
+      businessCountText: string;
+      totalText: string;
+      errorCount: number;
+      /** "Tiệm nail Xinh · ví không đủ" cho mỗi dòng lỗi. */
+      errorNotes: string[];
+    } | null;
   };
   recon: { rows: ReconRowView[]; note: string };
   invoices: InvoiceRowView[];
@@ -177,6 +192,8 @@ export interface PointsRuleView {
   title: string;
   pointsText: string;
   condition: string;
+  /** Dòng phụ dưới điều kiện (WebQtDiemThuong: "Biên nhận email" khi chưa bật). */
+  conditionSub?: string;
   usesText: string;
   label: OpsLabel;
 }
@@ -189,6 +206,8 @@ export interface RewardRowView {
   redeemedText: string;
   spendText: string;
   label: OpsLabel;
+  /** Quà đang cho đổi (công tắc WebQtDiemThuong). */
+  active: boolean;
 }
 
 export interface FregoCodeRowView {
@@ -201,7 +220,7 @@ export interface FregoCodeRowView {
   offerText: string;
   /** Mô tả ngắn: "Quà chào mừng" */
   title: string;
-  /** "30 ngày sau khi nhận" */
+  /** "30 ngày từ lúc nhận" */
   validityText: string;
   usedText: string;
   costText: string;
@@ -217,6 +236,113 @@ export interface PointsAdminView {
   fraudNote: string;
   rewards: RewardRowView[];
   codes: FregoCodeRowView[];
+  /** Khối "Quà chào mừng" (WebQtDiemThuong): suất đã phát của mã chào mừng đang chạy; null nếu không có hay không giới hạn suất. */
+  welcome: {
+    id: string;
+    code: string;
+    providerId: ProviderId;
+    /** "Be xe máy · −20.000đ" */
+    offerText: string;
+    validDays: number;
+    issued: number;
+    quota: number;
+    issuedText: string;
+    quotaText: string;
+    leftText: string;
+    /** 0–100, làm tròn. */
+    percent: number;
+    /** Còn dưới WELCOME_LOW_LEFT suất. */
+    low: boolean;
+  } | null;
+}
+
+/** Quà chào mừng còn dưới số suất này thì báo "Sắp hết" (WebQtDiemThuong). */
+export const WELCOME_LOW_LEFT = 10;
+
+/* QT 8 · Giới thiệu bạn bè */
+
+export interface ReferralRowView {
+  id: string;
+  /** "Minh Anh · 0909 ••• 123" */
+  referrerText: string;
+  refereeText: string;
+  /** "Nhập mã 20/11/2026" */
+  createdText: string;
+  status: ReferralStatus;
+  label: OpsLabel;
+  note: string | null;
+}
+
+export interface ReferralAdminView {
+  stats: { rewarded: OpsStat; points: OpsStat; pending: OpsStat; held: OpsStat };
+  /** Lượt "giữ lại để kiểm tra" (Duyệt / Từ chối) */
+  held: ReferralRowView[];
+  /** 20 lượt mới nhất */
+  recent: ReferralRowView[];
+  rulesText: string;
+}
+
+/* QT 13 · Ảnh bìa app */
+
+export interface HomeCoverRowView {
+  id: string;
+  title: string;
+  imageUrl: string;
+  storagePath: string | null;
+  startsAt: string;
+  endsAt: string;
+  overlay: number;
+  status: AppBanner['status'];
+  /** "28/11 00:00 – 30/11/2026 23:59" */
+  windowText: string;
+  /** "Đức Thịnh · vận hành" */
+  editorText: string;
+  /** Đang hiện trong app lúc này */
+  live: boolean;
+  label: OpsLabel;
+}
+
+export interface HomeCoverInput {
+  id?: string;
+  title: string;
+  /** ISO hoặc "dd/mm/yyyy hh:mm" (giờ VN) */
+  startsAt: string;
+  endsAt: string;
+  overlay: number;
+  status: AppBanner['status'];
+  imageUrl?: string;
+  storagePath?: string;
+}
+
+/* Ảnh tại quán (hàng chờ duyệt) */
+
+export type ShopPhotoFilter = 'pending' | 'all';
+
+export interface ShopPhotoRowView {
+  id: string;
+  /** URL ký (1 giờ); null nếu không lấy được */
+  imageUrl: string | null;
+  shopName: string;
+  shopAddress: string;
+  /** "Minh A. · 0909 ••• 123" (che bớt) */
+  userText: string;
+  /** "Cách quán 20 m" */
+  distanceText: string;
+  /** "22/11/2026 17:58" */
+  takenText: string;
+  /** "Landmark 81 → Chợ Bến Thành · 22/11 17:40" */
+  tripText: string;
+  submittedText: string;
+  status: ShopPhotoStatus;
+  label: OpsLabel;
+  rejectReason: string | null;
+  /** "Đức Thịnh · 22/11/2026 18:30" */
+  reviewedText: string | null;
+}
+
+export interface ShopPhotoQueueView {
+  pendingCount: number;
+  rows: ShopPhotoRowView[];
 }
 
 export interface CreateFregoCodeInput {
@@ -251,6 +377,20 @@ export interface NotificationsAdminView {
   draft: { id: string; title: string; body: string; sendAtText: string } | null;
   /** Tin đã hẹn, chưa gửi. */
   scheduled: { id: string; title: string; whenText: string; recipientsText: string }[];
+  /** Giờ gửi (ISO) của tin ưu đãi chung đã hẹn hoặc đã gửi: ô "Gửi lúc" tính số tin còn lại của tuần (broadcastWeekHelp). */
+  promoSendTimes: string[];
+  /** Bảng "Tin đã soạn" (WebQtThongBao): tin ưu đãi chung đã hẹn hoặc đã gửi, theo giờ gửi. */
+  composed: {
+    id: string;
+    title: string;
+    label: OpsLabel;
+    /** "22/11 09:00" */
+    whenText: string;
+    /** Đã gửi: "4.087"; hẹn gửi: "ước tính 4.100". */
+    recipientsText: string;
+    /** Hẹn gửi, chưa tới giờ → còn hủy hẹn được. */
+    scheduled: boolean;
+  }[];
 }
 
 export interface BroadcastInput {
@@ -272,7 +412,7 @@ export interface FareRowView {
   perMinText: string;
   peakText: string;
   accuracyText: string;
-  /** Chưa bật ước tính: hiện số xám. */
+  /** Chưa bật ước tính: "chưa có" xám ở cột Mở cửa, "—" ở các cột số. */
   muted: boolean;
   status: OpsLabel;
 }
@@ -338,12 +478,29 @@ export interface PaymentPartnerRowView {
   name: string;
   kindText: string;
   purpose: string;
+  /** Dòng phụ dưới "Dùng để", VD Gmail chưa bật: "Chưa bật, cần cấu hình Gmail". */
+  purposeSub: string | null;
   linkedText: string;
+  /** true khi chưa bật nên số người liên kết hiện "—" mờ. */
+  linkedMuted: boolean;
   inApp: OpsLabel;
+}
+
+/** Ưu đãi chung của hãng (WebQtDoiTac): ai cũng được, không cần mã. Hiện đọc từ `PROVIDERS[p].autoPromo` (ghi cứng trong catalog, G12/M7). */
+export interface ProviderPromoRowView {
+  providerId: ProviderId;
+  name: string;
+  offerText: string;
+  sub: string;
+  untilText: string;
+  sourceText: string;
+  sourceUrl: string | null;
+  status: OpsLabel;
 }
 
 export interface PartnersAdminView {
   providers: ProviderPartnerRowView[];
+  promos: ProviderPromoRowView[];
   payments: PaymentPartnerRowView[];
 }
 
@@ -372,9 +529,21 @@ export interface TicketRowView {
   label: OpsLabel;
 }
 
+export interface TicketMessageView {
+  id: string;
+  author: string;
+  /** "Người dùng", "Doanh nghiệp", "Frego" */
+  kindText: string;
+  fromFrego: boolean;
+  timeText: string;
+  body: string;
+}
+
 export interface TicketDetailView extends TicketRowView {
   createdText: string;
   dueText: string | null;
+  /** Lời người gửi và các trả lời, cũ trước mới sau. */
+  messages: TicketMessageView[];
 }
 
 export interface SupportView {
@@ -387,6 +556,20 @@ export interface SupportView {
 }
 
 /* ───────────────────────── Hàm trợ giúp ───────────────────────── */
+
+/**
+ * Điểm cộng trong tháng từ số lượt áp dụng từng quy tắc (stats points_rule_uses): tap × 10 + amount × 50 + receipt × 50,
+ * cộng "nodata_bonus" (phần điểm thêm khi nhân đôi ở nơi chưa có ước tính). null khi chưa có số lượt.
+ */
+export function pointsFromRuleUses(uses: Map<string, number>): number | null {
+  if (!uses.has('tap') && !uses.has('amount') && !uses.has('receipt')) return null;
+  return (
+    (uses.get('tap') ?? 0) * POINTS_RULES.tap +
+    (uses.get('amount') ?? 0) * POINTS_RULES.amount +
+    (uses.get('receipt') ?? 0) * POINTS_RULES.receipt +
+    (uses.get('nodata_bonus') ?? 0)
+  );
+}
 
 const DAY_MS = 86_400_000;
 const VN_OFFSET_MS = 7 * 3_600_000;
@@ -502,6 +685,24 @@ export function parseSendAt(input: string, now: Date): Date | null {
   return d;
 }
 
+/**
+ * Dòng gợi ý dưới ô "Gửi lúc" (WebQtThongBao): "Tuần sau, còn 2 tin". Đếm tin ưu đãi chung đã hẹn hoặc đã gửi
+ * (`sendTimes`) trong tuần (thứ Hai – Chủ nhật, giờ VN) của giờ gửi `at`, so với PROMO_BROADCASTS_PER_WEEK.
+ */
+export function broadcastWeekHelp(at: Date, now: Date, sendTimes: readonly string[]): string {
+  const week = weekStartDay(at);
+  const diff = Math.round((week - weekStartDay(now)) / 7);
+  const name =
+    diff === 0
+      ? 'Tuần này'
+      : diff === 1
+        ? 'Tuần sau'
+        : `Tuần ${formatDayMonth(vnDayStart(week))} – ${formatDayMonth(vnDayStart(week + 6))}`;
+  const used = sendTimes.filter((t) => weekStartDay(t) === week).length;
+  const left = Math.max(0, PROMO_BROADCASTS_PER_WEEK - used);
+  return left > 0 ? `${name}, còn ${left} tin` : `${name} đã đủ ${PROMO_BROADCASTS_PER_WEEK} tin, chọn tuần khác`;
+}
+
 /** Giờ yên lặng: tin rơi vào khung này chuyển sang giờ kết thúc (7:00) — cùng ngày nếu sau nửa đêm, hôm sau nếu trước nửa đêm. */
 export function shiftOutOfQuietHours(at: Date): { at: Date; shifted: boolean } {
   const from = clockMinutes(brand.quietHours.from);
@@ -515,6 +716,177 @@ export function shiftOutOfQuietHours(at: Date): { at: Date; shifted: boolean } {
 }
 
 /* ───────────────────────── Dịch vụ ───────────────────────── */
+
+/** "28/11/2026 00:00" (giờ VN) hoặc ISO → Date; không đọc được → null. */
+export function parseCoverDateTime(input: string): Date | null {
+  const t = String(input ?? '').trim();
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2})[:hg](\d{2}))?$/.exec(t);
+  if (m) {
+    const [day, month, year, hour, minute] = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4] ?? 0), Number(m[5] ?? 0)];
+    const d = new Date(Date.UTC(year, month - 1, day, hour, minute) - VN_OFFSET_MS);
+    const p = vnParts(d);
+    if (p.day !== day || p.month !== month || hour > 23 || minute > 59) return null;
+    return d;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(t)) return null;
+  const d = new Date(t);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** Khoảng giờ hiện ảnh bìa: "28/11 00:00 – 30/11/2026 23:59" (khác năm: ghi đủ năm cả hai đầu). */
+function coverWindowText(startsAt: string, endsAt: string): string {
+  const sameYear = vnParts(startsAt).year === vnParts(endsAt).year;
+  const start = sameYear ? `${formatDayMonth(startsAt)} ${formatTime(startsAt)}` : formatDateTime(startsAt);
+  return `${start} – ${formatDateTime(endsAt)}`;
+}
+
+/** Tương phản chữ trắng trên nền có độ chói tương đối L (WCAG): (1 + 0,05) / (L + 0,05). */
+export function whiteTextContrast(luminance: number): number {
+  return 1.05 / (Math.max(0, Math.min(1, luminance)) + 0.05);
+}
+
+/** Độ chói tương đối (WCAG) của màu sRGB 0–255. */
+export function relativeLuminance(r: number, g: number, b: number): number {
+  const ch = (v: number) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
+}
+
+/**
+ * Tương phản chữ trắng trên ảnh bìa sau lớp phủ: màu trung bình nửa trái của ảnh (r, g, b) trộn với #14152B theo độ phủ.
+ * Trang QT 13 lấy màu trung bình bằng canvas rồi gọi hàm này; dưới 4,5:1 thì không cho "Lưu và hẹn hiện".
+ */
+export function coverContrast(avg: { r: number; g: number; b: number }, overlay: number): number {
+  const hex = HOME_COVER_RULES.overlayColor.replace('#', '');
+  const o = { r: parseInt(hex.slice(0, 2), 16), g: parseInt(hex.slice(2, 4), 16), b: parseInt(hex.slice(4, 6), 16) };
+  const mix = (c: number, oc: number) => c * (1 - overlay) + oc * overlay;
+  return whiteTextContrast(relativeLuminance(mix(avg.r, o.r), mix(avg.g, o.g), mix(avg.b, o.b)));
+}
+
+/**
+ * Như coverContrast nhưng đo từng điểm ảnh (RGBA, VD từ canvas getImageData của nửa trái ảnh): trộn mỗi điểm với lớp
+ * phủ rồi lấy độ chói trung bình. Không có điểm ảnh nào → null.
+ */
+export function coverContrastFromPixels(rgba: ArrayLike<number>, overlay: number): number | null {
+  const hex = HOME_COVER_RULES.overlayColor.replace('#', '');
+  const o = [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
+  let sum = 0;
+  let n = 0;
+  for (let i = 0; i + 3 < rgba.length; i += 4) {
+    const mix = (k: number) => (rgba[i + k] ?? 0) * (1 - overlay) + (o[k] ?? 0) * overlay;
+    sum += relativeLuminance(mix(0), mix(1), mix(2));
+    n++;
+  }
+  return n ? whiteTextContrast(sum / n) : null;
+}
+
+const REFERRAL_LABEL: Record<ReferralStatus, OpsLabel> = {
+  pending: { text: 'Chờ chuyến đầu', tone: 'orange' },
+  rewarded: { text: 'Đã thưởng', tone: 'green' },
+  held: { text: 'Giữ để kiểm tra', tone: 'amber' },
+  expired: { text: 'Hết hạn', tone: 'grey' },
+  rejected: { text: 'Từ chối', tone: 'red' },
+};
+
+const SHOP_PHOTO_LABEL: Record<ShopPhotoStatus, OpsLabel> = {
+  pending: { text: 'Chờ duyệt', tone: 'amber' },
+  approved: { text: 'Đã duyệt', tone: 'green' },
+  rejected: { text: 'Từ chối', tone: 'red' },
+};
+
+/* ───────────────────────── QT 14 · Địa điểm trên bản đồ (bảng pois) ───────────────────────── */
+// Chỉ đọc. Thêm, sửa, ẩn chờ RPC ghi ở máy chủ (docs/plan.md, khối "QT 14 · Quản lý địa điểm", bước 1–4):
+// bảng pois chưa có cột ẩn hay ngày sửa, nên mọi dòng đang hiện, tab "Đã ẩn" trống, không có nhãn "Sửa tay".
+
+/** Số dòng mỗi trang của danh sách địa điểm. */
+export const POI_ADMIN_PAGE_SIZE = 10;
+/** Đọc tối đa ngần này dòng rồi lọc, tìm, chia trang trong JS (Supabase cắt mọi lần đọc ở 1000 dòng). */
+export const POI_ADMIN_READ_CAP = 1000;
+/** Thứ tự loại trong bộ lọc và ô chọn loại, cùng thứ tự bảng WebQtDiaDiem. */
+export const POI_KIND_ORDER: PoiKind[] = ['food', 'cafe', 'shop', 'park', 'museum', 'culture', 'station', 'other'];
+/** Tab trạng thái, theo giá trị trên URL (`?trang-thai=`). */
+export type PoiAdminTab = 'tat-ca' | 'dang-hien' | 'da-an';
+/** Ghim dời xa hơn chừng này thì cảnh báo: lượt "Đã đến" tính theo khoảng cách ≤ 80 m. */
+export const POI_MOVE_WARN_M = 80;
+/** Thêm nơi mới cách nơi có sẵn trong chừng này thì cảnh báo có thể trùng. */
+export const POI_DUPLICATE_WARN_M = 100;
+
+export interface PoiAdminRow {
+  id: string;
+  name: string;
+  address: string;
+  kind: PoiKind;
+  kindLabel: string;
+  district: string;
+  /** "OpenStreetMap" | "Frego" */
+  sourceLabel: string;
+  likes: number;
+  likesText: string;
+  status: OpsLabel;
+  /** Đã sửa tay (chưa có cột edited_at: luôn false). */
+  edited: boolean;
+}
+
+export interface PoiAdminDetail extends PoiAdminRow {
+  openingHours: string;
+  lat: number;
+  lng: number;
+  source: Poi['source'];
+  osmId: string | null;
+  hidden: boolean;
+  /** "OpenStreetMap · node/123" | "Frego thêm" */
+  sourceTag: string;
+  /** "Toạ độ 10.7663, 106.6812 · Mã node/123" */
+  coordText: string;
+  /** "12 người đã lưu" | "Chưa ai lưu" */
+  likesSummary: string;
+  /** Câu trong hộp xác nhận ẩn về người đã lưu. */
+  hideNote: string;
+}
+
+export interface PoiAdminView {
+  tab: PoiAdminTab;
+  tabs: { key: PoiAdminTab; label: string; count: number }[];
+  query: string;
+  kind: PoiKind | '';
+  district: string;
+  source: Poi['source'] | '';
+  kinds: { value: PoiKind; label: string }[];
+  districts: string[];
+  sources: { value: Poi['source']; label: string }[];
+  /** Có lọc hoặc tìm (để hiện "Bỏ lọc"). */
+  filtered: boolean;
+  rows: PoiAdminRow[];
+  page: number;
+  pageCount: number;
+  /** Số dòng khớp bộ lọc. */
+  total: number;
+  /** "1–10 trong 21" | "" khi trống */
+  rangeText: string;
+  emptyText: string;
+  /** Đọc chạm trần POI_ADMIN_READ_CAP: danh sách có thể thiếu. */
+  capped: boolean;
+  selected: PoiAdminDetail | null;
+}
+
+export interface PoiPoint {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+}
+
+const POI_SOURCE_LABEL: Record<Poi['source'], string> = { osm: 'OpenStreetMap', frego: 'Frego' };
+const POI_TAB_LABEL: Record<PoiAdminTab, string> = { 'tat-ca': 'Tất cả', 'dang-hien': 'Đang hiện', 'da-an': 'Đã ẩn' };
+
+/** Bỏ dấu, chữ thường: so khớp ô tìm địa điểm. */
+function foldPoiText(s: string): string {
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
+}
+
+const coord = (n: number) => n.toFixed(4);
 
 export function createAdminOpsService(db: Db) {
   const nowIso = () => db.now().toISOString();
@@ -693,6 +1065,21 @@ export function createAdminOpsService(db: Db) {
         };
       });
 
+      const failedRows = runRows.filter((t) => t.status === 'failed');
+      const runAt = (runRows.find((t) => t.status === 'done') ?? runRows[0])?.createdAt;
+      const deductionSummary: MoneyView['deductions']['summary'] = runRows.length
+        ? {
+            runText: `Lần chạy ${formatDayMonth(vnDayStart(runDay))}${runAt ? ` ${formatTime(runAt)}` : ''}`,
+            businessCountText: `${formatNumber(new Set(runRows.map((t) => t.businessId)).size)} doanh nghiệp`,
+            totalText: formatVnd(runRows.reduce((acc, t) => acc + Math.abs(t.amount), 0)),
+            errorCount: failedRows.length,
+            errorNotes: failedRows.map((t) => {
+              const balance = bizById.get(t.businessId)?.walletBalance ?? 0;
+              return `${nameOf(t.businessId)} · ${balance < Math.abs(t.amount) ? 'ví không đủ' : 'chưa trừ được'}`;
+            }),
+          }
+        : null;
+
       // Đối soát hãng xe (số tổng hợp theo tháng).
       const confirmed = st.byKey('recon_confirmed', cur);
       const payable = st.byKey('recon_payable', cur);
@@ -756,11 +1143,19 @@ export function createAdminOpsService(db: Db) {
           pendingTopups: stat('Nạp tiền chờ khớp', formatVnd(pendingSum), 'chuyển khoản chưa vào ví'),
         },
         topups,
-        pendingTopups: pending.map((t) => ({ id: t.id, businessName: nameOf(t.businessId), amountText: formatVnd(t.amount) })),
+        pendingTopups: pending.map((t) => ({
+          id: t.id,
+          businessName: nameOf(t.businessId),
+          amountText: formatVnd(t.amount),
+          // Nạp qua PayOS: webhook tự khớp; chỉ khớp tay khi PayOS đã báo có tiền mà webhook lỗi.
+          reference: t.orderCode ? `PayOS · đơn ${t.orderCode}` : (t.reference ?? '—'),
+          timeText: `${formatDayMonth(t.createdAt)} ${formatTime(t.createdAt)}`,
+        })),
         deductions: {
           runDayText: formatDayMonth(vnDayStart(runDay)),
           usedDayText: formatDayMonth(vnDayStart(runDay - 1)),
           rows: deductionRows,
+          summary: deductionSummary,
         },
         recon: { rows: reconRows, note: reconNote },
         invoices: invoiceRows,
@@ -793,12 +1188,16 @@ export function createAdminOpsService(db: Db) {
         platformStats([cur, prev]),
       ]);
 
-      // Điểm cộng tháng này: số tổng hợp; chưa có thì cộng sổ điểm (đọc được với quyền quản trị).
-      let awarded = st.one('points_awarded', cur);
+      // Điểm cộng tháng này: tính từ CÙNG số liệu với bảng quy tắc (lượt áp dụng × điểm, cộng phần nhân đôi), để hai nơi
+      // luôn khớp. Chưa có số lượt theo quy tắc thì dùng số tổng hợp, rồi tới sổ điểm (đọc được với quyền quản trị).
+      const uses = st.byKey('points_rule_uses', cur);
+      const usesPrev = st.byKey('points_rule_uses', prev);
+      let awarded = pointsFromRuleUses(uses) ?? st.one('points_awarded', cur);
       if (awarded === null) {
         const ledger = await db.list('points_ledger');
         awarded = ledger.filter((e) => e.delta > 0 && monthKey(e.createdAt) === cur).reduce((s, e) => s + e.delta, 0);
       }
+      const awardedPrev = pointsFromRuleUses(usesPrev) ?? st.one('points_awarded', prev);
       const reports = st.one('price_reports', cur);
       const redeemedByReward = st.byKey('reward_redeemed', cur);
       const redeemedCount = rewards.reduce((s, r) => s + (redeemedByReward.get(r.id) ?? 0), 0);
@@ -811,12 +1210,21 @@ export function createAdminOpsService(db: Db) {
       const budget = st.one('frego_code_budget', cur);
       const welcome = codes.find((c) => c.kind === 'welcome' && c.active);
 
-      const uses = st.byKey('points_rule_uses', cur);
       const usesText = (k: string, unit = '') => (uses.has(k) ? `${formatNumber(uses.get(k)!)}${unit}` : '—');
       const on: OpsLabel = { text: 'Đang bật', tone: 'green' };
-      const gmail = partners.find((p) => p.kind === 'email')?.name ?? 'Gmail';
+      const emailPartner = partners.find((p) => p.kind === 'email');
+      const gmail = emailPartner?.name ?? 'Gmail';
+      // G21: biên nhận email chỉ chạy khi đã nối Gmail thật (đối tác email ở trạng thái 'live').
+      const receiptOn = emailPartner?.integration === 'live';
       const rules: PointsRuleView[] = [
-        { key: 'tap', title: 'Báo giá một chạm', pointsText: `+${POINTS_RULES.tap}`, condition: 'Một lần mỗi chuyến đã dùng mã', usesText: usesText('tap'), label: on },
+        {
+          key: 'tap',
+          title: 'Báo giá một chạm',
+          pointsText: `+${POINTS_RULES.tap}`,
+          condition: 'Chọn Rẻ hơn, Đúng khoảng hoặc Đắt hơn. Một lần mỗi chuyến đã dùng mã',
+          usesText: usesText('tap'),
+          label: on,
+        },
         {
           key: 'amount',
           title: 'Nhập số tiền đã trả',
@@ -829,9 +1237,10 @@ export function createAdminOpsService(db: Db) {
           key: 'receipt',
           title: 'Biên nhận email',
           pointsText: `+${POINTS_RULES.receipt}`,
-          condition: `Tự đọc từ email của hãng, cần liên kết ${gmail}`,
+          condition: receiptOn ? `Tự đọc từ email của hãng, cần liên kết ${gmail}` : `Cần cấu hình ${gmail}`,
+          conditionSub: receiptOn ? undefined : 'Tự đọc biên nhận từ email của hãng khi đã liên kết',
           usesText: usesText('receipt'),
-          label: on,
+          label: receiptOn ? on : { text: 'Chưa bật', tone: 'grey' },
         },
         {
           key: 'daily_cap',
@@ -862,6 +1271,7 @@ export function createAdminOpsService(db: Db) {
           redeemedText: formatNumber(n),
           spendText: formatVnd(n * r.amount),
           label: r.active ? on : { text: 'Đã tắt', tone: 'grey' },
+          active: r.active,
         };
       });
 
@@ -876,7 +1286,7 @@ export function createAdminOpsService(db: Db) {
           providerId: c.providerId,
           offerText: `${serviceShortLabel(c.providerId, c.vehicleClass)} · ${formatDiscount(c.amount)}`,
           title: c.title,
-          validityText: `${c.validDays} ngày sau khi nhận`,
+          validityText: `${c.validDays} ngày từ lúc nhận`,
           usedText: formatNumber(usedOf(c)),
           costText: formatVnd(usedOf(c) * c.amount),
           label: c.active
@@ -891,8 +1301,8 @@ export function createAdminOpsService(db: Db) {
           awarded: stat(
             'Điểm cộng tháng này',
             formatNumber(awarded),
-            reports !== null ? `từ ${formatNumber(reports)} báo giá` : 'từ báo giá của người dùng',
-            deltaOf(awarded, st.one('points_awarded', prev)),
+            reports !== null ? `từ ${formatNumber(reports)} báo giá, theo bảng quy tắc bên dưới` : 'từ báo giá của người dùng',
+            deltaOf(awarded, awardedPrev),
           ),
           redeemed: stat('Điểm đã đổi', formatNumber(redeemedPoints), `${formatNumber(redeemedCount)} voucher đổi điểm`),
           codesUsed: stat('Mã Frego đã dùng', formatNumber(used), welcome ? `${welcome.code} và voucher đổi điểm` : 'voucher đổi điểm'),
@@ -903,6 +1313,23 @@ export function createAdminOpsService(db: Db) {
         fraudNote,
         rewards: rewardRows,
         codes: codeRows,
+        welcome:
+          welcome && welcome.quota !== null && welcome.quota > 0
+            ? {
+                id: welcome.id,
+                code: welcome.code,
+                providerId: welcome.providerId,
+                offerText: `${serviceShortLabel(welcome.providerId, welcome.vehicleClass)} · ${formatDiscount(welcome.amount)}`,
+                validDays: welcome.validDays,
+                issued: Math.min(welcome.issuedCount, welcome.quota),
+                quota: welcome.quota,
+                issuedText: formatNumber(Math.min(welcome.issuedCount, welcome.quota)),
+                quotaText: formatNumber(welcome.quota),
+                leftText: formatNumber(Math.max(0, welcome.quota - welcome.issuedCount)),
+                percent: Math.round((Math.min(welcome.issuedCount, welcome.quota) / welcome.quota) * 100),
+                low: welcome.quota - welcome.issuedCount < WELCOME_LOW_LEFT,
+              }
+            : null,
       };
     },
 
@@ -951,6 +1378,230 @@ export function createAdminOpsService(db: Db) {
         await log(`${active ? 'Chạy' : 'Tạm dừng'} mã Frego ${c.code}`);
       }
       return { message: active ? `Mã ${c.code} đang chạy.` : `Đã tạm dừng mã ${c.code}.` };
+    },
+
+    /* ───────────── QT 8 · Giới thiệu bạn bè ───────────── */
+
+    async getReferralAdmin(): Promise<ReferralAdminView> {
+      const now = db.now();
+      const cur = monthKey(now);
+      const R = POINTS_RULES.referral;
+      const [refs, profiles] = await Promise.all([
+        db.list('referrals', { order: { column: 'createdAt', ascending: false } }),
+        db.list('profiles'),
+      ]);
+      const byId = new Map(profiles.map((p) => [p.id, p]));
+      const who = (id: string) => {
+        const p = byId.get(id);
+        if (!p) return 'Tài khoản đã xóa';
+        return p.phone ? `${p.displayName || 'Chưa đặt tên'} · ${maskPhone(p.phone)}` : p.displayName || 'Khách';
+      };
+      // Hết hạn tính lúc đọc (như my_referrals): lượt chờ quá 30 ngày hiện "Hết hạn".
+      const statusOf = (r: (typeof refs)[number]): ReferralStatus =>
+        r.status === 'pending' && now.getTime() - new Date(r.createdAt).getTime() > R.qualifyDays * DAY_MS ? 'expired' : r.status;
+      const row = (r: (typeof refs)[number]): ReferralRowView => {
+        const st = statusOf(r);
+        return {
+          id: r.id,
+          referrerText: who(r.referrerId),
+          refereeText: who(r.refereeId),
+          createdText: `Nhập mã ${formatDate(r.createdAt)}`,
+          status: st,
+          label: REFERRAL_LABEL[st],
+          note: r.note,
+        };
+      };
+      const rewardedMonth = refs.filter((r) => r.status === 'rewarded' && r.rewardedAt && monthKey(r.rewardedAt) === cur).length;
+      const pending = refs.filter((r) => statusOf(r) === 'pending').length;
+      const held = refs.filter((r) => r.status === 'held');
+      return {
+        stats: {
+          rewarded: stat('Lượt giới thiệu được thưởng', formatNumber(rewardedMonth), 'tháng này, giờ Việt Nam'),
+          points: stat('Điểm giới thiệu đã phát', formatNumber(rewardedMonth * (R.referrer + R.referee)), `${R.referrer} người giới thiệu + ${R.referee} người mới mỗi lượt`),
+          pending: stat('Đang chờ chuyến đầu', formatNumber(pending), `trong ${R.qualifyDays} ngày kể từ lúc nhập mã`),
+          held: stat('Giữ để kiểm tra', formatNumber(held.length), held.length ? 'cần Duyệt hoặc Từ chối' : 'không có lượt nào'),
+        },
+        held: held.map(row),
+        recent: refs.slice(0, 20).map(row),
+        rulesText:
+          `Người giới thiệu +${R.referrer}, người mới +${R.referee} điểm khi người mới báo giá được cộng điểm lần đầu trong ${R.qualifyDays} ngày. ` +
+          `Nhập mã trong ${R.enterDays} ngày đầu. Tối đa ${R.monthlyCap} lượt thưởng mỗi người mỗi tháng; vượt mức hoặc tài khoản bị khóa thì giữ lại để kiểm tra.`,
+      };
+    },
+
+    /** Duyệt (cộng điểm cho cả hai bên) hoặc từ chối một lượt giới thiệu đang giữ. */
+    async setReferralStatus(id: string, status: 'rewarded' | 'rejected', note?: string | null): Promise<{ message: string }> {
+      if (status === 'rejected' && !note?.trim()) throw new Error('Nhập lý do từ chối.');
+      await db.rpc('admin_set_referral_status', { id, status, note: note?.trim() || null });
+      return {
+        message:
+          status === 'rewarded'
+            ? `Đã duyệt: cộng ${POINTS_RULES.referral.referrer} điểm cho người giới thiệu và ${POINTS_RULES.referral.referee} điểm cho người mới.`
+            : 'Đã từ chối lượt giới thiệu.',
+      };
+    },
+
+    /* ───────────── QT 13 · Ảnh bìa app ───────────── */
+
+    async listHomeCovers(): Promise<HomeCoverRowView[]> {
+      const now = db.now().getTime();
+      const [rows, profiles] = await Promise.all([
+        db.list('app_banners', { order: { column: 'startsAt', ascending: false } }),
+        db.list('profiles', { where: { role: 'admin' } }),
+      ]);
+      const byId = new Map(profiles.map((p) => [p.id, p]));
+      const liveId =
+        rows
+          .filter((b) => b.status === 'scheduled' && new Date(b.startsAt).getTime() <= now && new Date(b.endsAt).getTime() > now)
+          .sort((a, b) => (a.startsAt < b.startsAt ? 1 : -1))[0]?.id ?? null;
+      return rows.map((b) => {
+        const p = b.createdBy ? byId.get(b.createdBy) : null;
+        const ended = new Date(b.endsAt).getTime() <= now;
+        const label: OpsLabel =
+          b.status === 'draft'
+            ? { text: 'Nháp', tone: 'grey' }
+            : b.id === liveId
+              ? { text: 'Đang hiện', tone: 'green' }
+              : ended
+                ? { text: 'Hết hạn', tone: 'grey' }
+                : { text: 'Đã hẹn', tone: 'blue' };
+        return {
+          id: b.id,
+          title: b.title,
+          imageUrl: b.imageUrl,
+          storagePath: b.storagePath,
+          startsAt: b.startsAt,
+          endsAt: b.endsAt,
+          overlay: b.overlay,
+          status: b.status,
+          windowText: coverWindowText(b.startsAt, b.endsAt),
+          editorText: p
+            ? `${p.displayName} · ${p.adminRole ? ADMIN_ROLE_LABEL[p.adminRole].toLowerCase() : 'quản trị'} · ${formatDayMonth(b.updatedAt)}`
+            : `Frego · ${formatDate(b.updatedAt)}`,
+          live: b.id === liveId,
+          label,
+        };
+      });
+    },
+
+    /** Tạo / sửa ảnh bìa. "scheduled" không được trùng khung giờ với ảnh đã hẹn khác. Ghi nhật ký (QT 12). */
+    async saveHomeCover(input: HomeCoverInput): Promise<{ cover: AppBanner; message: string }> {
+      const title = String(input.title ?? '').trim().replace(/\s+/g, ' ');
+      if (!title) throw new Error('Nhập tên ảnh.');
+      if (title.length > 60) throw new Error('Tên ảnh tối đa 60 ký tự.');
+      const start = parseCoverDateTime(input.startsAt);
+      const end = parseCoverDateTime(input.endsAt);
+      if (!start) throw new Error('Thời gian bắt đầu chưa đúng, VD 28/11/2026 00:00.');
+      if (!end) throw new Error('Thời gian kết thúc chưa đúng, VD 30/11/2026 23:59.');
+      if (end.getTime() <= start.getTime()) throw new Error('Thời gian kết thúc phải sau thời gian bắt đầu.');
+      if (!HOME_COVER_RULES.overlays.includes(Number(input.overlay))) throw new Error('Lớp phủ chỉ chọn Không, 20%, 40% hoặc 60%.');
+      if (input.status !== 'draft' && input.status !== 'scheduled') throw new Error('Trạng thái không hợp lệ.');
+      const existing = input.id ? await db.get('app_banners', input.id) : null;
+      if (input.id && !existing) throw new Error('Không tìm thấy ảnh bìa.');
+      const imageUrl = input.imageUrl ?? existing?.imageUrl ?? '';
+      if (!imageUrl) throw new Error('Tải ảnh lên trước khi lưu.');
+      if (input.status === 'scheduled') {
+        if (end.getTime() <= db.now().getTime()) throw new Error('Thời gian kết thúc đã qua, chọn khung giờ khác.');
+        const others = await db.list('app_banners', { where: { status: 'scheduled' } });
+        const clash = others.find(
+          (b) => b.id !== input.id && new Date(b.startsAt).getTime() < end.getTime() && start.getTime() < new Date(b.endsAt).getTime(),
+        );
+        if (clash) throw new Error(`Trùng thời gian với ảnh "${clash.title}" (${coverWindowText(clash.startsAt, clash.endsAt)}).`);
+      }
+      const patch = {
+        title,
+        imageUrl,
+        storagePath: input.storagePath ?? existing?.storagePath ?? null,
+        startsAt: start.toISOString(),
+        endsAt: end.toISOString(),
+        overlay: Number(input.overlay),
+        status: input.status,
+        createdBy: db.currentUserId(),
+        updatedAt: db.now().toISOString(),
+      };
+      const cover = existing ? await db.update('app_banners', existing.id, patch) : await db.insert('app_banners', patch);
+      const windowText = coverWindowText(cover.startsAt, cover.endsAt);
+      await log(
+        input.status === 'scheduled'
+          ? `Hẹn hiện ảnh bìa app "${title}", ${windowText}, lớp phủ ${Math.round(cover.overlay * 100)}%`
+          : `Lưu nháp ảnh bìa app "${title}"`,
+      );
+      return {
+        cover,
+        message:
+          input.status === 'scheduled'
+            ? `Đã hẹn hiện từ ${formatTime(cover.startsAt)} ${formatDayMonth(cover.startsAt)} đến ${formatTime(cover.endsAt)} ${formatDate(cover.endsAt)}. Hết hạn app tự quay về ảnh mặc định.`
+            : `Đã lưu nháp "${title}".`,
+      };
+    },
+
+    /** Tải ảnh bìa (JPG/PNG/WebP ≤ 500 KB; kích thước 1170×630 do trang web kiểm trước vì cần trình duyệt đọc ảnh). */
+    async uploadHomeCover(file: Blob, fileName: string): Promise<{ imageUrl: string; storagePath: string }> {
+      const byName: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+      const contentType = file.type || byName[(fileName.split('.').pop() ?? '').toLowerCase()] || '';
+      if (!HOME_COVER_RULES.types.includes(contentType)) throw new Error('Ảnh phải là JPG, PNG hoặc WebP.');
+      if (!file.size) throw new Error('Chọn ảnh bìa.');
+      if (file.size > HOME_COVER_RULES.maxBytes) {
+        throw new Error(`Ảnh ${formatNumber(Math.ceil(file.size / 1024))} KB, tối đa ${formatNumber(HOME_COVER_RULES.maxBytes / 1024)} KB.`);
+      }
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const ext = contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg';
+      return db.files.uploadHomeCover({ bytes, contentType, ext });
+    },
+
+    async deleteHomeCover(id: string): Promise<{ message: string }> {
+      const b = await db.get('app_banners', id);
+      if (!b) throw new Error('Không tìm thấy ảnh bìa.');
+      await db.remove('app_banners', id);
+      if (b.storagePath) {
+        try {
+          await db.files.removeHomeCover(b.storagePath);
+        } catch {
+          /* tệp còn lại trong kho không ảnh hưởng app */
+        }
+      }
+      await log(`Gỡ ảnh bìa app "${b.title}"`);
+      return { message: `Đã gỡ ảnh "${b.title}".` };
+    },
+
+    /* ───────────── Ảnh tại quán (hàng chờ duyệt) ───────────── */
+
+    async listShopPhotos(filter: ShopPhotoFilter = 'pending'): Promise<ShopPhotoQueueView> {
+      const all = await db.list('shop_photos', { order: { column: 'createdAt', ascending: false } });
+      const list = filter === 'pending' ? all.filter((p) => p.status === 'pending') : all;
+      const rows = await Promise.all(
+        list.slice(0, 100).map(async (p): Promise<ShopPhotoRowView> => {
+          const [biz, user, trip, imageUrl] = await Promise.all([
+            db.get('businesses', p.businessId),
+            db.get('profiles', p.userId),
+            db.get('trips', p.tripId),
+            db.files.checkinPhotoUrl(p.storagePath).catch(() => null),
+          ]);
+          return {
+            id: p.id,
+            imageUrl,
+            shopName: biz?.name ?? 'Quán đã xóa',
+            shopAddress: biz?.address ?? '',
+            userText: user ? [maskName(user.displayName), user.phone ? maskPhone(user.phone) : ''].filter(Boolean).join(' · ') : 'Tài khoản đã xóa',
+            distanceText: `Cách quán ${formatNumber(p.distanceM)} m`,
+            takenText: formatDateTime(p.takenAt),
+            tripText: trip ? `${trip.originLabel} → ${trip.destLabel} · ${formatDayMonth(trip.createdAt)} ${formatTime(trip.createdAt)}` : '',
+            submittedText: `Gửi ${formatDateTime(p.createdAt)}`,
+            status: p.status,
+            label: SHOP_PHOTO_LABEL[p.status],
+            rejectReason: p.rejectReason,
+            reviewedText: p.reviewedAt ? `${p.reviewedBy ?? 'Frego'} · ${formatDateTime(p.reviewedAt)}` : null,
+          };
+        }),
+      );
+      return { pendingCount: all.filter((p) => p.status === 'pending').length, rows };
+    },
+
+    /** Duyệt (+50 điểm, báo người dùng) hoặc từ chối (cần lý do) ảnh tại quán. */
+    async reviewShopPhoto(id: string, approve: boolean, reason?: string | null): Promise<{ message: string }> {
+      if (!approve && !reason?.trim()) throw new Error('Nhập lý do từ chối để gửi người dùng.');
+      await db.rpc('review_shop_photo', { id, approve, reason: reason?.trim() || null });
+      return { message: approve ? `Đã duyệt, cộng ${POINTS_RULES.shopPhoto} điểm cho người dùng.` : 'Đã từ chối ảnh, người dùng nhận được lý do.' };
     },
 
     /* ───────────── QT 9 · Thông báo ───────────── */
@@ -1017,6 +1668,20 @@ export function createAdminOpsService(db: Db) {
             whenText: `${formatTime(b.scheduledAt)} ngày ${formatDayMonth(b.scheduledAt)}`,
             recipientsText: `${formatNumber(b.recipients)} người`,
           })),
+        promoSendTimes: broadcasts
+          .filter((b) => b.audience === 'promo' && (b.status === 'scheduled' || b.status === 'sent'))
+          .map((b) => b.scheduledAt),
+        composed: broadcasts
+          .filter((b) => b.audience === 'promo' && (b.status === 'scheduled' || b.status === 'sent'))
+          .sort((a, b) => (a.scheduledAt < b.scheduledAt ? -1 : a.scheduledAt > b.scheduledAt ? 1 : 0))
+          .map((b): NotificationsAdminView['composed'][number] => ({
+            id: b.id,
+            title: b.title,
+            label: b.status === 'sent' ? { text: 'Đã gửi', tone: 'green' } : { text: 'Hẹn gửi', tone: 'amber' },
+            whenText: `${formatDayMonth(b.scheduledAt)} ${formatTime(b.scheduledAt)}`,
+            recipientsText: b.status === 'sent' ? formatNumber(b.recipients) : `ước tính ${formatNumber(b.recipients)}`,
+            scheduled: b.status === 'scheduled',
+          })),
       };
     },
 
@@ -1081,7 +1746,7 @@ export function createAdminOpsService(db: Db) {
         broadcast,
         message:
           (shifted ? `Giờ đã chọn rơi vào giờ yên lặng nên dời sang ${shortClock(brand.quietHours.to)}. ` : '') +
-          `Đã hẹn gửi lúc ${when} cho ${formatNumber(recipients)} người.`,
+          `Đã hẹn gửi lúc ${when} cho khoảng ${formatNumber(recipients)} người. Tin đã vào bảng Tin đã soạn.`,
       };
     },
 
@@ -1103,14 +1768,16 @@ export function createAdminOpsService(db: Db) {
           : acc !== null && acc < 0.75
             ? { text: 'Cần thêm dữ liệu', tone: 'amber' }
             : { text: 'Đang dùng', tone: 'green' };
+        // WebQtBangGia: bảng chưa bật ghi "chưa có" ở Mở cửa và "—" ở các cột số; số nháp chỉ hiện trong khung sửa.
+        const notOn = !t.enabled;
         return {
           id: t.id,
           providerId: t.providerId,
           label: fareLabel(t),
-          openText: formatVnd(t.openFare),
-          perKmText: formatVnd(t.perKm),
-          perMinText: formatVnd(t.perMin),
-          peakText: `×${decimalText(t.peakFactor)}`,
+          openText: notOn ? 'chưa có' : formatVnd(t.openFare),
+          perKmText: notOn ? '—' : formatVnd(t.perKm),
+          perMinText: notOn ? '—' : formatVnd(t.perMin),
+          peakText: notOn ? '—' : `×${decimalText(t.peakFactor)}`,
           accuracyText: t.enabled && acc !== null ? formatPercent(acc) : '—',
           muted: !t.enabled,
           status,
@@ -1271,18 +1938,42 @@ export function createAdminOpsService(db: Db) {
                 ? 'Đọc biên nhận chuyến để tự báo giá, chỉ email từ hãng xe'
                 : x.description;
           const linked = linkedAgg.get(x.id) ?? mine.length;
+          // Email (Gmail) chỉ chạy khi tích hợp đã bật thật; chưa bật thì không nói là "Đang hiện" (WebQtDoiTac).
+          const emailOff = x.kind === 'email' && x.integration !== 'live';
           return {
             id: x.id,
             name: x.name,
             kindText: x.kind === 'bank' && credit ? 'Thẻ tín dụng' : KIND_TEXT[x.kind],
-            purpose,
-            linkedText: formatNumber(linked),
-            // Mọi đối tác trong bảng đều hiện ở màn Liên kết của app.
-            inApp: { text: 'Đang hiện', tone: 'green' },
+            purpose: emailOff ? 'Đọc biên nhận chuyến để tự báo giá' : purpose,
+            purposeSub: emailOff ? `Chưa bật, cần cấu hình ${x.name}` : null,
+            linkedText: emailOff ? '—' : formatNumber(linked),
+            linkedMuted: emailOff,
+            // Đối tác khác đều hiện ở màn Liên kết của app.
+            inApp: emailOff ? { text: 'Chưa bật', tone: 'grey' } : { text: 'Đang hiện', tone: 'green' },
           };
         });
 
-      return { providers, payments };
+      const nowMs = db.now().getTime();
+      const promos: ProviderPromoRowView[] = PROVIDER_ORDER.flatMap((p) => {
+        const info = PROVIDERS[p];
+        const promo = info.autoPromo;
+        if (!promo || new Date(promo.until).getTime() < nowMs) return [];
+        const source = promo.source.trim();
+        return [
+          {
+            providerId: p,
+            name: info.name,
+            offerText: `Giảm ${formatPercent(promo.percent)}`,
+            sub: `Mọi chuyến ${info.name}`,
+            untilText: `đến ${formatDate(promo.until)}`,
+            sourceText: source,
+            sourceUrl: /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(source) ? `https://${source}` : /^https?:\/\//i.test(source) ? source : null,
+            status: { text: 'Đang hiện', tone: 'green' },
+          },
+        ];
+      });
+
+      return { providers, promos, payments };
     },
 
     /** Thêm ngân hàng, ví hoặc email cho người dùng liên kết (chỉ ghi nhận, chưa tích hợp). */
@@ -1326,9 +2017,38 @@ export function createAdminOpsService(db: Db) {
       const shown = tickets.filter((t) => filter === 'all' || (filter === 'done' ? isDone(t) : !isDone(t)));
 
       const sel = selectedId ? tickets.find((t) => t.id === selectedId) : undefined;
-      const selected: TicketDetailView | null = sel
-        ? { ...ticketRow(sel, now), createdText: formatDateTime(sel.createdAt), dueText: sel.dueAt ? formatDate(sel.dueAt) : null }
-        : null;
+      let selected: TicketDetailView | null = null;
+      if (sel) {
+        const msgs = (await db.list('ticket_messages', { where: { ticketId: sel.id } })).sort((a, b) =>
+          a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0,
+        );
+        const requesterKind = sel.requesterKind === 'business' ? 'Doanh nghiệp' : 'Người dùng';
+        const messages: TicketMessageView[] = msgs.map((m) => ({
+          id: m.id,
+          author: m.authorName,
+          kindText: m.authorKind === 'admin' ? 'Frego' : requesterKind,
+          fromFrego: m.authorKind === 'admin',
+          timeText: formatDateTime(m.createdAt),
+          body: m.body,
+        }));
+        // Yêu cầu cũ chưa có tin nhắn: hiện tiêu đề làm lời người gửi.
+        if (!messages.some((m) => !m.fromFrego)) {
+          messages.unshift({
+            id: `${sel.id}-subject`,
+            author: sel.requesterName,
+            kindText: requesterKind,
+            fromFrego: false,
+            timeText: formatDateTime(sel.createdAt),
+            body: sel.subject,
+          });
+        }
+        selected = {
+          ...ticketRow(sel, now),
+          createdText: formatDateTime(sel.createdAt),
+          dueText: sel.dueAt ? formatDate(sel.dueAt) : null,
+          messages,
+        };
+      }
 
       // Nhật ký hôm nay (giờ VN), bỏ dòng trùng hệt nhau.
       const today = vnDay(now);
@@ -1354,6 +2074,40 @@ export function createAdminOpsService(db: Db) {
       return { filter, counts, rows: shown.map((t) => ticketRow(t, now)), selected, log, roles };
     },
 
+    /**
+     * Trả lời yêu cầu hỗ trợ: lưu tin nhắn (bảng ticket_messages, người gửi đọc được trong app), yêu cầu mới chuyển
+     * sang "Đang xử lý". Ghi nhật ký.
+     */
+    async replyTicket(id: string, body: string): Promise<{ message: string }> {
+      const text = body.trim();
+      if (!text) throw new Error('Nhập nội dung trả lời.');
+      if (text.length > 2000) throw new Error('Trả lời tối đa 2.000 ký tự.');
+      const t = await db.get('support_tickets', id);
+      if (!t) throw new Error('Không tìm thấy yêu cầu.');
+      const a = await actor();
+      await db.insert('ticket_messages', {
+        ticketId: id,
+        authorKind: 'admin',
+        authorName: /Frego$/.test(a.actorName) ? a.actorName : `${a.actorName} Frego`,
+        body: text,
+        createdAt: nowIso(),
+      });
+      if (t.status === 'open') await db.update('support_tickets', id, { status: 'pending' });
+      await log(`Trả lời yêu cầu ${ticketNumber(t)} của ${t.requesterName}`);
+      return { message: `Đã gửi trả lời cho ${t.requesterName}.` };
+    },
+
+    /** Hủy tin ưu đãi đã hẹn (chưa gửi): chuyển về bản nháp, trả lại suất trong tuần. */
+    async cancelBroadcast(id: string): Promise<{ message: string }> {
+      const b = await db.get('broadcasts', id);
+      if (!b) throw new Error('Không tìm thấy tin.');
+      if (b.status !== 'scheduled') throw new Error('Chỉ hủy được tin đang hẹn gửi.');
+      if (new Date(b.scheduledAt).getTime() <= db.now().getTime()) throw new Error('Tin đã tới giờ gửi, không hủy được.');
+      await db.update('broadcasts', id, { status: 'draft', recipients: 0 });
+      await log(`Hủy hẹn gửi tin ưu đãi chung "${b.title}"`);
+      return { message: `Đã hủy hẹn gửi "${b.title}". Tin chuyển về bản nháp.` };
+    },
+
     /** Đổi trạng thái yêu cầu hỗ trợ (nhận xử lý, xong, mở lại). Ghi nhật ký. */
     async setTicketStatus(id: string, status: SupportTicket['status']): Promise<{ message: string }> {
       if (!['open', 'pending', 'done'].includes(status)) throw new Error('Trạng thái không hợp lệ.');
@@ -1365,6 +2119,134 @@ export function createAdminOpsService(db: Db) {
       await log(`${verb} yêu cầu ${ticketNumber(t)} của ${t.requesterName}`);
       const msg = status === 'done' ? 'Đã đánh dấu xong.' : status === 'pending' ? 'Đã nhận xử lý.' : 'Đã mở lại yêu cầu.';
       return { message: msg };
+    },
+
+    /* ───────────── QT 14 · Địa điểm trên bản đồ (chỉ đọc) ───────────── */
+
+    /**
+     * Danh sách địa điểm cho `/quan-tri/dia-diem`: tab trạng thái, tìm theo tên hoặc địa chỉ (bỏ dấu), lọc loại,
+     * quận, nguồn; chia trang POI_ADMIN_PAGE_SIZE; số người đã lưu qua RPC `place_like_counts` (không lộ ai lưu).
+     * Đọc tối đa POI_ADMIN_READ_CAP dòng rồi lọc trong JS, như các trang QT khác; chạm trần thì `capped`.
+     */
+    async getPoisAdmin(
+      opts: { tab?: string; q?: string; kind?: string; district?: string; source?: string; page?: number; id?: string } = {},
+    ): Promise<PoiAdminView> {
+      const tab: PoiAdminTab = opts.tab === 'dang-hien' || opts.tab === 'da-an' ? opts.tab : 'tat-ca';
+      const query = (opts.q ?? '').trim().slice(0, 100);
+      const kind: PoiKind | '' = POI_KIND_ORDER.includes(opts.kind as PoiKind) ? (opts.kind as PoiKind) : '';
+      const source: Poi['source'] | '' = opts.source === 'osm' || opts.source === 'frego' ? opts.source : '';
+      const loaded = await db.list('pois', { limit: POI_ADMIN_READ_CAP });
+      const all = loaded.slice().sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+      const districts = [...new Set(all.map((p) => p.district.trim()).filter(Boolean))].sort((a, b) =>
+        a.localeCompare(b, 'vi', { numeric: true }),
+      );
+      const district = opts.district && districts.includes(opts.district) ? opts.district : '';
+      const fq = foldPoiText(query);
+      const matched = all.filter(
+        (p) =>
+          (!kind || p.kind === kind) &&
+          (!district || p.district.trim() === district) &&
+          (!source || p.source === source) &&
+          (!fq || foldPoiText(`${p.name} ${p.address} ${p.osmId ?? ''}`).includes(fq)),
+      );
+      // Chưa có cột ẩn: mọi dòng đang hiện.
+      const isHidden = (_p: Poi) => false;
+      const counts: Record<PoiAdminTab, number> = {
+        'tat-ca': matched.length,
+        'dang-hien': matched.filter((p) => !isHidden(p)).length,
+        'da-an': matched.filter(isHidden).length,
+      };
+      const inTab = tab === 'tat-ca' ? matched : matched.filter((p) => (tab === 'da-an') === isHidden(p));
+      const pageCount = Math.max(1, Math.ceil(inTab.length / POI_ADMIN_PAGE_SIZE));
+      const page = Math.min(Math.max(1, Math.floor(Number(opts.page) || 1)), pageCount);
+      const shown = inTab.slice((page - 1) * POI_ADMIN_PAGE_SIZE, page * POI_ADMIN_PAGE_SIZE);
+      const picked = opts.id ? all.find((p) => p.id === opts.id) ?? null : null;
+      const refs = [...new Set([...shown, ...(picked ? [picked] : [])].map((p) => `poi:${p.id}`))];
+      const likeRows = refs.length ? await db.rpc('place_like_counts', { placeRefs: refs }) : [];
+      const likeOf = new Map(likeRows.map((r) => [r.placeRef, r.count]));
+      const toRow = (p: Poi): PoiAdminRow => {
+        const likes = likeOf.get(`poi:${p.id}`) ?? 0;
+        return {
+          id: p.id,
+          name: p.name,
+          address: p.address,
+          kind: p.kind,
+          kindLabel: POI_KIND_LABEL[p.kind],
+          district: p.district,
+          sourceLabel: POI_SOURCE_LABEL[p.source],
+          likes,
+          likesText: formatNumber(likes),
+          status: isHidden(p) ? { text: 'Đã ẩn', tone: 'grey' } : { text: 'Đang hiện', tone: 'green' },
+          edited: false,
+        };
+      };
+      let selected: PoiAdminDetail | null = null;
+      if (picked) {
+        const row = toRow(picked);
+        selected = {
+          ...row,
+          openingHours: picked.openingHours,
+          lat: picked.lat,
+          lng: picked.lng,
+          source: picked.source,
+          osmId: picked.osmId,
+          hidden: isHidden(picked),
+          sourceTag: picked.source === 'osm' && picked.osmId ? `OpenStreetMap · ${picked.osmId}` : 'Frego thêm',
+          coordText: `Toạ độ ${coord(picked.lat)}, ${coord(picked.lng)} · Mã ${picked.osmId ?? picked.id}`,
+          likesSummary: row.likes > 0 ? `${row.likesText} người đã lưu` : 'Chưa ai lưu',
+          hideNote:
+            row.likes > 0
+              ? `${row.likesText} người đã lưu vẫn thấy nơi này trong Yêu thích của họ, mở được tấm chi tiết và bỏ lưu được.`
+              : 'Chưa ai lưu nơi này.',
+        };
+      }
+      const filtered = !!(query || kind || district || source);
+      const from = (page - 1) * POI_ADMIN_PAGE_SIZE + 1;
+      return {
+        tab,
+        tabs: (['tat-ca', 'dang-hien', 'da-an'] as PoiAdminTab[]).map((k) => ({ key: k, label: POI_TAB_LABEL[k], count: counts[k] })),
+        query,
+        kind,
+        district,
+        source,
+        kinds: POI_KIND_ORDER.map((k) => ({ value: k, label: POI_KIND_LABEL[k] })),
+        districts,
+        sources: (['osm', 'frego'] as Poi['source'][]).map((k) => ({ value: k, label: POI_SOURCE_LABEL[k] })),
+        filtered,
+        rows: shown.map(toRow),
+        page,
+        pageCount,
+        total: inTab.length,
+        rangeText: inTab.length
+          ? `${formatNumber(from)}–${formatNumber(from + shown.length - 1)} trong ${formatNumber(inTab.length)}`
+          : '',
+        emptyText:
+          tab === 'da-an' && !filtered
+            ? 'Chưa có nơi nào bị ẩn.'
+            : filtered
+              ? 'Không có địa điểm nào khớp. Thử bỏ bớt bộ lọc hoặc tìm bằng tên khác.'
+              : 'Chưa có địa điểm nào.',
+        capped: loaded.length >= POI_ADMIN_READ_CAP,
+        selected,
+      };
+    },
+
+    /** Toạ độ mọi địa điểm (gọn) để khung Thêm cảnh báo nơi có sẵn trong POI_DUPLICATE_WARN_M. */
+    async getPoiPoints(): Promise<PoiPoint[]> {
+      const list = await db.list('pois', { limit: POI_ADMIN_READ_CAP });
+      return list.map((p) => ({ id: p.id, name: p.name, lat: p.lat, lng: p.lng }));
+    },
+
+    /**
+     * Lịch sử một địa điểm: dòng nhật ký có tiền tố "Địa điểm <id>: " (id bất biến nên đổi tên không mất lịch sử;
+     * khuôn mà RPC ghi ở máy chủ của khối QT 14 sẽ dùng). Chưa có lệnh ghi nên thường trống.
+     */
+    async getPoiHistory(id: string): Promise<{ id: string; text: string; meta: string }[]> {
+      const prefix = `Địa điểm ${id}: `;
+      const logs = await db.list('audit_logs', { order: { column: 'createdAt', ascending: false }, limit: 500 });
+      return logs
+        .filter((l) => l.action.startsWith(prefix))
+        .map((l) => ({ id: l.id, text: l.action.slice(prefix.length), meta: `${formatDateTime(l.createdAt)} · ${l.actorName}` }));
     },
   };
   return service;

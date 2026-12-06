@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Bảng dữ liệu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div role="table" aria-label="{{ caption }}" style="box-sizing:border-box;width:100%;color:#37352F;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<div role="row" style="box-sizing:border-box;display:grid;grid-template-columns:{{ tpl }};box-shadow:{{ headLine }}"><sc-for list="{{ cols }}" as="c" hint-placeholder-count="5"><span role="columnheader" style="box-sizing:border-box;display:flex;align-items:center;justify-content:{{ c.justify }};gap:6px;height:33px;padding:0 8px;box-shadow:{{ c.line }};font-size:14px;font-weight:400;color:#73726E;white-space:nowrap;overflow:hidden"><sc-if value="{{ c.hText }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="box-sizing:border-box;width:16px;flex:none;font-size:12px;font-weight:600;color:#A5A4A0;text-align:center">Aa</span></sc-if><sc-if value="{{ c.hNumber }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="box-sizing:border-box;width:16px;flex:none;font-size:14px;color:#A5A4A0;text-align:center">#</span></sc-if><sc-if value="{{ c.hStatus }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:#A5A4A0;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="7.5"></circle><circle cx="12" cy="12" r="3"></circle></svg></sc-if><sc-if value="{{ c.hDate }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:#A5A4A0;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="4" y="5.5" width="16" height="14" rx="2"></rect><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"></path></svg></sc-if><sc-if value="{{ c.hPerson }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:#A5A4A0;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="8.5" r="3.5"></circle><path d="M5 19.5a7 7 0 0 1 14 0"></path></svg></sc-if><sc-if value="{{ c.hMoney }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="box-sizing:border-box;width:16px;flex:none;font-size:13px;font-weight:600;color:#A5A4A0;text-align:center">đ</span></sc-if><span style="box-sizing:border-box;overflow:hidden;text-overflow:ellipsis">{{ c.label }}</span></span></sc-for></div>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="3"><div role="row" style="box-sizing:border-box;display:grid;grid-template-columns:{{ tpl }};background:{{ r.bg }};box-shadow:inset 0 -1px 0 #E9E9E7"><sc-for list="{{ r.cells }}" as="cell" hint-placeholder-count="5"><span role="cell" style="box-sizing:border-box;display:flex;align-items:center;justify-content:{{ cell.justify }};text-align:{{ cell.align }};min-height:36px;padding:6px 8px;min-width:0;box-shadow:{{ cell.line }}"><sc-if value="{{ cell.isText }}" hint-placeholder-val="{{ true }}"><span style="box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;max-width:100%"><sc-if value="{{ cell.lgGrab }}" hint-placeholder-val="{{ false }}"><img src="/_blob/ab80fec63726111eceb73d887e9d77d3" alt="" style="box-sizing:border-box;width:18px;height:18px;flex:none;border-radius:4px;box-shadow:0 0 0 1px rgba(15,15,15,0.08);object-fit:cover;display:block"></sc-if><sc-if value="{{ cell.lgBe }}" hint-placeholder-val="{{ false }}"><img src="/_blob/b90207cb2c67cd6f805f575a4eb5b032" alt="" style="box-sizing:border-box;width:18px;height:18px;flex:none;border-radius:4px;box-shadow:0 0 0 1px rgba(15,15,15,0.08);object-fit:cover;display:block"></sc-if><sc-if value="{{ cell.lgGsm }}" hint-placeholder-val="{{ false }}"><img src="/_blob/a3e7501ff13d903a509fd9e9085ab27b" alt="" style="box-sizing:border-box;width:18px;height:18px;flex:none;border-radius:4px;box-shadow:0 0 0 1px rgba(15,15,15,0.08);object-fit:cover;display:block"></sc-if><span style="box-sizing:border-box;display:flex;flex-direction:column;min-width:0"><sc-if value="{{ cell.isCode }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;align-self:flex-start;padding:0 4px;border-radius:3px;background:rgba(135,131,120,0.15);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.6;color:#EB5757">{{ cell.text }}</span></sc-if><sc-if value="{{ cell.notCode }}" hint-placeholder-val="{{ true }}"><span style="box-sizing:border-box;font-size:14px;line-height:1.45;font-weight:{{ cell.fw }};color:{{ cell.color }};font-variant-numeric:tabular-nums">{{ cell.text }}</span></sc-if><sc-if value="{{ cell.hasSub }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;font-size:12px;line-height:1.4;color:#73726E">{{ cell.sub }}</span></sc-if></span></span></sc-if><sc-if value="{{ cell.isStatus }}" hint-placeholder-val="{{ false }}"><sc-if value="{{ cell.sGreen }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px 0 7px;border-radius:10px;background:#DBEDDB;color:#1C3829;font-size:12px;font-weight:500;line-height:1;white-space:nowrap"><span aria-hidden="true" style="box-sizing:border-box;width:8px;height:8px;flex:none;border-radius:4px;background:#6C9B7D"></span>{{ cell.text }}</span></sc-if><sc-if value="{{ cell.sAmber }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px 0 7px;border-radius:10px;background:#FDECC8;color:#402C1B;font-size:12px;font-weight:500;line-height:1;white-space:nowrap"><span aria-hidden="true" style="box-sizing:border-box;width:8px;height:8px;flex:none;border-radius:4px;background:#CB912F"></span>{{ cell.text }}</span></sc-if><sc-if value="{{ cell.sGrey }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px 0 7px;border-radius:10px;background:#E3E2E0;color:#32302C;font-size:12px;font-weight:500;line-height:1;white-space:nowrap"><span aria-hidden="true" style="box-sizing:border-box;width:8px;height:8px;flex:none;border-radius:4px;background:#A3A29E"></span>{{ cell.text }}</span></sc-if><sc-if value="{{ cell.sRed }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px 0 7px;border-radius:10px;background:#FFE2DD;color:#5D1715;font-size:12px;font-weight:500;line-height:1;white-space:nowrap"><span aria-hidden="true" style="box-sizing:border-box;width:8px;height:8px;flex:none;border-radius:4px;background:#E16F64"></span>{{ cell.text }}</span></sc-if><sc-if value="{{ cell.sIndigo }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px 0 7px;border-radius:10px;background:#D3E5EF;color:#183347;font-size:12px;font-weight:500;line-height:1;white-space:nowrap"><span aria-hidden="true" style="box-sizing:border-box;width:8px;height:8px;flex:none;border-radius:4px;background:#5B97BD"></span>{{ cell.text }}</span></sc-if><sc-if value="{{ cell.sDeal }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px 0 7px;border-radius:10px;background:#FADEC9;color:#49290E;font-size:12px;font-weight:500;line-height:1;white-space:nowrap"><span aria-hidden="true" style="box-sizing:border-box;width:8px;height:8px;flex:none;border-radius:4px;background:#D9730D"></span>{{ cell.text }}</span></sc-if></sc-if></span></sc-for></div></sc-for>
+<sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}"><p style="box-sizing:border-box;margin:0;padding:14px 8px;font-size:14px;color:#73726E;box-shadow:inset 0 -1px 0 #E9E9E7">{{ emptyText }}</p></sc-if><sc-if value="{{ hasAdd }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onAdd }}" style="box-sizing:border-box;width:100%;height:33px;padding:0 8px;border:0;background:transparent;font-family:inherit;font-size:14px;color:#73726E;display:flex;align-items:center;gap:6px;cursor:pointer;box-shadow:inset 0 -1px 0 #E9E9E7"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M12 5.5v13M5.5 12h13"></path></svg>{{ addLabel }}</button></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"cols": {"editor": null}, "rows": {"editor": null}, "caption": {"editor": "text", "default": "Bảng"}, "addLabel": {"editor": "text", "default": ""}, "onAdd": {"editor": null}, "$preview": {"width": 720, "height": 142}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props || {};
+    const str = (v, d) => (v === undefined || v === null ? d : String(v));
+    const flag = (v, d) => (v === undefined || v === null || v === '' ? d : v === true || v === 'true');
+    const guess = (c) => c.type || (c.align === 'right' ? (/Đã chi|Số tiền|Số dư|Phí|Giá|Ước tính/.test(c.label) ? 'money' : 'number') : (/Trạng thái|Kết quả|^Ví$/.test(c.label) ? 'status' : (/Ngày|Thời gian|Kiểm tra/.test(c.label) ? 'date' : (/Người dùng|Doanh nghiệp/.test(c.label) ? 'person' : 'text'))));
+    const cols = (p.cols || [{ label: 'Chiến dịch' }, { label: 'Ưu đãi' }, { label: 'Mã dùng', align: 'right', w: '110px' }, { label: 'Trạng thái', w: '140px' }]).map((c, i) => {
+      const t = guess(c);
+      return { label: c.label, align: c.align || 'left', justify: c.align === 'right' ? 'flex-end' : 'flex-start', w: c.w || 'minmax(0,1fr)',
+        line: i === 0 ? 'none' : 'inset 1px 0 0 #E9E9E7', hText: t === 'text', hNumber: t === 'number', hStatus: t === 'status', hDate: t === 'date', hPerson: t === 'person', hMoney: t === 'money' };
+    });
+    const rows = p.rows || [
+      [{ text: 'Khách chiều quanh Chợ Bến Thành', sub: '01/11 – 30/11/2026', strong: true }, { text: 'Grab ô tô 4 chỗ · −20.000đ', logo: 'grab' }, '312 / 980', { text: 'Đang chạy', status: 'green' }],
+      [{ text: 'Xe máy cuối tuần', sub: 'Thứ Bảy, Chủ nhật', strong: true }, { text: 'Be xe máy · −10.000đ', logo: 'be' }, '74 / 260', { text: 'Tạm dừng', status: 'grey' }]
+    ];
+    const tones = ['green', 'amber', 'grey', 'red', 'indigo', 'deal'];
+    const cap = (t) => t[0].toUpperCase() + t.slice(1);
+    const out = rows.map((r, i) => ({
+      bg: (p.highlight !== undefined && Number(p.highlight) === i) ? '#F1F1EF' : '#FFFFFF',
+      cells: r.map((c, j) => {
+        const o = (c && typeof c === 'object') ? c : { text: String(c) };
+        const right = !!(cols[j] && cols[j].align === 'right');
+        const cell = {
+          text: o.text, sub: o.sub || '', hasSub: !!o.sub, isStatus: !!o.status, isText: !o.status, isCode: !!o.code, notCode: !o.code,
+          align: right ? 'right' : 'left', justify: right ? 'flex-end' : 'flex-start', fw: o.strong ? 500 : 400, line: j === 0 ? 'none' : 'inset 1px 0 0 #E9E9E7',
+          color: o.muted ? '#73726E' : (o.tone === 'good' ? '#448361' : (o.tone === 'bad' ? '#D44C47' : '#37352F')),
+          lgGrab: o.logo === 'grab', lgBe: o.logo === 'be', lgGsm: o.logo === 'gsm'
+        };
+        tones.forEach((t) => { cell['s' + cap(t)] = o.status === t; });
+        return cell;
+      })
+    }));
+    const addLabel = str(p.addLabel, '');
+    return { caption: str(p.caption, 'Bảng'), cols: cols, rows: out, tpl: cols.map((c) => c.w).join(' '), headLine: flag(p.flush, false) ? 'inset 0 -1px 0 #E9E9E7' : 'inset 0 1px 0 #E9E9E7,inset 0 -1px 0 #E9E9E7', isEmpty: out.length === 0, emptyText: str(p.emptyText, 'Chưa có dữ liệu.'),
+      addLabel: addLabel, hasAdd: !!addLabel, onAdd: p.onAdd || (() => {}) };
+  }
+}
+</script>
+</body>
+</html>

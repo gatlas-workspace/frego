@@ -3,6 +3,9 @@
  * Thêm bảng mới: thêm vào Tables + PRIMARY_KEYS, viết migration trong supabase/migrations.
  */
 import type {
+  AdBanner,
+  AdBannerPublic,
+  AppBanner,
   AppNotification,
   AuditLog,
   Broadcast,
@@ -15,24 +18,30 @@ import type {
   CodeVote,
   Consents,
   FareTable,
+  FavoritePlace,
   FregoCode,
   Invoice,
   LinkedAccount,
   NotificationPrefs,
   Partner,
   Place,
+  Poi,
   PointsEntry,
   Profile,
   PublicCode,
   RecentSearch,
   Redemption,
+  Referral,
   Reward,
   SavedPlace,
+  ShopPhoto,
   SupportTicket,
+  TicketMessage,
   Trip,
   UserVoucher,
   WalletTransaction,
 } from '../types';
+import type { GmailConnection, GmailReceipt } from '../receipts';
 
 /** Số liệu tổng hợp (job hằng đêm gộp từ redemptions, trips…). Doanh nghiệp chỉ thấy số liệu tổng. */
 export interface StatRow {
@@ -75,13 +84,33 @@ export interface Tables {
   invoices: Invoice;
   redemptions: Redemption;
   support_tickets: SupportTicket;
+  ticket_messages: TicketMessage;
   audit_logs: AuditLog;
   broadcasts: Broadcast;
   stats: StatRow;
+  ad_banners: AdBanner;
+  /** Kết nối Gmail. Supabase: người dùng KHÔNG đọc trực tiếp (có cột token mã hóa) — đọc qua view gmail_connections_public. */
+  gmail_connections: GmailConnection;
+  /** Biên nhận email đã ghi (chỉ RPC record_receipt ghi) */
+  gmail_receipts: GmailReceipt;
+  /** Giới thiệu bạn bè (chỉ RPC ghi; người dùng đọc dòng mình là người giới thiệu / người mới) */
+  referrals: Referral;
+  /** Ảnh bìa Trang chủ (QT 13). Supabase: chỉ quản trị ops đọc/ghi bảng; app đọc qua RPC active_home_cover */
+  app_banners: AppBanner;
+  /** Ảnh tại quán (chỉ RPC submit_shop_photo / review_shop_photo ghi) */
+  shop_photos: ShopPhoto;
+  /** Khám phá: điểm quan tâm công khai (nhập từ OSM). Ai cũng đọc, chỉ quản trị/nhập dữ liệu ghi */
+  pois: Poi;
+  /** Khám phá: nơi người dùng thả tim (chỉ chủ tài khoản; tổng lượt thích đọc qua RPC place_like_counts) */
+  favorite_places: FavoritePlace;
   /** View chỉ đọc: thông tin quán công khai */
   businesses_public: BusinessPublic;
   /** View chỉ đọc: chiến dịch công khai (không có ngân sách) */
   campaigns_public: CampaignPublic;
+  /** View chỉ đọc: banner quảng cáo đã duyệt mới nhất mỗi quán */
+  ad_banners_public: AdBannerPublic;
+  /** View chỉ đọc: kết nối Gmail của chính người đang đăng nhập (không có token) */
+  gmail_connections_public: GmailConnection;
 }
 
 export type TableName = keyof Tables;
@@ -113,13 +142,27 @@ export const PRIMARY_KEYS: { [K in TableName]: keyof Tables[K] & string } = {
   invoices: 'id',
   redemptions: 'id',
   support_tickets: 'id',
+  ticket_messages: 'id',
   audit_logs: 'id',
   broadcasts: 'id',
   stats: 'id',
+  ad_banners: 'id',
+  gmail_connections: 'userId',
+  gmail_receipts: 'id',
+  referrals: 'id',
+  app_banners: 'id',
+  shop_photos: 'id',
+  pois: 'id',
+  favorite_places: 'id',
   businesses_public: 'id',
   campaigns_public: 'id',
+  ad_banners_public: 'id',
+  gmail_connections_public: 'userId',
 };
 
 /** Bảng thật (không gồm view). */
-export type BaseTableName = Exclude<TableName, 'businesses_public' | 'campaigns_public'>;
+export type BaseTableName = Exclude<
+  TableName,
+  'businesses_public' | 'campaigns_public' | 'ad_banners_public' | 'gmail_connections_public'
+>;
 export type Seed = { [K in BaseTableName]: Tables[K][] };

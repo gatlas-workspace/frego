@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Frego quản trị – Hỗ trợ và nhật ký</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#0B6BCB;text-decoration:none}
+button,input{font-family:inherit}
+input::placeholder{color:#A5A4A0;opacity:1}
+.fr-web,.fr-web *{scrollbar-width:none}
+.fr-web::-webkit-scrollbar,.fr-web *::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div class="fr-web" style="position:relative;width:1440px;height:900px;display:flex;background:#FFFFFF;color:#37352F;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;overflow:hidden">
+<div style="flex:none;width:240px;height:100%"><dc-import name="WebSidebar" role="admin" active="hotro" height="900" badge="4" hint-size="240px,900px"></dc-import></div>
+<div style="flex:1;min-width:0;height:100%;display:flex;flex-direction:column"><dc-import name="WebTopbar" crumbs="Frego / Hỗ trợ và nhật ký" note="" hint-size="100%,45px"></dc-import>
+<main style="flex:1;min-height:0;overflow-y:auto;padding:20px 48px 28px;display:flex;flex-direction:column;gap:20px">
+<header style="flex:none;display:flex;align-items:flex-end;justify-content:space-between;gap:24px"><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><h1 style="margin:0;font-size:28px;font-weight:700;line-height:1.25;letter-spacing:-0.4px">Hỗ trợ và nhật ký</h1><p style="margin:0;font-size:14px;line-height:1.5;color:#73726E">Yêu cầu từ người dùng và doanh nghiệp, nhật ký truy cập dữ liệu và quyền của từng quản trị viên.</p></div><div style="flex:none;display:flex;align-items:center;gap:8px"></div></header><div style="flex:none;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start"><div style="min-width:0;display:flex;flex-direction:column;gap:16px"><section aria-label="Yêu cầu hỗ trợ" style="min-width:0;display:flex;flex-direction:column"><dc-import name="WebTabs" items="{{ fItems }}" label="Yêu cầu hỗ trợ" toolbar="{{ true }}" hint-size="100%,35px"></dc-import><dc-import name="WebTable" cols="{{ cols }}" rows="{{ rows }}" caption="Yêu cầu hỗ trợ" flush="{{ true }}" hint-size="100%,300px"></dc-import></section><dc-import name="WebCallout" text="Yêu cầu xóa dữ liệu phải xong trong 30 ngày. Xóa tài khoản sẽ xóa lịch sử chuyến và điểm, giữ lại số liệu tổng đã gộp ẩn danh." tone="blue" icon="info" hint-size="100%,46px"></dc-import></div><aside aria-labelledby="ht-nk" style="min-width:0;background:#FFFFFF;box-shadow:inset 0 0 0 1px #E9E9E7;border-radius:6px;padding:16px 20px;display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><h2 id="ht-nk" style="margin:0;font-size:15px;font-weight:600;line-height:1.35">Nhật ký truy cập hôm nay</h2></div></div><ul style="list-style:none;margin:0;padding:0"><li style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:8px 0;box-shadow:inset 0 -1px 0 #EDEDEC;font-size:13px;line-height:1.45"><span style="color:#73726E;font-variant-numeric:tabular-nums">10:02</span><span><b style="font-weight:500">Vận hành Frego</b> · Xem chi tiết người dùng Minh Anh</span></li><li style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:8px 0;box-shadow:inset 0 -1px 0 #EDEDEC;font-size:13px;line-height:1.45"><span style="color:#73726E;font-variant-numeric:tabular-nums">09:48</span><span><b style="font-weight:500">Kế toán</b> · Khớp nạp tiền 3.000.000đ, Quán bún Ngõ Nhỏ</span></li><li style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:8px 0;box-shadow:inset 0 -1px 0 #EDEDEC;font-size:13px;line-height:1.45"><span style="color:#73726E;font-variant-numeric:tabular-nums">09:30</span><span><b style="font-weight:500">Vận hành Frego</b> · Tạm khóa Thu Hà, lý do báo giá trùng</span></li><li style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:8px 0;box-shadow:inset 0 -1px 0 #EDEDEC;font-size:13px;line-height:1.45"><span style="color:#73726E;font-variant-numeric:tabular-nums">09:12</span><span><b style="font-weight:500">Vận hành Frego</b> · Từ chối chiến dịch Ưu đãi Giáng sinh, Cà phê Mây</span></li><li style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:8px 0;box-shadow:inset 0 -1px 0 #EDEDEC;font-size:13px;line-height:1.45"><span style="color:#73726E;font-variant-numeric:tabular-nums">08:40</span><span><b style="font-weight:500">Hỗ trợ</b> · Xem lịch sử điểm của Gia Huy</span></li></ul><h3 style="margin:4px 0 0;font-size:13px;font-weight:600;color:#73726E">Quản trị viên và quyền</h3><ul style="list-style:none;margin:0;padding:0"><li style="display:flex;align-items:center;gap:10px;padding:8px 0;box-shadow:inset 0 -1px 0 #EDEDEC;font-size:14px"><span style="flex:1;min-width:0;display:flex;align-items:center;gap:8px"><b style="font-weight:500">Vận hành</b><span style="color:#73726E">· 2 người</span></span><span style="flex:none"><dc-import name="WebStatus" text="Duyệt, khóa, xem người dùng" tone="grey" shape="tag" hint-size="auto,20px"></dc-import></span></li><li style="display:flex;align-items:center;gap:10px;padding:8px 0;box-shadow:inset 0 -1px 0 #EDEDEC;font-size:14px"><span style="flex:1;min-width:0;display:flex;align-items:center;gap:8px"><b style="font-weight:500">Kế toán</b><span style="color:#73726E">· 1 người</span></span><span style="flex:none"><dc-import name="WebStatus" text="Tiền, hóa đơn" tone="grey" shape="tag" hint-size="auto,20px"></dc-import></span></li><li style="display:flex;align-items:center;gap:10px;padding:8px 0;box-shadow:inset 0 -1px 0 #EDEDEC;font-size:14px"><span style="flex:1;min-width:0;display:flex;align-items:center;gap:8px"><b style="font-weight:500">Hỗ trợ</b><span style="color:#73726E">· 2 người</span></span><span style="flex:none"><dc-import name="WebStatus" text="Yêu cầu, điểm" tone="grey" shape="tag" hint-size="auto,20px"></dc-import></span></li></ul></aside></div>
+</main></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const v = {};
+    const f = s.f || 'all';
+    v.fItems = [{"k": "all", "label": "Tất cả", "count": "5", "icon": "table"}, {"k": "open", "label": "Đang mở", "count": "3", "icon": ""}, {"k": "done", "label": "Đã xong", "count": "2", "icon": ""}].map((t) => ({ label: t.label, count: t.count, icon: t.icon, on: f === t.k, pick: () => this.setState({ f: t.k }) }));
+    const all = [{"st": "open", "row": [{"text": "Mã FREGO10 báo hết hạn khi nhập", "sub": "#1042", "strong": true}, {"text": "Minh Anh", "sub": "Người dùng"}, {"text": "Mã", "status": "deal"}, {"text": "10 phút trước", "muted": true}, {"text": "Mới", "status": "red"}]}, {"st": "open", "row": [{"text": "Đã chuyển khoản nhưng ví chưa cộng", "sub": "#1041", "strong": true}, {"text": "Tiệm trà Sen", "sub": "Doanh nghiệp"}, {"text": "Thanh toán", "status": "indigo"}, {"text": "1 giờ trước", "muted": true}, {"text": "Đang xử lý", "status": "amber"}]}, {"st": "open", "row": [{"text": "Xin xóa dữ liệu tài khoản", "sub": "#1040", "strong": true}, {"text": "Quốc Bảo", "sub": "Người dùng"}, {"text": "Quyền riêng tư", "status": "grey"}, {"text": "hôm qua", "muted": true}, {"text": "Đang xử lý", "status": "amber"}]}, {"st": "done", "row": [{"text": "Hỏi lý do chiến dịch bị từ chối", "sub": "#1039", "strong": true}, {"text": "Phòng tập Nhịp", "sub": "Doanh nghiệp"}, {"text": "Duyệt", "status": "green"}, {"text": "hôm qua", "muted": true}, {"text": "Đã trả lời", "status": "green"}]}, {"st": "done", "row": [{"text": "Báo giá không được cộng điểm", "sub": "#1038", "strong": true}, {"text": "Gia Huy", "sub": "Người dùng"}, {"text": "Điểm", "status": "indigo"}, {"text": "2 ngày trước", "muted": true}, {"text": "Đã xong", "status": "green"}]}];
+    v.rows = all.filter((r) => f === 'all' || r.st === f).map((r) => r.row);
+    v.cols = [{"label": "Yêu cầu", "w": "minmax(0,1.6fr)"}, {"label": "Từ", "w": "minmax(0,1fr)", "type": "person"}, {"label": "Nhóm", "w": "130px", "type": "status"}, {"label": "Gửi lúc", "w": "120px"}, {"label": "Trạng thái", "w": "140px"}];
+    return v;
+  }
+}
+</script>
+</body>
+</html>

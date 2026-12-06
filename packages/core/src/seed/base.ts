@@ -5,6 +5,7 @@
  * Mốc thời gian demo: 22/11/2026 17:45 giờ Việt Nam (Chủ nhật).
  */
 import type {
+  AdBanner,
   AppNotification,
   Business,
   BusinessMember,
@@ -12,17 +13,21 @@ import type {
   CampaignEvent,
   Consents,
   FareTable,
+  FavoritePlace,
   FregoCode,
   LinkedAccount,
   NotificationPrefs,
   Partner,
   Place,
+  Poi,
   PointsEntry,
   Profile,
   PublicCode,
   RecentSearch,
+  Referral,
   Reward,
   SavedPlace,
+  ShopPhoto,
   Trip,
   UserVoucher,
 } from '../types';
@@ -115,6 +120,7 @@ export const profiles: Profile[] = [
     id: DEMO_USER_ID,
     phone: '+84909555123',
     displayName: 'Minh Anh',
+    referralCode: 'MINHA7K',
     interests: ['cafe', 'food'],
     vehiclePrefs: ['bike'],
     points: 1250,
@@ -128,6 +134,7 @@ export const profiles: Profile[] = [
     id: '00000000-0000-4000-8000-000000000002',
     phone: '+84938222456',
     displayName: 'Gia Huy',
+    referralCode: 'GIAH4P',
     points: 640,
     savedAmount: 40000,
     savedCount: 3,
@@ -139,6 +146,7 @@ export const profiles: Profile[] = [
     id: '00000000-0000-4000-8000-000000000003',
     phone: '+84977111789',
     displayName: 'Thu Hà',
+    referralCode: 'THUH8M',
     points: 2180,
     savedAmount: 30000,
     savedCount: 2,
@@ -152,6 +160,7 @@ export const profiles: Profile[] = [
     id: '00000000-0000-4000-8000-000000000004',
     phone: '+84903444012',
     displayName: 'Quốc Bảo',
+    referralCode: 'QUOCB3X',
     points: 310,
     savedAmount: 20000,
     savedCount: 2,
@@ -163,6 +172,7 @@ export const profiles: Profile[] = [
     id: DEMO_ADMIN_ID,
     phone: '+84327878987',
     displayName: 'Vận hành Frego',
+    referralCode: 'VANF2R',
     role: 'admin',
     adminRole: 'ops',
     createdAt: vn('2026-07-01 09:00'),
@@ -173,13 +183,107 @@ export const profiles: Profile[] = [
     id: DEMO_OWNER_ID,
     phone: '+84283000482',
     displayName: 'Chủ Cà phê Mây',
+    referralCode: 'CHUM5T',
     createdAt: vn('2026-09-05 10:00'),
     onboardedAt: vn('2026-09-05 10:00'),
   },
 ];
 
+/** Bạn bè Minh Anh đã giới thiệu (màn Giới thiệu bạn bè). Lan Nguyễn có mã LAN7QX để thử nhập mã ở tài khoản mới. */
+export const LAN_ID = '00000000-0000-4000-8000-0000000000c1';
+export const HUNG_ID = '00000000-0000-4000-8000-0000000000c2';
+export const VY_ID = '00000000-0000-4000-8000-0000000000c3';
+export const KHOA_ID = '00000000-0000-4000-8000-0000000000c4';
+
+export const friendProfiles: Profile[] = [
+  {
+    ...baseProfile,
+    id: LAN_ID,
+    phone: '+84908111222',
+    displayName: 'Lan Nguyễn',
+    referralCode: 'LAN7QX',
+    points: 100,
+    createdAt: vn('2026-11-08 19:00'),
+    onboardedAt: vn('2026-11-08 19:04'),
+  },
+  {
+    ...baseProfile,
+    id: HUNG_ID,
+    phone: '+84909333444',
+    displayName: 'Hùng Trần',
+    referralCode: 'HUNGT5R',
+    points: 100,
+    createdAt: vn('2026-11-14 10:00'),
+    onboardedAt: vn('2026-11-14 10:01'),
+  },
+  {
+    ...baseProfile,
+    id: VY_ID,
+    phone: '+84937555666',
+    displayName: 'Vy Phạm',
+    referralCode: 'VYP8KD',
+    createdAt: vn('2026-11-20 21:00'),
+    onboardedAt: vn('2026-11-20 21:02'),
+  },
+  {
+    ...baseProfile,
+    id: KHOA_ID,
+    phone: '+84976777888',
+    displayName: 'Khoa Lê',
+    referralCode: 'KHOAL2N',
+    createdAt: vn('2026-10-12 09:00'),
+    onboardedAt: vn('2026-10-12 09:01'),
+  },
+];
+
+export const referrals: Referral[] = [
+  {
+    id: 'ref-lan',
+    referrerId: DEMO_USER_ID,
+    refereeId: LAN_ID,
+    status: 'rewarded',
+    createdAt: vn('2026-11-08 19:05'),
+    qualifiedAt: vn('2026-11-12 08:30'),
+    rewardedAt: vn('2026-11-12 08:30'),
+    note: null,
+  },
+  {
+    id: 'ref-hung',
+    referrerId: DEMO_USER_ID,
+    refereeId: HUNG_ID,
+    status: 'rewarded',
+    createdAt: vn('2026-11-14 10:02'),
+    qualifiedAt: vn('2026-11-18 18:20'),
+    rewardedAt: vn('2026-11-18 18:20'),
+    note: null,
+  },
+  {
+    id: 'ref-vy',
+    referrerId: DEMO_USER_ID,
+    refereeId: VY_ID,
+    status: 'pending',
+    createdAt: vn('2026-11-20 21:03'),
+    qualifiedAt: null,
+    rewardedAt: null,
+    note: null,
+  },
+  {
+    id: 'ref-khoa',
+    referrerId: DEMO_USER_ID,
+    refereeId: KHOA_ID,
+    status: 'expired',
+    createdAt: vn('2026-10-12 09:05'),
+    qualifiedAt: null,
+    rewardedAt: null,
+    note: 'Quá 30 ngày chưa có chuyến đầu',
+  },
+];
+
 export const consents: Consents[] = [
   { userId: DEMO_USER_ID, location: true, shareData: false, personalized: true, updatedAt: vn('2026-08-14 20:14') },
+  // Khám phá: Lan, Hùng cho hiện tên khi thích địa điểm; Vy, Khoa không (gộp vào "người khác").
+  { userId: LAN_ID, location: true, shareData: false, personalized: false, publicLikes: true, updatedAt: vn('2026-11-08 19:04') },
+  { userId: HUNG_ID, location: true, shareData: false, personalized: false, publicLikes: true, updatedAt: vn('2026-11-14 10:01') },
 ];
 
 export const notificationPrefs: NotificationPrefs[] = [
@@ -205,9 +309,9 @@ export const partners: Partner[] = [
   { id: 'momo', kind: 'wallet', name: 'MoMo', mono: 'Mo', description: 'Hợp mã đặt xe trả bằng MoMo', integration: 'record_only', sortOrder: 3 },
   { id: 'zalo', kind: 'wallet', name: 'ZaloPay', mono: 'Za', description: 'Hợp mã đặt xe trả bằng ZaloPay', integration: 'record_only', sortOrder: 4 },
   { id: 'shopee', kind: 'wallet', name: 'ShopeePay', mono: 'Sh', description: 'Hợp mã đặt xe trả bằng ShopeePay', integration: 'record_only', sortOrder: 5 },
-  { id: 'be', kind: 'app', name: 'Be', mono: 'Be', description: 'Biết khi mã được dùng để nhắc báo giá', integration: 'planned', sortOrder: 6 },
-  { id: 'grab', kind: 'app', name: 'Grab', mono: 'Gr', description: 'Biết khi mã được dùng để nhắc báo giá', integration: 'planned', sortOrder: 7 },
-  { id: 'gsm', kind: 'app', name: 'Green SM', mono: 'GS', description: 'Biết khi mã được dùng để nhắc báo giá', integration: 'planned', sortOrder: 8 },
+  { id: 'be', kind: 'app', name: 'Be', mono: 'Be', description: 'Bấm nếu bạn có cài app Be để ưu tiên mã cho hãng này', linkedDescription: 'Đã cài app · ưu tiên mã Be khi so giá', integration: 'record_only', sortOrder: 6 },
+  { id: 'grab', kind: 'app', name: 'Grab', mono: 'Gr', description: 'Bấm nếu bạn có cài app Grab để ưu tiên mã cho hãng này', linkedDescription: 'Đã cài app · ưu tiên mã Grab khi so giá', integration: 'record_only', sortOrder: 7 },
+  { id: 'gsm', kind: 'app', name: 'Green SM', mono: 'GS', description: 'Bấm nếu bạn có cài app Green SM để ưu tiên mã cho hãng này', linkedDescription: 'Đã cài app · ưu tiên mã Green SM khi so giá', integration: 'record_only', sortOrder: 8 },
   { id: 'gmail', kind: 'email', name: 'Gmail', mono: 'Gm', description: 'Đọc biên nhận chuyến đi để tự báo giá', integration: 'planned', sortOrder: 9 },
 ];
 
@@ -347,6 +451,7 @@ const camp = (c: Partial<Campaign> & Pick<Campaign, 'id' | 'businessId' | 'name'
   status: 'active',
   rejectReason: null,
   pausedBy: null,
+  adViewCount: 0,
   radiusM: 500,
   hoursFrom: '07:00',
   hoursTo: '22:00',
@@ -381,6 +486,8 @@ export const campaigns: Campaign[] = [
     spent: 7176000,
     issuedCount: 980,
     usedCount: 312,
+    // Banner duyệt 19/11/2026: số lượt hiện popup quảng cáo từ đó.
+    adViewCount: 86,
   }),
   camp({
     id: 'cp-may-xe-may',
@@ -528,7 +635,7 @@ export const campaigns: Campaign[] = [
 ];
 
 export const campaignEvents: CampaignEvent[] = [
-  { id: 'ce-1', campaignId: 'cp-may-chieu', at: vn('2026-11-22 08:00'), text: 'Ví còn dưới 1.500.000đ, Frego đã gửi email nhắc nạp' },
+  { id: 'ce-1', campaignId: 'cp-may-chieu', at: vn('2026-11-22 09:00'), text: 'Frego nhắc nạp ví · số dư đủ khoảng 3 ngày.' },
   { id: 'ce-2', campaignId: 'cp-may-chieu', at: vn('2026-11-14 22:00'), text: 'Ngày nhiều mã được dùng nhất: 21 mã' },
   { id: 'ce-3', campaignId: 'cp-may-chieu', at: vn('2026-11-06 10:00'), text: 'Tăng ngân sách từ 8.000.000đ lên 10.000.000đ' },
   { id: 'ce-4', campaignId: 'cp-may-chieu', at: vn('2026-10-31 09:00'), text: 'Frego duyệt, bắt đầu chạy từ 01/11' },
@@ -717,6 +824,7 @@ const trip = (t: Partial<Trip> & Pick<Trip, 'id' | 'destPlaceId' | 'destLabel' |
   userId: DEMO_USER_ID,
   originLabel: 'Vị trí hiện tại',
   originPlaceId: null,
+  adViewedAt: null,
   distanceKm: 5.8,
   durationMin: 20,
   attached: [],
@@ -815,7 +923,33 @@ export const pointsLedger: PointsEntry[] = [
   { id: 'pe-2', userId: DEMO_USER_ID, delta: 10, reason: 'Báo giá một chạm, Grab ô tô', tripId: null, createdAt: vn('2026-11-19 09:00') },
   { id: 'pe-3', userId: DEMO_USER_ID, delta: 10, reason: 'Báo giá một chạm, Be xe máy', tripId: null, createdAt: vn('2026-11-15 18:00') },
   { id: 'pe-4', userId: DEMO_USER_ID, delta: 50, reason: 'Biên nhận email, Grab ô tô 78.000đ', tripId: 'trip-yday-am', createdAt: vn('2026-11-12 09:00') },
-  { id: 'pe-0', userId: DEMO_USER_ID, delta: 1130, reason: 'Điểm tích lũy trước đó', tripId: null, createdAt: vn('2026-11-01 00:00') },
+  { id: 'pe-ref-hung', userId: DEMO_USER_ID, delta: 200, reason: 'Giới thiệu bạn bè: Hùng T.', tripId: null, createdAt: vn('2026-11-18 18:20') },
+  { id: 'pe-ref-lan', userId: DEMO_USER_ID, delta: 200, reason: 'Giới thiệu bạn bè: Lan N.', tripId: null, createdAt: vn('2026-11-12 08:30') },
+  { id: 'pe-0', userId: DEMO_USER_ID, delta: 730, reason: 'Điểm tích lũy trước đó', tripId: null, createdAt: vn('2026-11-01 00:00') },
+  { id: 'pe-lan-ref', userId: LAN_ID, delta: 100, reason: 'Nhập mã giới thiệu của Minh A.', tripId: null, createdAt: vn('2026-11-12 08:30') },
+  { id: 'pe-hung-ref', userId: HUNG_ID, delta: 100, reason: 'Nhập mã giới thiệu của Minh A.', tripId: null, createdAt: vn('2026-11-18 18:20') },
+];
+
+/* ───────────── Ảnh tại quán (chờ duyệt ở QT) ───────────── */
+
+export const shopPhotos: ShopPhoto[] = [
+  {
+    id: 'sph-banh-moc',
+    userId: DEMO_USER_ID,
+    tripId: 'trip-fri',
+    businessId: 'biz-banh-moc',
+    storagePath: `${DEMO_USER_ID}/demo-banh-moc.jpg`,
+    sha256: '5d41402abc4b2a76b9719d911017c592ae1d2f8e1b6b0e7f5a0c3d6a7e8f9a01',
+    takenAt: vn('2026-11-20 13:05'),
+    lat: 10.7896,
+    lng: 106.6899,
+    distanceM: 15,
+    status: 'pending',
+    rejectReason: null,
+    reviewedBy: null,
+    reviewedAt: null,
+    createdAt: vn('2026-11-20 13:06'),
+  },
 ];
 
 /* ───────────── Thông báo ───────────── */
@@ -829,8 +963,8 @@ export const notifications: AppNotification[] = [
     icon: 'receipt',
     tone: 'tint',
     logo: 'be',
-    title: 'Mã FREGO20 đã được dùng cho chuyến Be',
-    body: 'Giá thật tiết kiệm được bao nhiêu? Báo giá để được cộng điểm.',
+    title: 'Chuyến Be với mã FREGO20 thế nào?',
+    body: 'Bạn vừa mở app Be kèm mã FREGO20. Báo giá thật để được cộng điểm.',
     cta: 'Báo giá ›',
     link: '/bao-gia/trip-today',
     createdAt: vn('2026-11-22 18:05'),
@@ -896,4 +1030,116 @@ export const notifications: AppNotification[] = [
     createdAt: vn('2026-11-08 10:00'),
     readAt: vn('2026-11-08 12:00'),
   },
+];
+
+/* ───────────── Banner quảng cáo (popup sau màn So giá) ───────────── */
+
+/** Ảnh banner mẫu 1200×675 (SVG nội tuyến, chưa có kho ảnh thật ở DEMO). Màu là dữ liệu ảnh, không phải token giao diện. */
+const svgBanner = (bg1: string, bg2: string, headline: string, sub: string) =>
+  'data:image/svg+xml;charset=utf-8,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">` +
+      `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${bg1}"/><stop offset="1" stop-color="${bg2}"/></linearGradient></defs>` +
+      `<rect width="1200" height="675" fill="url(#g)"/>` +
+      `<circle cx="1010" cy="150" r="230" fill="#ffffff" fill-opacity="0.10"/><circle cx="1090" cy="560" r="160" fill="#ffffff" fill-opacity="0.08"/>` +
+      `<text x="80" y="330" font-family="Arial, sans-serif" font-size="88" font-weight="800" fill="#ffffff">${headline}</text>` +
+      `<text x="80" y="420" font-family="Arial, sans-serif" font-size="44" fill="#ffffff" fill-opacity="0.9">${sub}</text>` +
+      `</svg>`,
+  );
+
+export const adBanners: AdBanner[] = [
+  {
+    id: 'ad-may-1',
+    businessId: 'biz-cafe-may',
+    imageUrl: svgBanner('#6B4226', '#B07A4F', 'Cà phê sữa đá', 'Mua 2 tặng 1 · 13:00–19:00'),
+    title: 'Cà phê sữa đá mua 2 tặng 1',
+    body: 'Ghé Cà phê Mây cạnh chợ Bến Thành, đưa màn hình này để được tặng 1 ly khi mua 2. Áp dụng 13:00–19:00.',
+    status: 'approved',
+    rejectReason: null,
+    submittedAt: vn('2026-11-18 10:00'),
+    reviewedAt: vn('2026-11-19 09:30'),
+    reviewedBy: 'Vận hành Frego',
+  },
+  {
+    // Chờ duyệt: để thử bước duyệt ở quản trị. App chưa hiện (Tiệm trà Sen dùng popup gọn).
+    id: 'ad-tra-sen-1',
+    businessId: 'biz-tra-sen',
+    imageUrl: svgBanner('#2F6B4F', '#6FA47F', 'Trà sen Tây Hồ', 'Giảm 15% cho khách đi Be'),
+    title: 'Trà sen Tây Hồ giảm 15%',
+    body: 'Khách đến bằng Be được giảm 15% mọi loại trà sen. Quán cách chợ Bến Thành 150 m.',
+    status: 'pending',
+    rejectReason: null,
+    submittedAt: vn('2026-11-22 16:30'),
+    reviewedAt: null,
+    reviewedBy: null,
+  },
+];
+
+/* ───────────── Khám phá: địa điểm mẫu quanh Quận 1 (DEMO; bản thật nhập từ OpenStreetMap) ───────────── */
+
+const poi = (id: string, name: string, kind: Poi['kind'], address: string, district: string, lat: number, lng: number, openingHours = ''): Poi => ({
+  id,
+  name,
+  kind,
+  address,
+  district,
+  lat,
+  lng,
+  openingHours,
+  source: 'frego',
+  osmId: null,
+});
+
+export const pois: Poi[] = [
+  poi('cv-23-9', 'Công viên 23/9', 'park', 'Đường Phạm Ngũ Lão, Quận 1', 'Quận 1', 10.7687, 106.693),
+  poi('cv-tao-dan', 'Công viên Tao Đàn', 'park', 'Đường Trương Định, Quận 1', 'Quận 1', 10.7745, 106.6925),
+  poi('cv-le-van-tam', 'Công viên Lê Văn Tám', 'park', 'Đường Hai Bà Trưng, Quận 1', 'Quận 1', 10.7883, 106.6966),
+  poi('thao-cam-vien', 'Thảo Cầm Viên', 'park', '2 Nguyễn Bỉnh Khiêm, Quận 1', 'Quận 1', 10.7877, 106.7053, 'Mo-Su 07:00-18:30'),
+  poi('ben-bach-dang', 'Bến Bạch Đằng', 'park', 'Đường Tôn Đức Thắng, Quận 1', 'Quận 1', 10.7745, 106.7067),
+  poi('cv-bo-song', 'Công viên bờ sông Sài Gòn', 'park', 'Đường Nguyễn Hữu Cảnh, Bình Thạnh', 'Bình Thạnh', 10.7955, 106.7225),
+  poi('bt-my-thuat', 'Bảo tàng Mỹ thuật TP.HCM', 'museum', '97A Phó Đức Chính, Quận 1', 'Quận 1', 10.7699, 106.699, 'Tu-Su 08:00-17:00'),
+  poi('bt-chung-tich', 'Bảo tàng Chứng tích Chiến tranh', 'museum', '28 Võ Văn Tần, Quận 3', 'Quận 3', 10.7795, 106.6921, 'Mo-Su 07:30-17:30'),
+  poi('bt-tphcm', 'Bảo tàng TP.HCM', 'museum', '65 Lý Tự Trọng, Quận 1', 'Quận 1', 10.7762, 106.6998, 'Mo-Su 08:00-17:00'),
+  poi('dinh-doc-lap', 'Dinh Độc Lập', 'culture', '135 Nam Kỳ Khởi Nghĩa, Quận 1', 'Quận 1', 10.777, 106.6953, 'Mo-Su 08:00-16:30'),
+  poi('nha-tho-duc-ba', 'Nhà thờ Đức Bà', 'culture', 'Công xã Paris, Quận 1', 'Quận 1', 10.7798, 106.699),
+  poi('buu-dien', 'Bưu điện Thành phố', 'culture', '2 Công xã Paris, Quận 1', 'Quận 1', 10.7799, 106.7),
+  poi('nha-hat', 'Nhà hát Thành phố', 'culture', '7 Công trường Lam Sơn, Quận 1', 'Quận 1', 10.7766, 106.7031),
+  poi('bui-vien', 'Phố đi bộ Bùi Viện', 'culture', 'Đường Bùi Viện, Quận 1', 'Quận 1', 10.7672, 106.6925),
+  poi('cc-42-nguyen-hue', 'Chung cư 42 Nguyễn Huệ', 'cafe', '42 Nguyễn Huệ, Quận 1', 'Quận 1', 10.7737, 106.704),
+  poi('cf-cong-xa', 'Cà phê bệt Công xã Paris', 'cafe', 'Công xã Paris, Quận 1', 'Quận 1', 10.7794, 106.6994),
+  poi('duong-sach', 'Đường sách Nguyễn Văn Bình', 'shop', 'Đường Nguyễn Văn Bình, Quận 1', 'Quận 1', 10.7806, 106.6998, 'Mo-Su 08:00-21:30'),
+  poi('pho-am-thuc-vk', 'Phố ẩm thực Vĩnh Khánh', 'food', 'Đường Vĩnh Khánh, Quận 4', 'Quận 4', 10.7605, 106.7031),
+  poi('ho-thi-ky', 'Chợ hoa Hồ Thị Kỷ', 'food', 'Hẻm Hồ Thị Kỷ, Quận 10', 'Quận 10', 10.7663, 106.6812),
+  poi('ga-nha-hat', 'Ga metro Nhà hát Thành phố', 'station', 'Đường Lê Lợi, Quận 1', 'Quận 1', 10.7759, 106.7027),
+  poi('ga-ba-son', 'Ga metro Ba Son', 'station', 'Đường Tôn Đức Thắng, Quận 1', 'Quận 1', 10.7862, 106.7067),
+];
+
+const fav = (id: string, userId: string, placeRef: string, at: string): FavoritePlace => {
+  const id2 = placeRef.slice(4);
+  const p = pois.find((x) => x.id === id2);
+  const b = businesses.find((x) => x.id === id2);
+  return {
+    id,
+    userId,
+    placeRef,
+    name: p?.name ?? b?.name ?? '',
+    address: p?.address ?? b?.address ?? '',
+    kind: p?.kind ?? 'cafe',
+    lat: p?.lat ?? b?.lat ?? 0,
+    lng: p?.lng ?? b?.lng ?? 0,
+    createdAt: vn(at),
+  };
+};
+
+export const favoritePlaces: FavoritePlace[] = [
+  fav('00000000-0000-4000-8000-00000000f001', DEMO_USER_ID, 'poi:cv-23-9', '2026-10-02 18:10'),
+  fav('00000000-0000-4000-8000-00000000f002', DEMO_USER_ID, 'poi:bt-my-thuat', '2026-10-19 10:30'),
+  fav('00000000-0000-4000-8000-00000000f003', DEMO_USER_ID, 'biz:biz-cafe-may', '2026-11-03 08:05'),
+  fav('00000000-0000-4000-8000-00000000f011', LAN_ID, 'poi:cv-23-9', '2026-11-09 17:00'),
+  fav('00000000-0000-4000-8000-00000000f012', HUNG_ID, 'poi:cv-23-9', '2026-11-15 07:40'),
+  fav('00000000-0000-4000-8000-00000000f013', VY_ID, 'poi:cv-23-9', '2026-11-21 06:30'),
+  fav('00000000-0000-4000-8000-00000000f014', KHOA_ID, 'poi:cv-23-9', '2026-10-20 19:00'),
+  fav('00000000-0000-4000-8000-00000000f015', LAN_ID, 'poi:bt-my-thuat', '2026-11-10 15:00'),
+  fav('00000000-0000-4000-8000-00000000f016', HUNG_ID, 'poi:thao-cam-vien', '2026-11-16 09:00'),
+  fav('00000000-0000-4000-8000-00000000f017', VY_ID, 'biz:biz-cafe-may', '2026-11-21 08:00'),
 ];

@@ -7,7 +7,8 @@
  * - Chiến dịch đang chạy thêm ở đây giảm tối đa 8.000đ (thấp hơn mọi chiến dịch gốc, nên không chen vào "Ưu đãi" trang chủ app).
  * - Mã công khai thêm ở đây không ở trạng thái "live".
  * Tổng sau khi nối với seed gốc và seed/web-business.ts: 31 doanh nghiệp (28 hoạt động, 1 chờ duyệt, 2 tạm khóa),
- * 46 chiến dịch (38 đang chạy, 3 chờ duyệt, 2 doanh nghiệp tạm dừng, 1 Frego dừng, 2 đã kết thúc/từ chối).
+ * 47 chiến dịch (38 đang chạy, 4 chờ duyệt trong đó 1 quay lại chờ duyệt vì đổi địa chỉ, 2 doanh nghiệp tạm dừng, 1 Frego dừng,
+ * 2 đã kết thúc/từ chối).
  */
 import type { Seed } from '../db/schema';
 import type {
@@ -103,7 +104,8 @@ const extraBusinesses: Business[] = [
   // Hồ sơ đăng ký mới (chờ duyệt): cửa hàng thứ hai của Nhà sách Gió, cùng mã số thuế với cửa hàng đang hoạt động.
   bizRow({
     id: 'biz-qt-sach-gio-dk',
-    name: 'Nhà sách Gió',
+    // Tên riêng cho cửa hàng thứ hai, tránh trùng với Nhà sách Gió đang hoạt động (có chiến dịch chạy).
+    name: 'Nhà sách Gió Võ Văn Tần',
     category: 'book',
     industry: 'Bán lẻ · Sách, văn phòng phẩm',
     district: 'Quận 3',
@@ -155,6 +157,7 @@ const campRow = (c: CampInput): Campaign => {
     spent: used * (c.amount + FEE),
     issuedCount: issued,
     usedCount: used,
+    adViewCount: 0,
     startsAt: vn('2026-11-01 00:00'),
     endsAt: vn('2026-11-30 23:59'),
     imageUrl: null,
@@ -202,12 +205,37 @@ const extraCampaigns: Campaign[] = [
   campRow({ id: 'cp-qt-sau-toi', businessId: 'biz-qt-com-nha-sau', name: 'Cơm tối công nhân', status: 'paused', providerId: 'be', vehicleClass: 'bike', amount: 5000, radiusM: 1000, budget: 1000000, used: 21, issued: 120 }),
   // Tiệm nail Xinh (tạm khóa): chiến dịch bị Frego dừng vì bị báo lỗi.
   campRow({ id: 'cp-qt-xinh-noel', businessId: 'biz-qt-nail-xinh', name: 'Ưu đãi Noel', status: 'paused', pausedBy: 'frego', providerId: 'grab', vehicleClass: 'bike', amount: 10000, radiusM: 500, budget: 3000000, used: 41, issued: 300, endsAt: vn('2026-12-25 23:59') }),
+  // WebQtDuyet "Đổi địa chỉ": chiến dịch đã duyệt (chạy từ 01/12) quay lại chờ duyệt ngày 21/11 vì quán đổi địa chỉ.
+  // Chờ duyệt nên không hiện trong app người dùng. Quán chưa có chiến dịch nào khác (đổi địa chỉ không để lại chiến dịch đang chạy).
+  campRow({
+    id: 'cp-qt-thaomoc-sang',
+    businessId: 'biz-qt-tra-thao-moc',
+    name: 'Bữa sáng gần trường',
+    status: 'pending',
+    providerId: 'grab',
+    vehicleClass: 'bike',
+    amount: 10000,
+    radiusM: 500,
+    budget: 1000000,
+    used: 0,
+    issued: 0,
+    hoursFrom: '06:00',
+    hoursTo: '10:00',
+    startsAt: vn('2026-12-01 00:00'),
+    endsAt: vn('2026-12-31 23:59'),
+    createdAt: vn('2026-11-15 10:00'),
+    approvedAt: vn('2026-11-16 09:00'),
+    submittedAt: vn('2026-11-21 15:20'),
+  }),
 ];
 
 const extraCampaignEvents: CampaignEvent[] = [
   { id: 'ce-qt-1', campaignId: 'cp-qt-xinh-noel', at: vn('2026-11-20 10:00'), text: 'Frego tạm dừng vì bị báo lỗi' },
   { id: 'ce-qt-2', campaignId: 'cp-qt-xinh-noel', at: vn('2026-10-30 09:00'), text: 'Frego duyệt, bắt đầu chạy từ 01/11' },
   { id: 'ce-qt-3', campaignId: 'cp-qt-sau-toi', at: vn('2026-11-18 21:00'), text: 'Doanh nghiệp tạm dừng' },
+  // Chữ đầu khớp BIZ_EV_ADDRESS_REREVIEW (services/business.ts): QT 2 nhận ra chiến dịch quay lại chờ duyệt vì đổi địa chỉ.
+  { id: 'ce-qt-4', campaignId: 'cp-qt-thaomoc-sang', at: vn('2026-11-16 09:00'), text: 'Frego duyệt, bắt đầu chạy từ 01/12' },
+  { id: 'ce-qt-5', campaignId: 'cp-qt-thaomoc-sang', at: vn('2026-11-21 15:20'), text: 'Quay lại chờ duyệt vì quán đổi địa chỉ' },
 ];
 
 /* ───────────── Người dùng, báo giá ───────────── */
@@ -216,6 +244,7 @@ const ngocLinh: Profile = {
   id: NGOC_LINH_ID,
   phone: '+84903552552',
   displayName: 'Ngọc Linh',
+  referralCode: 'NGOCL9D',
   avatarUrl: null,
   birthday: null,
   interests: [],
@@ -233,6 +262,7 @@ const ngocLinh: Profile = {
 
 const tripRow = (t: Partial<Trip> & Pick<Trip, 'id' | 'userId' | 'originLabel' | 'destPlaceId' | 'destLabel' | 'createdAt'>): Trip => ({
   originPlaceId: null,
+  adViewedAt: null,
   distanceKm: 4.2,
   durationMin: 16,
   attached: [],
@@ -373,7 +403,7 @@ export const adminSeed: Partial<Seed> = {
   trips: extraTrips,
   points_ledger: extraLedger,
   support_tickets: [
-    { id: 'st-1', requesterName: 'Gia Huy', requesterKind: 'user', topic: 'points', subject: 'Chưa được cộng điểm báo giá', status: 'open', dueAt: null, createdAt: vn('2026-11-22 08:30') },
+    { id: 'st-1043', requesterName: 'Gia Huy', requesterKind: 'user', topic: 'points', subject: 'Chưa được cộng điểm báo giá', status: 'open', dueAt: null, createdAt: vn('2026-11-22 08:30') },
   ],
   audit_logs: [
     { id: 'al-1', actorName: 'Vận hành Frego', actorRole: 'ops', action: 'Xem chi tiết người dùng Minh Anh', createdAt: vn('2026-11-22 10:02') },

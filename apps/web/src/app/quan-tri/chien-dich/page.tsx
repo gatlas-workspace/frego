@@ -25,8 +25,10 @@ import {
   Topbar,
   type TableColumn,
   type TableRow,
+  hasAdminRole,
 } from '@/components/web';
 import { adminService } from '@/lib/server/data';
+import { currentAdminRole } from '../_lib/role';
 import { CampaignActions } from './_components/CampaignActions';
 
 export const metadata: Metadata = { title: 'Chiến dịch' };
@@ -46,7 +48,10 @@ const cols: TableColumn[] = [
 export default async function CampaignsPage({ searchParams }: { searchParams: Promise<Search> }) {
   const params = await searchParams;
   const { svc } = await adminService();
-  const v = await svc.getCampaignsPage({ tab: first(params.tab), id: first(params.id), page: Number(first(params.trang) ?? 1) || 1 });
+  const [v, role] = await Promise.all([
+    svc.getCampaignsPage({ tab: first(params.tab), id: first(params.id), page: Number(first(params.trang) ?? 1) || 1 }),
+    currentAdminRole(),
+  ]);
 
   const href = (q: { tab?: string; page?: number; id?: string }) => {
     const sp = new URLSearchParams();
@@ -148,6 +153,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
               canResume={d.canResume}
               note={d.note}
               reviewHref={d.reviewHref}
+              canAct={hasAdminRole(role, ['ops'])}
             />
             {d.events.length ? (
               <div className="flex flex-col gap-1">

@@ -27,6 +27,31 @@ export function formatVndRange(low: number, high: number): string {
   return formatNumber(low) + EN_DASH + formatNumber(high) + 'đ';
 }
 
+/**
+ * Giá xe ước tính (v3.2, quyết định 17 trong `docs/design/v32/DECISIONS.md`): số trung bình (thấp + cao) / 2,
+ * làm tròn tới nghìn, nửa nghìn làm tròn lên. (5000, 9000) → 7000; (6000, 7000) → 7000; (6000, 6998) → 6000.
+ * Chỉ truyền một số thì làm tròn chính số đó.
+ */
+export function approxVnd(low: number, high: number = low): number {
+  // Tính trên tổng (low + high) để tránh sai số dấu phẩy động khi chia 2 rồi chia 1000.
+  return Math.floor((low + high + 1000) / 2000) * 1000;
+}
+
+/** 7000 → "7.000 đồng" (nhãn đọc cho trình đọc màn hình; chữ "đ" không đọc rõ). */
+export function formatVndSpoken(n: number): string {
+  return formatNumber(n) + ' đồng';
+}
+
+/** (5000, 9000) → "~7.000đ". Giá xe v3.2 hiện một số trung bình có dấu "~", không hiện khoảng. */
+export function formatVndApprox(low: number, high: number = low): string {
+  return '~' + formatVnd(approxVnd(low, high));
+}
+
+/** (5000, 9000) → "khoảng 7.000 đồng": nhãn đọc đi kèm `formatVndApprox`. */
+export function formatVndApproxLabel(low: number, high: number = low): string {
+  return 'khoảng ' + formatVndSpoken(approxVnd(low, high));
+}
+
 /** 20000 → "−20.000đ" */
 export function formatDiscount(n: number): string {
   return MINUS + formatVnd(Math.abs(n));
@@ -143,12 +168,31 @@ export function toE164Vn(input: string): string | null {
   return '+84' + d;
 }
 
+/**
+ * Đánh vần mã voucher cho trình đọc màn hình: "MAY7K2Q" → "M A Y 7 K 2 Q" (bỏ khoảng trắng sẵn có).
+ * Bản dùng chung của `spellCode` trong `apps/mobile/src/components/screens/wallet/CodeBox.tsx`.
+ */
+export function spellCode(code: string): string {
+  return code.replace(/\s+/g, '').split('').join(' ');
+}
+
 /** "Minh Anh" → "MA" */
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return '';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[parts.length - 2][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+/**
+ * Che bớt tên (giới thiệu bạn bè, hàng duyệt ảnh): "Lan Nguyễn" → "Lan N.", "Minh Anh" → "Minh A.", một chữ giữ nguyên.
+ * Khớp hàm SQL public._mask_name.
+ */
+export function maskName(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'Bạn Frego';
+  if (parts.length === 1) return parts[0];
+  return `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.`;
 }
 
 /** Đọc số tiền người dùng gõ: "24.000", "24000", "24k" → 24000. */

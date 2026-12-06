@@ -1,8 +1,13 @@
-// QT 7 · Tiền và đối soát (WebQtThanhToan): nạp tiền chờ khớp, trừ ví hằng ngày, đối soát hãng xe, hóa đơn.
+// QT 7 · Tiền và đối soát (WebQtThanhToan): nạp tiền chờ khớp, trừ ví hằng ngày (tab mặc định), đối soát hãng xe, hóa đơn.
+// "Chạy trừ ví" (Chỉ Kế toán) và "Chạy lại dòng lỗi" cần lệnh tin cậy mới (G01, M3): nút khoá (PendingAction), không đổi số tiền.
+// Khớp nạp tiền theo vai Kế toán (RoleGate, fail-closed; ma trận quyền chờ P15).
 import type { Metadata } from 'next';
+import { formatNumber, type AdminRole } from '@frego/core';
 import {
   Callout,
   Hint,
+  PendingAction,
+  RoleGate,
   PageBody,
   PageHeader,
   StatCard,
@@ -14,6 +19,7 @@ import {
   type TableRow,
 } from '@/components/web';
 import { adminOpsService } from '@/lib/server/data';
+import { currentAdminRole } from '../_lib/role';
 import { TopupMatch } from './_components/TopupMatch';
 
 export const metadata: Metadata = { title: 'Tiền và đối soát' };
@@ -22,6 +28,8 @@ type Search = Record<string, string | string[] | undefined>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 const TABS = ['topup', 'deduct', 'recon', 'invoice'] as const;
+/** Vai được chạy trừ ví, khớp nạp tiền (WebQtThanhToan "Chỉ Kế toán"). */
+const ACCOUNTING: readonly AdminRole[] = ['accounting'];
 type Tab = (typeof TABS)[number];
 
 const topCols: TableColumn[] = [
@@ -35,8 +43,8 @@ const recCols: TableColumn[] = [
   { label: 'Hãng xe', w: 'minmax(0,1fr)' },
   { label: 'Frego ghi nhận', align: 'right', w: '140px' },
   { label: 'Hãng xác nhận', align: 'right', w: '140px' },
-  { label: 'Chênh lệch', align: 'right', w: '120px' },
-  { label: 'Tiền giảm phải trả hãng', align: 'right', w: '210px', type: 'money' },
+  { label: 'Chênh lệch', align: 'right', w: '110px' },
+  { label: 'Tiền giảm phải trả hãng', align: 'right', w: '190px', type: 'money' },
   { label: 'Trạng thái', w: '170px' },
 ];
 const invCols: TableColumn[] = [
@@ -50,28 +58,21 @@ const invCols: TableColumn[] = [
 export default async function MoneyPage({ searchParams }: { searchParams: Promise<Search> }) {
   const params = await searchParams;
   const tabParam = first(params.tab);
-  const tab: Tab = TABS.includes(tabParam as Tab) ? (tabParam as Tab) : 'topup';
-  const chosenId = first(params.chon);
+  // WebQtThanhToan mở sẵn tab "Trừ ví ngày …".
+  const tab: Tab = TABS.includes(tabParam as Tab) ? (tabParam as Tab) : 'deduct';
 
   const { svc } = await adminOpsService();
-  const v = await svc.getMoney();
+  const [v, role] = await Promise.all([svc.getMoney(), currentAdminRole()]);
+  const run = v.deductions.summary;
   const { walletHeld, deducted, serviceFee, pendingTopups } = v.stats;
-
-  // Giao dịch nút "Khớp" áp dụng: dòng chờ khớp đang chọn, không thì dòng chờ đầu tiên trong bảng.
-  const target = v.pendingTopups.find((p) => p.id === chosenId) ?? v.pendingTopups[0] ?? null;
-  const chosenIndex = chosenId ? v.topups.findIndex((t) => t.id === chosenId && t.status === 'pending') : -1;
 
   const topRows: TableRow[] = v.topups.map((t) => ({
     key: t.id,
     cells: [
       t.timeText,
-      {
-        text: t.businessName,
-        strong: true,
-        href: t.status === 'pending' ? `/quan-tri/tien?tab=topup&chon=${encodeURIComponent(t.id)}` : undefined,
-      },
-      // Nội dung chuyển khoản ("FREGO CPM1024") hiện như mã; nguồn khác ("Thẻ đã lưu") là chữ thường.
-      { text: t.reference, code: /^[A-Z0-9 ]+$/.test(t.reference) },
+      { text: t.businessName, strong: true },
+      // Nội dung chuyển khoản riêng mỗi lần nạp ("FREGO CPM1024-2") hiện như mã.
+      { text: t.reference, code: /^[A-Z0-9 -]+$/.test(t.reference) },
       { text: t.amountText, strong: true },
       { text: t.label.text, status: t.label.tone },
     ],
@@ -79,7 +80,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
 
   const dedCols: TableColumn[] = [
     { label: 'Doanh nghiệp', w: 'minmax(0,1fr)' },
-    { label: `Mã dùng ${v.deductions.usedDayText}`, align: 'right', w: '140px' },
+    { label: `Mã dùng ${v.deductions.usedDayText}`, align: 'right', w: '150px' },
     { label: 'Giá trị giảm', align: 'right', w: '130px', type: 'money' },
     { label: 'Phí dịch vụ', align: 'right', w: '120px' },
     { label: 'Tổng trừ', align: 'right', w: '120px', type: 'money' },
@@ -150,18 +151,52 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
           />
           {tab === 'topup' ? (
             <>
-              <Table cols={topCols} rows={topRows} caption="Nạp tiền" flush highlight={chosenIndex >= 0 ? chosenIndex : undefined} emptyText="Chưa có lần nạp tiền nào." />
-              <TopupMatch
-                target={target}
-                note="Khớp theo nội dung chuyển khoản. Doanh nghiệp được báo ngay khi tiền vào ví."
-              />
+              <Table cols={topCols} rows={topRows} caption="Nạp tiền" flush emptyText="Chưa có lần nạp tiền nào." />
+              <RoleGate role={role} allow={ACCOUNTING} id="qt7-khop-vai" showNote="locked" lockedLabel="Khớp giao dịch" className="mt-3 w-full [&>div]:w-full">
+                <TopupMatch
+                  rows={v.pendingTopups}
+                  note="Khớp theo nội dung chuyển khoản. Mỗi lần nạp có nội dung riêng; nạp qua PayOS tự khớp, không cần bấm."
+                />
+              </RoleGate>
             </>
           ) : null}
           {tab === 'deduct' ? (
             <>
+              <div aria-label="Lần chạy trừ ví" role="group" className="mt-3 flex flex-col gap-3">
+                {/* WebQtThanhToan: khung viền mảnh, chấm màu + "Lần chạy dd/mm 00:05 · N doanh nghiệp · tổng · N lỗi". */}
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-frame bg-sidebar py-2.5 pr-3 pl-3.5 shadow-frame">
+                  <p className="m-0 flex min-w-0 flex-1 items-center gap-2.5 text-[14px] leading-[1.45]" role="status">
+                    {run ? (
+                      <>
+                        <span aria-hidden="true" className={`size-2 flex-none rounded-full ${run.errorCount ? 'bg-bad' : 'bg-good'}`} />
+                        <span className="min-w-0">
+                          <b className="font-semibold">{run.runText}</b>
+                          <span className="text-ink-2">
+                            {' '}
+                            · {run.businessCountText} · {run.totalText} ·{' '}
+                          </span>
+                          <b className={`font-semibold ${run.errorCount ? 'text-bad' : 'text-good'}`}>{formatNumber(run.errorCount)} lỗi</b>
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-ink-2">Chưa có lần chạy trừ ví nào.</span>
+                    )}
+                  </p>
+                  <span className="flex flex-none flex-wrap items-start gap-2">
+                    {run?.errorCount ? <PendingAction label="Chạy lại dòng lỗi" id="qt7-chay-lai" notePlacement="below" note="Chờ nối hệ thống" /> : null}
+                    <RoleGate role={role} allow={ACCOUNTING} id="qt7-ketoan" lockedLabel="Chạy trừ ví">
+                      <PendingAction label="Chạy trừ ví" id="qt7-chay-tru-vi" variant="primary" notePlacement="below" note="Chờ nối hệ thống" />
+                    </RoleGate>
+                  </span>
+                </div>
+                {run?.errorNotes.length ? (
+                  <Callout tone="red" icon="wallet" text={`${run.errorNotes.join('; ')}. Quán nạp thêm rồi bấm Chạy lại.`} />
+                ) : null}
+              </div>
               <Table cols={dedCols} rows={dedRows} caption="Trừ ví" flush emptyText="Chưa có lần trừ ví nào." />
               <Hint>
-                Trừ lúc 00:05 mỗi ngày cho mã dùng hôm trước. Mã chưa được hãng xác nhận vẫn trừ, sẽ hoàn lại nếu hãng báo không có chuyến.
+                Trừ lúc 00:05 mỗi ngày, một lần cho cả ngày hôm trước. Mã được dùng = người dùng mở app hãng kèm mã. Hãng báo không có chuyến thì hoàn
+                lại.
               </Hint>
             </>
           ) : null}

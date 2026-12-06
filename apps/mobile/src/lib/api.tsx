@@ -14,7 +14,10 @@ import {
   createMemoryDb,
   createSeed,
   createUserService,
-  DEMO_USER_ID,
+  createGoongGeocoder,
+  createPhotonGeocoder,
+  createValhallaRouter,
+  demoSignUp,
   maskPhone,
   toE164Vn,
   type Db,
@@ -27,7 +30,29 @@ const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 export const MODE: 'demo' | 'supabase' = SUPABASE_URL && SUPABASE_ANON_KEY ? 'supabase' : 'demo';
 
-const DEMO_DATA_KEY = 'frego.demo.data.v1';
+/**
+ * Máy chủ tìm đường Valhalla (docs/research/tim-duong.md). Mặc định khi thử nghiệm: máy chủ công cộng FOSSGIS
+ * (tối đa 1 lượt/giây, không dùng cho bản chính thức). Ra mắt: đặt EXPO_PUBLIC_ROUTING_URL tới máy chủ tự chạy.
+ * Đặt "off" để tắt (km/phút ước tính theo đường chim bay).
+ */
+const ROUTING_URL = process.env.EXPO_PUBLIC_ROUTING_URL || 'https://valhalla1.openstreetmap.de';
+const router = ROUTING_URL === 'off' ? null : createValhallaRouter({ baseUrl: ROUTING_URL });
+
+/**
+ * Tìm địa chỉ (chốt 27/11/2026: Goong). Có EXPO_PUBLIC_GOONG_API_KEY → Goong; chưa có → tạm Photon công cộng
+ * (EXPO_PUBLIC_GEOCODING_URL đổi được máy chủ Photon; "off" = tắt, chỉ tìm địa điểm có sẵn).
+ * Key Goong nằm trong app (ai cũng đọc được): giới hạn key và hạn mức trong trang quản lý Goong.
+ */
+const GOONG_KEY = process.env.EXPO_PUBLIC_GOONG_API_KEY;
+const GEOCODING_URL = process.env.EXPO_PUBLIC_GEOCODING_URL || 'https://photon.komoot.io';
+const geocoder = GOONG_KEY
+  ? createGoongGeocoder({ apiKey: GOONG_KEY })
+  : GEOCODING_URL === 'off'
+    ? null
+    : createPhotonGeocoder({ baseUrl: GEOCODING_URL });
+
+/** Đổi khóa khi dữ liệu mẫu đổi (v3: giới thiệu, ảnh bìa, ảnh tại quán; v4: câu chữ "Chuyến … thế nào?", tài khoản DEMO theo số điện thoại) → nạp lại dữ liệu mẫu mới. */
+const DEMO_DATA_KEY = 'frego.demo.data.v4';
 const DEMO_SESSION_KEY = 'frego.demo.session.v1';
 /** DEMO: tài khoản khách ("Xem voucher trước, đăng nhập sau"). */
 const DEMO_GUEST_ID = '00000000-0000-4000-8000-00000000ff01';
@@ -79,7 +104,7 @@ export function ApiProvider({ children }: { children: ReactNode }) {
     return createSupabaseDb(client);
   }, []);
   const db: Db = supa ?? demoDb;
-  const svc = useMemo(() => createUserService(db), [db]);
+  const svc = useMemo(() => createUserService(db, { router, geocoder }), [db]);
 
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [guest, setGuest] = useState(false);
@@ -145,12 +170,15 @@ export function ApiProvider({ children }: { children: ReactNode }) {
       if (supa) {
         if (!phone) return { ok: false, error: 'Nhập số điện thoại trước.' };
         const { error } = await supa.client.auth.verifyOtp({ phone, token: code, type: 'sms' });
-        if (error) return { ok: false, error: 'Mã chưa đúng hoặc đã hết hạn.' };
+        if (error) return { ok: false, error: 'Mã chưa đúng hoặc đã hết hạn. Kiểm tra tin nhắn mới nhất hoặc gửi lại mã.' };
         await supa.refreshUser();
       } else {
-        // DEMO: đăng nhập vào tài khoản mẫu Minh Anh để xem đủ dữ liệu.
-        demoDb.setUser(DEMO_USER_ID);
-        await AsyncStorage.setItem(DEMO_SESSION_KEY, JSON.stringify({ userId: DEMO_USER_ID, guest: false }));
+        // DEMO: số của tài khoản mẫu Minh Anh (0909 555 123) vào Minh Anh để xem đủ dữ liệu; số khác tạo tài khoản
+        // mới (lần đầu) hoặc vào lại tài khoản đã tạo bằng số đó. Hồ sơ lưu cùng dữ liệu DEMO (AsyncStorage).
+        if (!phone) return { ok: false, error: 'Nhập số điện thoại trước.' };
+        const { userId } = await demoSignUp(demoDb, phone);
+        demoDb.setUser(userId);
+        await AsyncStorage.setItem(DEMO_SESSION_KEY, JSON.stringify({ userId, guest: false }));
       }
       const welcome = await svc.ensureWelcomeVoucher().catch(() => null);
       setGuest(false);
@@ -224,8 +252,14 @@ export function ApiProvider({ children }: { children: ReactNode }) {
     const fresh = createSeed();
     for (const k of Object.keys(fresh) as (keyof Seed)[]) (demoDb.data as Record<string, unknown>)[k] = fresh[k];
     await AsyncStorage.setItem(DEMO_DATA_KEY, JSON.stringify(demoDb.data));
+    // Tài khoản DEMO tạo sau (số điện thoại mới, khách) không có trong dữ liệu mẫu → đăng xuất.
+    const uid = demoDb.currentUserId();
+    if (uid && !demoDb.data.profiles.some((p) => p.id === uid)) {
+      await signOut();
+      return;
+    }
     queryClient.invalidateQueries();
-  }, [supa, demoDb]);
+  }, [supa, demoDb, signOut]);
 
   const value: ApiContextValue = {
     mode: MODE,

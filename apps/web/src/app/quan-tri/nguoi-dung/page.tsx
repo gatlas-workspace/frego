@@ -1,7 +1,7 @@
 // QT 4 · Người dùng và báo giá (WebQtNguoiDung): tab Người dùng (tìm ?q=, chọn ?id=, khung chi tiết có nhật ký xem),
 // tab Báo giá (?tab=bao-gia: độ khớp ước tính theo hãng, báo giá mới nhất).
 import type { Metadata } from 'next';
-import { POINTS_RULES, brand } from '@frego/core';
+import { POINTS_RULES, brand, type AdminRole } from '@frego/core';
 import {
   Avatar,
   Callout,
@@ -14,6 +14,7 @@ import {
   PageHeader,
   Panel,
   ProviderMark,
+  RoleGate,
   SearchField,
   Section,
   Status,
@@ -26,9 +27,13 @@ import {
   type TableRow,
 } from '@/components/web';
 import { adminService } from '@/lib/server/data';
+import { currentAdminRole } from '../_lib/role';
 import { UserActions } from './_components/UserActions';
 
 export const metadata: Metadata = { title: 'Người dùng và báo giá' };
+
+/** Vai được điều chỉnh điểm, tạm khóa / mở khóa người dùng. Ma trận quyền chờ chốt (P15/G18): tạm chỉ Vận hành. */
+const USER_ACTION_ROLES: readonly AdminRole[] = ['ops'];
 
 type Search = Record<string, string | string[] | undefined>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -50,7 +55,10 @@ const reportCols: TableColumn[] = [
 export default async function UsersPage({ searchParams }: { searchParams: Promise<Search> }) {
   const params = await searchParams;
   const { svc } = await adminService();
-  const v = await svc.getUsersPage({ tab: first(params.tab), q: first(params.q), id: first(params.id) });
+  const [v, role] = await Promise.all([
+    svc.getUsersPage({ tab: first(params.tab), q: first(params.q), id: first(params.id) }),
+    currentAdminRole(),
+  ]);
   // Thiết kế: mỗi lần mở chi tiết người dùng đều ghi nhật ký (bỏ qua lần render lại ngay sau thao tác).
   if (v.selected) await svc.recordUserView(v.selected.id);
 
@@ -154,7 +162,18 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                     <p className="m-0 py-2 text-[13px] text-ink-2">Chưa có điểm nào.</p>
                   )}
                 </div>
-                <UserActions key={u.id} userId={u.id} name={u.name} locked={u.locked} />
+                <RoleGate
+                  role={role}
+                  allow={USER_ACTION_ROLES}
+                  id="qt4-vai"
+                  showNote="locked"
+                  notePlacement="below"
+                  lockedLabel="Điều chỉnh điểm"
+                  lockedSize="sm"
+                  className="w-full [&>div]:w-full"
+                >
+                  <UserActions key={u.id} userId={u.id} name={u.name} locked={u.locked} />
+                </RoleGate>
               </Panel>
             ) : null}
           </Columns>

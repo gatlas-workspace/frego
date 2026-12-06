@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import { cx } from './cx';
+import { useModal } from './useModal';
 import { WebIcon } from './WebIcon';
 
 export type DrawerProps = {
@@ -24,39 +25,25 @@ export type DrawerProps = {
 
 /**
  * Khung trượt từ phải (form "Thêm mã công khai"): lớp phủ mờ, role="dialog" aria-modal,
- * nhận focus khi mở, Esc hoặc bấm lớp phủ để đóng. Nội dung (kể cả <form action={serverAction}>) truyền qua children.
+ * nhận focus khi mở, bẫy focus trong khung, khoá cuộn nền, Esc hoặc bấm lớp phủ để đóng. Nội dung (kể cả <form action={serverAction}>) truyền qua children.
  */
 export function Drawer({ open, title, closeHref, onClose, footer, width = 440, children }: DrawerProps) {
   const router = useRouter();
   const panel = useRef<HTMLElement>(null);
   const titleId = useId();
 
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.activeElement as HTMLElement | null;
-    panel.current?.focus();
-    const close = () => {
-      if (onClose) onClose();
-      else if (closeHref) router.push(closeHref, { scroll: false });
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        close();
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      prev?.focus?.();
-    };
-  }, [open, onClose, closeHref, router]);
+  // Esc đóng, bẫy focus, trả focus khi đóng (useModal giữ onClose trong ref nên hàm mới mỗi lần render không kéo focus về khung).
+  useModal(open, () => {
+    if (onClose) onClose();
+    else if (closeHref) router.push(closeHref, { scroll: false });
+  }, panel);
 
   if (!open) return null;
 
   const closeIcon = <WebIcon name="x" size={18} strokeWidth={2} />;
   const closeBtnCls =
-    'flex size-7 cursor-pointer items-center justify-center rounded-frame border-0 bg-transparent text-ink-2 hover:bg-hover hover:text-ink';
+    // Nhìn 28px như WebQtKhoMa; vùng chạm nới ra 44px bằng lớp ::before trong suốt.
+    "relative flex size-7 cursor-pointer items-center justify-center rounded-frame border-0 bg-transparent text-ink-2 hover:bg-hover hover:text-ink before:absolute before:-inset-2 before:content-['']";
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">

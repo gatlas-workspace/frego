@@ -1,0 +1,6 @@
+/* Khám phá (bản web): lớp ô lục giác mờ dần 200 ms khi tấm Quanh đây mở (plan phụ lục chuyển động, mục Khám phá). */
+.frego-fog {
+  transition:
+    fill-opacity 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    stroke-opacity 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}

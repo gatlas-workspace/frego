@@ -1,16 +1,25 @@
 import { SiteFooter } from "./SiteFooter";
-import { SiteHeader } from "./SiteHeader";
+import { SiteHeader, type LandingVariant } from "./SiteHeader";
 
 /**
- * Khung chung của landing và các trang pháp lý: font Be Vietnam Pro, màu app,
- * chặn cuộn ngang (khung điện thoại, thẻ nổi ở hero có thể tràn mép trên màn hẹp).
+ * Khung chung của landing (người đặt xe `/`, doanh nghiệp `/doanhnghiep`) và các trang pháp lý:
+ * font Be Vietnam Pro, màu app, lớp `lp32` (viền focus, chừa chỗ đầu trang dính — globals.css khối LANDING v3.2).
+ * Chặn cuộn ngang ở `main` (không đặt ở khung ngoài để đầu trang `sticky` vẫn dính).
  */
-export function LandingShell({ onLanding = true, children }: { onLanding?: boolean; children: React.ReactNode }) {
+export function LandingShell({
+  variant = "nguoi-dat-xe",
+  onLanding = true,
+  children,
+}: {
+  variant?: LandingVariant;
+  onLanding?: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="land-root w-full min-w-[320px] overflow-x-hidden bg-app-surface font-app text-base text-app-ink">
-      <SiteHeader onLanding={onLanding} />
-      <main>{children}</main>
-      <SiteFooter onLanding={onLanding} />
+    <div className="land-root lp32 w-full min-w-[320px] bg-app-surface font-app text-base text-app-ink">
+      <SiteHeader variant={variant} onLanding={onLanding} />
+      <main className="overflow-x-hidden">{children}</main>
+      <SiteFooter variant={variant} onLanding={onLanding} />
     </div>
   );
 }

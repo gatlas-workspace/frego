@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Frego v3.2 đề xuất – Người thích địa điểm</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#3D3BD4;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+p,h1,h2,h3,ul{margin:0}
+ul{padding:0;list-style:none}
+.s{position:relative;width:390px;height:844px;overflow:hidden;background:#F4F5FA;color:#14152B;font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column}
+.s.wide{width:860px;height:1300px}
+.s button,.s a[href]{-webkit-tap-highlight-color:transparent;transition:transform 180ms cubic-bezier(.23,1,.32,1),background-color 180ms ease,border-color 180ms ease,color 180ms ease}
+.s button:active,.s a[href]:active{transform:scale(.97);transition-duration:120ms}
+.s :focus-visible{outline:3px solid #8B8AF0;outline-offset:2px}
+.e0{background:#FFFFFF;border:1px solid #E8EAF2}
+.e1{background:#FFFFFF;border:1px solid #EEF0F5;box-shadow:0 1px 2px rgba(20,21,43,.05),0 12px 24px -14px rgba(20,21,43,.22)}
+.hero{background:linear-gradient(140deg,#4B49E0 0%,#3D3BD4 52%,#2E2CB0 100%);color:#FFFFFF;box-shadow:0 18px 32px -18px rgba(20,21,43,.55)}
+.o3{display:block;flex:none;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.t-hero{font-size:36px;line-height:46px;font-weight:800;letter-spacing:-.8px}
+.t-display{font-size:30px;line-height:38px;font-weight:800;letter-spacing:-.6px}
+.t-tab{font-size:26px;line-height:33px;font-weight:800;letter-spacing:-.5px}
+.t-screen{font-size:20px;line-height:26px;font-weight:700;letter-spacing:-.3px}
+.t-sec{font-size:17px;line-height:22px;font-weight:700;letter-spacing:-.2px}
+.t-card{font-size:15px;line-height:20px;font-weight:700;letter-spacing:-.1px}
+.t-body{font-size:15px;line-height:22px}
+.t-sub{font-size:13px;line-height:19px;color:#4A4E66}
+.t-label{font-size:12px;line-height:16px;font-weight:700;letter-spacing:.1px}
+.p-hero{font-size:32px;line-height:40px;font-weight:800;letter-spacing:-.8px}
+.p-card{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.4px}
+.tk-stub .p-card{font-size:18px;line-height:24px;letter-spacing:-.4px;white-space:nowrap}
+.p-row{font-size:17px;line-height:22px;font-weight:800;letter-spacing:-.2px}
+.dd{font-size:.6em;font-weight:700;letter-spacing:0;margin-left:1px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:14px;font-size:12px;line-height:16px;font-weight:700;white-space:nowrap}
+.c-deal{background:#FFF0E5;color:#9A3412}
+.c-good{background:#DCFCE7;color:#166534}
+.c-brand{background:#ECEBFF;color:#3D3BD4}
+.c-neu{background:#F1F2F8;color:#4A4E66}
+.btn{min-height:48px;padding:0 20px;border:0;border-radius:16px;background:#3D3BD4;color:#FFFFFF;font-size:15px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-sm{min-height:44px;padding:0 16px;border-radius:14px;font-size:14px}
+.tk{position:relative;display:flex;border-radius:20px}
+.tk-stub{flex:none;width:108px;border-radius:20px 0 0 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px 6px}
+.stub-deal{background:linear-gradient(165deg,#FFF6EF 0%,#FFE6D3 100%);color:#9A3412;border-right:2px dashed #F2C9AA}
+.stub-brand{background:linear-gradient(165deg,#F4F3FF 0%,#E3E1FF 100%);color:#2E2CB0;border-right:2px dashed #CFCDF7}
+.tk-n{position:absolute;left:108px;width:18px;height:9px;margin-left:-9px;background:#F4F5FA}
+.tk-body{flex:1;min-width:0;padding:14px 14px 14px 16px;display:flex;flex-direction:column;gap:6px}
+.navw a{transition:none}
+.s *{scrollbar-width:none}
+.s *::-webkit-scrollbar{display:none}
+.s main>*{flex-shrink:0}
+@keyframes r31Draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes r31Drop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes r31Swap0{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes r31Swap1{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.draw{stroke-dasharray:1;animation:r31Draw 300ms cubic-bezier(.23,1,.32,1) both}
+.drop{transform-box:fill-box;animation:r31Drop 240ms cubic-bezier(.23,1,.32,1) 260ms both}
+.swap.k0{animation:r31Swap0 240ms cubic-bezier(.23,1,.32,1) both}
+.swap.k1{animation:r31Swap1 240ms cubic-bezier(.23,1,.32,1) both}
+@media (prefers-reduced-motion:reduce){.s *,.s *::before,.s *::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+/* ===== v3.2 đề xuất (05/12/2026) – dán NGUYÊN VĂN vào cuối <style> của helmet, trước CSS riêng màn ===== */
+/* GC-01 Thang chữ v3.2 (Be Vietnam Pro), độ đậm có vai trò, khoảng chữ theo em */
+.s{font-family:'Be Vietnam Pro','Segoe UI','Noto Sans',system-ui,sans-serif}
+.t-hero{letter-spacing:-.02em}
+.t-display{letter-spacing:-.02em}
+.t-tab{line-height:34px;letter-spacing:-.018em}
+.t-screen{line-height:28px;letter-spacing:-.015em}
+.t-sec{font-size:18px;line-height:24px;letter-spacing:-.01em}
+.t-card{line-height:22px;letter-spacing:0}
+.t-sub{line-height:20px}
+.t-label{font-weight:600;letter-spacing:.01em}
+.t-meta{font-size:14px;line-height:20px;font-weight:600}
+.t-code{font-size:28px;line-height:36px;font-weight:800;letter-spacing:.08em;white-space:nowrap;-webkit-user-select:all;user-select:all}
+.t-code-sm{font-size:22px;line-height:28px;letter-spacing:.06em}
+.p-mid{font-size:26px;line-height:32px;font-weight:800;letter-spacing:-.02em}
+.chip{font-weight:600}
+.btn{font-weight:700}
+.sr32{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* GC-02 Số và tiền tệ: tabular-nums, chữ "đ" tối thiểu 12px */
+.p-hero{letter-spacing:-.02em}
+.p-card,.tk-stub .p-card{letter-spacing:-.015em}
+.p-row{letter-spacing:-.01em}
+.p-hero,.p-mid,.p-card,.p-row,.t-code{font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1,"lnum" 1}
+.dd{font-weight:700;letter-spacing:0;margin-left:.04em}
+.p-hero .dd{font-size:20px}
+.p-mid .dd{font-size:16px}
+.p-card .dd{font-size:13px}
+.tk-stub .p-card .dd,.p-row .dd{font-size:12px}
+/* GC-03 Vòng focus hai lớp đạt 3:1 trên mọi nền */
+.s :focus-visible{outline:2px solid #2E2CB0;outline-offset:2px;box-shadow:0 0 0 4px #FFFFFF}
+.s .hero :focus-visible{outline:2px solid #FFFFFF;outline-offset:2px;box-shadow:0 0 0 4px #2E2CB0}
+/* GC-04 Nút: mỗi màn một nút tím đặc; nút phụ và nút viền */
+.btn-2{background:#ECEBFF;color:#3D3BD4}
+.btn-o{background:#FFFFFF;color:#3D3BD4;box-shadow:inset 0 0 0 1.5px #3D3BD4}
+/* GC-05 Trạng thái chọn và chip lọc: hai quy tắc duy nhất */
+.sel-off{border:2px solid #E8EAF2;background:#FFFFFF}
+.sel-on{border:2px solid #3D3BD4;background:#ECEBFF}
+.fchip{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #E8EAF2;background:#FFFFFF;color:#14152B;display:inline-flex;align-items:center;gap:6px;font-size:14px;line-height:20px;font-weight:600;white-space:nowrap}
+.fchip[aria-selected=true],.fchip[aria-checked=true]{background:#14152B;border-color:#14152B;color:#FFFFFF}
+/* GC-06 Nhấn theo 3 mức; nav không co */
+.s .row-press:active,.s a.row-press[href]:active{transform:scale(.985)}
+.s .navw a[href]:active{transform:none}
+/* GC-08 Icon nét: 3 cỡ, nét 2 */
+.ic16{width:16px;height:16px}
+.ic20{width:20px;height:20px}
+.ic24{width:24px;height:24px}
+/* GC-09 Mẫu trạng thái dùng chung: khung chờ, trống, lỗi nội tuyến */
+.st-skel{background:#E2E5EF;border-radius:8px}
+.st-err{background:#FDECEC;color:#B42318;border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:13px;line-height:20px;font-weight:600}
+.st-empty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:28px 16px}
+/* GC-10 Đổi giá có chiều; giảm chuyển động vẫn giữ fade */
+@keyframes r32Dn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes r32Up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes r32Fade{from{opacity:0}to{opacity:1}}
+.swap.dn{animation:r32Dn 200ms cubic-bezier(.23,1,.32,1) both}
+.swap.up{animation:r32Up 200ms cubic-bezier(.23,1,.32,1) both}
+@media (prefers-reduced-motion:reduce){.s .swap.dn,.s .swap.up{animation:r32Fade 150ms ease both!important}}
+/* GC-03 sửa: cộng dồn bóng khi focus */
+.s .btn-o:focus-visible{box-shadow:inset 0 0 0 1.5px #3D3BD4,0 0 0 4px #FFFFFF}
+.s .e1:focus-visible{box-shadow:0 0 0 4px #FFFFFF,0 1px 2px rgba(20,21,43,.05),0 12px 24px -14px rgba(20,21,43,.22)}
+/* ===== hết v3.2 ===== */
+
+/* ===== v31 Khám phá (.kp-) — khối dùng chung nhóm 5: các màn KhamPha* chép nguyên đoạn này ===== */
+@keyframes kpSheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes kpToast{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes kpLike{from{transform:scale(.85)}to{transform:scale(1)}}
+.kp-map{position:absolute;inset:0;transition:transform 300ms cubic-bezier(.32,.72,0,1)}
+.kp-layer{position:absolute;inset:0;pointer-events:none}
+.kp-fog{transition:opacity 200ms cubic-bezier(.23,1,.32,1)}
+.kp-km{position:absolute;transform:translate(-50%,-50%);padding:2px 8px;border-radius:8px;font-size:12px;line-height:16px;font-weight:800;color:#3D3BD4;white-space:nowrap}
+.kp-halo{text-shadow:0 0 3px #FFFFFF,0 0 3px #FFFFFF,0 0 3px #FFFFFF}
+.kp-ell{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ghim: .kp-at giữ vị trí (left/top), thẻ a bên trong mới là nút để nhấn scale không làm lệch ghim */
+.kp-at{position:absolute}
+.kp-at-poi{z-index:1;transform:translate(-13px,-50%)}
+/* gần mép phải hoặc tên đè chữ tên đường (stack: true trong dữ liệu): tên nằm dưới chấm */
+.kp-at-poi.kp-stack{transform:translate(-50%,-13px)}
+.kp-stack .kp-poi{flex-direction:column;gap:2px}
+.kp-at-fav{z-index:2;transform:translate(-50%,-22px)}
+.kp-at-deal{z-index:3;transform:translate(-50%,-100%)}
+.kp-poi{min-width:44px;min-height:44px;display:flex;align-items:center;gap:4px;color:#4A4E66}
+.kp-poi-dot{flex:none;width:26px;height:26px;border-radius:13px;background:#FFFFFF;border:1px solid #E8EAF2;box-shadow:0 2px 6px rgba(20,21,43,.22);display:flex;align-items:center;justify-content:center}
+.kp-poi-name{font-size:12px;line-height:16px;font-weight:700;white-space:nowrap}
+.kp-fav{min-width:44px;display:flex;flex-direction:column;align-items:center;gap:4px;color:#3D3BD4}
+.kp-fav-box{position:relative;width:44px;height:44px;border-radius:14px;background:#FFFFFF;border:1px solid #EEF0F5;box-shadow:0 6px 14px -4px rgba(20,21,43,.35);display:flex;align-items:center;justify-content:center}
+.kp-fav-tile{width:32px;height:32px;border-radius:10px;background:#ECEBFF;display:flex;align-items:center;justify-content:center}
+.kp-fav-name{font-size:12px;line-height:16px;font-weight:800;white-space:nowrap}
+.kp-heart{position:absolute;right:-6px;bottom:-6px;width:20px;height:20px;border-radius:10px;background:#D63A3A;border:2px solid #FFFFFF;display:flex;align-items:center;justify-content:center}
+.kp-heart-top{top:-8px;bottom:auto}
+.kp-deal{min-width:44px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.kp-pill{position:relative;display:flex;align-items:center;gap:6px;height:38px;padding:0 12px 0 4px;border-radius:19px;background:#FFFFFF;border:1px solid #EEF0F5;box-shadow:0 1px 2px rgba(20,21,43,.06),0 8px 16px -8px rgba(20,21,43,.4)}
+.kp-pill-ic{flex:none;width:30px;height:30px;border-radius:15px;background:#FFF0E5;display:flex;align-items:center;justify-content:center}
+.kp-pill-amt{font-size:13px;line-height:18px;font-weight:800;color:#9A3412;white-space:nowrap}
+.kp-tail{display:block;width:0;height:0;margin-top:-1px;border-left:7px solid transparent;border-right:7px solid transparent;border-top:8px solid #FFFFFF;filter:drop-shadow(0 2px 1px rgba(20,21,43,.12))}
+.kp-me{position:absolute;width:18px;height:18px;transform:translate(-50%,-50%);z-index:2}
+.kp-me-dot{position:absolute;inset:0;border-radius:9px;background:#3D3BD4;border:3px solid #FFFFFF;box-shadow:0 2px 6px rgba(20,21,43,.3)}
+/* thanh trên */
+.kp-top{position:absolute;top:52px;left:16px;right:16px;z-index:4;display:flex;flex-direction:column;gap:10px}
+.kp-status{flex:1;min-width:0;min-height:56px;padding:3px 10px 3px 3px;border-radius:16px;display:flex;align-items:center;gap:8px;color:#14152B;text-align:left;font:inherit}
+.kp-sq{flex:none;width:48px;height:56px;padding:0;border-radius:16px;display:flex;align-items:center;justify-content:center;color:#14152B}
+.kp-tile{flex:none;width:40px;height:40px;border-radius:12px;background:#ECEBFF;display:flex;align-items:center;justify-content:center}
+.kp-tile-lg{width:48px;height:48px;border-radius:14px}
+.kp-chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px 6px;scroll-snap-type:x mandatory;scroll-padding:0 16px}
+/* v3.2: chip lọc = .fchip; trên bản đồ thêm bóng để tách nền */
+.kp-chips .fchip{padding:0 16px;scroll-snap-align:start;box-shadow:0 6px 14px -8px rgba(20,21,43,.3)}
+.kp-chips .fchip[aria-checked=true]{box-shadow:0 6px 14px -6px rgba(20,21,43,.45)}
+/* v3.2: giữ vòng trắng 4px của focus (GC-03) chồng lên bóng bản đồ */
+.s .kp-chips .fchip:focus-visible{box-shadow:0 0 0 4px #FFFFFF,0 6px 14px -8px rgba(20,21,43,.3)}
+/* v3.2: nút lớp khám phá đổi trạng thái theo aria-pressed, không tô màu trong renderVals */
+.kp-sq[aria-pressed=true]{background:#3D3BD4;border-color:#3D3BD4;color:#FFFFFF}
+/* v3.2: chữ phụ thẻ trạng thái lên 13px, bớt lề phải để vẫn một dòng */
+.kp-top .kp-status{padding-right:4px;gap:6px}
+.kp-top .kp-sq{width:46px}
+/* dưới (tấm đóng) */
+.kp-bottom{position:absolute;left:16px;right:16px;bottom:40px;z-index:4;display:flex;flex-direction:column;gap:10px}
+.kp-round{flex:none;width:44px;height:44px;padding:0;border-radius:22px;display:flex;align-items:center;justify-content:center;color:#3D3BD4}
+.kp-peek{width:100%;min-height:72px;padding:12px 14px 12px 12px;border-radius:20px;display:flex;align-items:center;gap:12px;color:#14152B;text-align:left;font:inherit}
+.kp-empty{border-radius:20px;padding:20px 16px;gap:6px}
+/* tấm Quanh đây */
+.kp-above{position:absolute;left:0;right:0;top:0;bottom:500px;z-index:3;cursor:pointer}
+.kp-sheet{position:absolute;left:0;right:0;bottom:0;z-index:5;height:500px;background:#FFFFFF;border-radius:28px 28px 0 0;box-shadow:0 -10px 32px -12px rgba(20,21,43,.22);display:flex;flex-direction:column}
+/* chỉ trượt lên lúc vừa mở (renderVals trả kp-sheet-in khi state.opened), đổi tab/thả tim không chạy lại */
+.kp-sheet-in{animation:kpSheet 300ms cubic-bezier(.32,.72,0,1) both}
+/* tay nắm nằm trên hàng tiêu đề để đủ vùng chạm 44 */
+.kp-grip{position:relative;z-index:1;flex:none;align-self:center;width:96px;height:44px;margin:0 0 -22px;padding:10px 0 0;border:0;background:transparent;display:flex;align-items:flex-start;justify-content:center}
+.kp-grip-bar{width:36px;height:4px;border-radius:2px;background:#C9CDD8}
+.kp-sh-head{flex:none;display:flex;align-items:center;gap:8px;padding:12px 16px 0 20px}
+.kp-tabs{flex:none;display:flex;align-items:center;gap:6px;padding:8px 16px 0}
+.kp-caption{flex:none;padding:6px 20px 12px}
+.kp-list{flex:1;min-height:0;overflow-y:auto;padding:0 16px 44px;display:flex;flex-direction:column;gap:10px}
+.kp-li{flex:none}
+.kp-row{display:flex;align-items:center;gap:2px;border-radius:16px;background:#FFFFFF;padding:0 6px 0 12px}
+.kp-row-link{flex:1;min-width:0;min-height:76px;padding:12px 0;display:flex;align-items:center;gap:12px;color:#14152B}
+.kp-row-lead{flex:none;width:48px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.kp-row-tile{position:relative;width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center}
+.kp-row-main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.kp-like{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:22px;background:transparent;display:flex;align-items:center;justify-content:center}
+.kp-like-pop{animation:kpLike 160ms cubic-bezier(.23,1,.32,1) both}
+.kp-count{flex:none;min-width:52px;padding-right:8px;text-align:right;white-space:nowrap}
+.kp-toast{position:absolute;left:16px;right:16px;bottom:40px;padding:10px 14px;border-radius:14px;background:#14152B;color:#FFFFFF;font-size:13px;line-height:18px;font-weight:600;box-shadow:0 10px 24px -10px rgba(20,21,43,.5);animation:kpToast 240ms cubic-bezier(.23,1,.32,1) both}
+/* ===== hết khối .kp- ===== */
+/* ===== riêng màn Người thích (.nt-) ===== */
+/* v3.2: link Bật hiện tên t-meta, mũi tên 16 trong dòng chữ */
+.nt-link{align-self:flex-start;min-height:44px;min-width:44px;display:flex;align-items:center;gap:4px;color:#3D3BD4}
+.nt-head{flex:none;padding:52px 16px 12px;display:flex;align-items:flex-start;gap:12px}
+.nt-row{min-height:60px;padding:10px 14px 10px 12px;display:flex;align-items:center;gap:12px}
+.nt-ava{flex:none;width:40px;height:40px;border-radius:20px;background:#ECEBFF;color:#3D3BD4;display:flex;align-items:center;justify-content:center}
+</style>
+</helmet>
+<div class="s">
+<header class="nt-head">
+<a href="V32-KhamPhaQuan.dc.html" aria-label="Quay lại Cà phê Mây" class="e1" style="flex:none;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;color:#14152B"><svg class="ic24" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding-top:8px">
+<h1 class="t-screen" style="text-wrap:balance">{{ title }}</h1>
+<p class="t-sub">Cà phê Mây</p>
+</div>
+</header>
+<main style="flex:1;min-height:0;overflow-y:auto;padding:4px 16px 32px;display:flex;flex-direction:column;gap:16px">
+<sc-if value="{{ hasLikers }}" hint-placeholder-val="{{ true }}">
+<section aria-label="Người thích Cà phê Mây, mới nhất trước" style="display:flex;flex-direction:column;gap:8px">
+<h2 class="t-label" style="padding:0 4px;color:#62677E">Mới nhất trước</h2>
+<ul class="e0" style="border-radius:16px;overflow:hidden">
+<sc-for list="{{ likers }}" as="p" hint-placeholder-count="4">
+<li class="nt-row" style="border-top:{{ p.rule }}">
+<span aria-hidden="true" class="t-card nt-ava">{{ p.initial }}</span>
+<span class="t-card kp-ell" style="flex:1;min-width:0">{{ p.name }}</span>
+</li>
+</sc-for>
+<li class="nt-row" style="border-top:1px solid #EEF0F5">
+<span aria-hidden="true" class="nt-ava" style="background:#F1F2F8;color:#4A4E66"><svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="9" cy="9" r="3"></circle><path d="M3.5 19c.9-3 3-4.6 5.5-4.6s4.6 1.6 5.5 4.6"></path><path d="M15 6.2a3 3 0 0 1 0 5.6M17 14.6c1.7.5 2.9 2 3.5 4.4"></path></svg></span>
+<span class="t-body" style="flex:1;min-width:0;font-weight:600;color:#4A4E66">{{ moreText }}</span>
+</li>
+</ul>
+</section>
+</sc-if>
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+<section class="e1 st-empty" style="margin-top:8px;border-radius:20px;gap:12px">
+<span aria-hidden="true" style="flex:none;width:72px;height:72px;border-radius:20px;background:#ECEBFF;display:flex;align-items:center;justify-content:center"><img class="o3" src="/_blob/efed6dbfaa2be636045f9e1a2a3189fd" alt="" width="56" height="56" style="width:56px;height:56px"></span>
+<p class="t-body" style="max-width:280px;color:#4A4E66">Chưa ai thích nơi này. Thêm vào bản đồ của bạn để là người đầu tiên.</p>
+</section>
+</sc-if>
+<p class="t-sub" style="padding:0 4px">Chỉ hiện tên người đã bật “Hiện tên tôi khi thích địa điểm”. Frego không cho biết ai ở đâu, lúc nào.</p>
+<section aria-labelledby="ve-ban" class="e1" style="border-radius:20px;padding:12px 16px 4px 12px;display:flex;align-items:flex-start;gap:12px">
+<span aria-hidden="true" class="kp-tile kp-tile-lg" style="margin-top:2px"><img class="o3" src="/_blob/a818a2b8a830b4fb14f942d7948bab6b" alt="" width="40" height="40" style="width:40px;height:40px"></span>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:0;padding-top:4px">
+<h2 id="ve-ban" class="t-card">Tên bạn đang ẩn với người khác</h2>
+<a href="V32-KhamPhaHanhTrinh.dc.html" class="t-meta nt-link">Bật hiện tên<svg class="ic16" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="m9 6 6 6-6 6"></path></svg></a>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"trong": {"editor": "boolean", "default": false}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const trong = this.props.trong === true;
+    const names = ['Lan N.', 'Minh T.', 'Hà P.', 'Quốc V.'];
+    return {
+      title: trong ? 'Chưa ai thích' : 'Bạn và 127 người khác thích',
+      hasLikers: !trong,
+      empty: trong,
+      likers: names.map((n, i) => ({ name: n, initial: n.charAt(0), rule: i === 0 ? '0' : '1px solid #EEF0F5' })),
+      moreText: 'và 123 người khác'
+    };
+  }
+}
+</script>
+</body>
+</html>

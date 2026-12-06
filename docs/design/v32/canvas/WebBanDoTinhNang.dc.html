@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Frego – Bản đồ tính năng</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#0B6BCB;text-decoration:none}
+button,input{font-family:inherit}
+input::placeholder{color:#A5A4A0;opacity:1}
+.fr-web,.fr-web *{scrollbar-width:none}
+.fr-web::-webkit-scrollbar,.fr-web *::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div class="fr-web" style="width:1200px;padding:56px 72px 72px;background:#FFFFFF;color:#37352F;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;display:flex;flex-direction:column;gap:36px"><header style="display:flex;flex-direction:column;gap:6px"><h1 style="margin:0;font-size:36px;font-weight:700;line-height:1.2;letter-spacing:-0.6px">Bản đồ tính năng</h1><p style="margin:0;max-width:760px;font-size:16px;line-height:1.6;color:#73726E">Tính năng nào nằm ở app người dùng, cổng doanh nghiệp và web quản trị.</p></header><section style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;flex-direction:column;gap:2px;padding-bottom:8px;box-shadow:inset 0 -1px 0 #EDEDEC"><h2 style="margin:0;font-size:20px;font-weight:600;line-height:1.4">Ba sản phẩm, một luồng</h2><p style="margin:0;font-size:14px;line-height:1.5;color:#73726E">Mỗi tính năng người dùng thấy trong app đều có chỗ quản lý ở web quản trị, và nếu có tiền hoặc chiến dịch thì có phần tương ứng ở cổng doanh nghiệp. Dấu * là màn mới thêm ở vòng này.</p></div><div style="padding:20px;border-radius:6px;box-shadow:inset 0 0 0 1px #E9E9E7;display:block"><dc-import name="WebTable" cols="{{ cols }}" rows="{{ rows }}" caption="Bản đồ tính năng" hint-size="100%,760px"></dc-import></div></section><section style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;flex-direction:column;gap:2px;padding-bottom:8px;box-shadow:inset 0 -1px 0 #EDEDEC"><h2 style="margin:0;font-size:20px;font-weight:600;line-height:1.4">Còn để vòng sau</h2><p style="margin:0;font-size:14px;line-height:1.5;color:#73726E">Những phần đã bàn nhưng chưa vẽ.</p></div><div style="padding:20px;border-radius:6px;box-shadow:inset 0 0 0 1px #E9E9E7;display:block"><ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.8"><li>Đặt xe ngay trong Frego cho Be và Green SM, khi có hợp đồng API.</li><li>Tab Ăn uống, Lưu trú trên trang chủ app.</li><li>Bản đồ nhiệt cho tài xế, dùng dữ liệu tìm kiếm ẩn danh.</li><li>Hà Nội và các thành phố khác trong bảng giá ước tính.</li></ul></div></section></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1200, "height": 1354}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { cols: [{"label": "Tính năng", "w": "230px"}, {"label": "App người dùng", "w": "minmax(0,1fr)", "type": "text"}, {"label": "Cổng doanh nghiệp", "w": "minmax(0,1fr)", "type": "text"}, {"label": "Quản trị Frego", "w": "minmax(0,1.1fr)", "type": "text"}], rows: [[{"text": "Đăng nhập, hồ sơ người dùng", "strong": true}, {"text": "0a–0d Chào mừng, đăng nhập, mã xác nhận, thông tin", "muted": false}, {"text": "—", "muted": true}, {"text": "Người dùng, báo giá"}], [{"text": "Quyền dữ liệu", "strong": true}, {"text": "0e Quyền dữ liệu, Tài khoản", "muted": false}, {"text": "Báo cáo chỉ có số liệu tổng", "muted": false}, {"text": "Hỗ trợ và nhật ký: xóa dữ liệu, nhật ký truy cập *"}], [{"text": "Tìm điểm đến, địa điểm đã lưu", "strong": true}, {"text": "1 Trang chủ, 1a Tìm điểm đến, 1b Thêm địa điểm", "muted": false}, {"text": "—", "muted": true}, {"text": "Bảng giá ước tính: dữ liệu tìm kiếm ẩn danh *"}], [{"text": "Gắn voucher cho chuyến", "strong": true}, {"text": "2 Gắn voucher", "muted": false}, {"text": "Tạo chiến dịch", "muted": false}, {"text": "Chiến dịch *, Kho mã công khai, Điểm và mã Frego *"}], [{"text": "So giá sau voucher", "strong": true}, {"text": "2b So giá sau voucher", "muted": false}, {"text": "—", "muted": true}, {"text": "Bảng giá ước tính *"}], [{"text": "Mở app hãng kèm mã", "strong": true}, {"text": "3 Mở app Be, Mở app Grab", "muted": false}, {"text": "—", "muted": true}, {"text": "Đối tác, liên kết: link mở sẵn điểm đến *"}], [{"text": "Biết khi mã được dùng", "strong": true}, {"text": "3b Thông báo khi mã được dùng", "muted": false}, {"text": "Ví và hóa đơn: trừ tiền mỗi ngày", "muted": false}, {"text": "Tiền và đối soát: đối soát hãng xe *"}], [{"text": "Báo giá thật, cộng điểm", "strong": true}, {"text": "4 Báo giá thật, 7 Điểm thưởng", "muted": false}, {"text": "—", "muted": true}, {"text": "Người dùng, báo giá; Điểm và mã Frego *"}], [{"text": "Voucher tặng riêng", "strong": true}, {"text": "Ví voucher, 5b Chi tiết voucher", "muted": false}, {"text": "Tạo chiến dịch, Chi tiết chiến dịch *, Báo cáo", "muted": false}, {"text": "Duyệt, Chiến dịch *, Doanh nghiệp *"}], [{"text": "Mã công khai của hãng, ngân hàng", "strong": true}, {"text": "Ví voucher, 5c Chi tiết mã", "muted": false}, {"text": "—", "muted": true}, {"text": "Kho mã công khai"}], [{"text": "Liên kết thẻ, ví, ứng dụng", "strong": true}, {"text": "11 Liên kết", "muted": false}, {"text": "—", "muted": true}, {"text": "Đối tác, liên kết *"}], [{"text": "Thông báo", "strong": true}, {"text": "10 Thông báo, 10b Cài đặt thông báo", "muted": false}, {"text": "Hồ sơ cửa hàng: email thông báo *", "muted": false}, {"text": "Thông báo *"}], [{"text": "Nạp ví, trừ tiền, hóa đơn", "strong": true}, {"text": "—", "muted": true}, {"text": "Ví và hóa đơn", "muted": false}, {"text": "Tiền và đối soát *"}], [{"text": "Đăng ký, hồ sơ doanh nghiệp", "strong": true}, {"text": "—", "muted": true}, {"text": "Đăng ký *, Hồ sơ cửa hàng *", "muted": false}, {"text": "Duyệt: doanh nghiệp mới, Doanh nghiệp *"}], [{"text": "Báo mã lỗi, hỗ trợ", "strong": true}, {"text": "5c Chi tiết mã: dùng được hay không", "muted": false}, {"text": "—", "muted": true}, {"text": "Kho mã công khai: tự ẩn; Hỗ trợ và nhật ký *"}]] };
+  }
+}
+</script>
+</body>
+</html>

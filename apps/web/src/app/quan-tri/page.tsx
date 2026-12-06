@@ -1,5 +1,6 @@
-// QT 1 · Tổng quan hệ thống (WebQtTongQuan): số liệu tháng, mã được dùng mỗi ngày, việc cần xử lý,
-// doanh nghiệp tài trợ theo mã được dùng, độ khớp giá ước tính. Số liệu lấy từ createAdminService().getOverview().
+// QT 1 · Tổng quan hệ thống (WebQtTongQuan): số liệu tháng, việc cần xử lý (lưới 3 cột), mã được dùng mỗi ngày,
+// độ khớp giá ước tính, doanh nghiệp tài trợ theo mã được dùng. Số liệu lấy từ createAdminService().getOverview();
+// việc "N mục chờ duyệt" lấy từ getReviewPendingCounts() (cùng số đỏ cạnh "Duyệt" ở thanh bên).
 import type { Metadata } from 'next';
 import {
   BarChart,
@@ -14,12 +15,14 @@ import {
   Section,
   StatCard,
   StatGroup,
+  Status,
   Table,
   Topbar,
   WebIcon,
   type TableColumn,
   type TableRow,
 } from '@/components/web';
+import { formatNumber } from '@frego/core';
 import { adminService } from '@/lib/server/data';
 
 export const metadata: Metadata = { title: 'Tổng quan hệ thống' };
@@ -36,7 +39,19 @@ const todoColor = { warn: 'text-warn', bad: 'text-bad', good: 'text-good', info:
 
 export default async function AdminOverviewPage() {
   const { svc } = await adminService();
-  const v = await svc.getOverview();
+  const [v, pending] = await Promise.all([svc.getOverview(), svc.getReviewPendingCounts()]);
+
+  // WebQtTongQuan: "6 mục chờ duyệt · 4 chiến dịch, 1 doanh nghiệp mới, 1 banner" — một nguồn với thanh bên và tab ở mục Duyệt.
+  // "Green SM chưa có ước tính giá" mở Bảng giá ước tính (QT 10).
+  const todo = v.todo.map((it) => {
+    if (it.key === 'review' && pending.total > 0) {
+      return { ...it, tone: 'warn' as const, title: `${formatNumber(pending.total)} mục chờ duyệt`, sub: pending.summary, href: pending.href };
+    }
+    if (it.key.startsWith('estimate-')) return { ...it, href: '/quan-tri/bang-gia' };
+    return it;
+  });
+  // Số việc thật cần làm (bỏ dòng "Không có mục chờ duyệt").
+  const todoCount = todo.filter((it) => it.tone !== 'good').length;
 
   const sponsorRows: TableRow[] = v.sponsors.map((s) => ({
     key: s.id,
@@ -61,7 +76,32 @@ export default async function AdminOverviewPage() {
           ))}
         </StatGroup>
 
-        <Columns template="minmax(0,1.7fr) minmax(0,1fr)" align="stretch">
+        <Panel
+          title={
+            <span className="inline-flex items-center gap-2">
+              Cần xử lý
+              {todoCount > 0 ? <Status tone="red" text={`${todoCount} việc`} /> : null}
+            </span>
+          }
+          id="qt-viec"
+          gap={8}
+        >
+          {/* WebQtTongQuan: lưới 3 cột, mỗi việc là một liên kết tới màn xử lý. */}
+          <List divider="top" label="Việc cần xử lý" className="grid grid-cols-1 gap-x-8 @min-[760px]:grid-cols-3">
+            {todo.map((it) => (
+              <ListRow
+                key={it.key}
+                leading={<WebIcon name={it.icon} size={18} strokeWidth={2} className={todoColor[it.tone]} />}
+                title={it.title}
+                sub={it.sub}
+                href={it.href ?? undefined}
+                className="min-w-0"
+              />
+            ))}
+          </List>
+        </Panel>
+
+        <Columns template="minmax(0,1.7fr) minmax(0,1fr)">
           <Panel title="Mã được dùng mỗi ngày" id="qt-ma">
             <BarChart bars={v.daily} height={130} summary={v.dailySummary} labelHeader="Ngày" valueHeader="Mã được dùng" />
             <div className="grid grid-cols-1 gap-[18px] @min-[520px]:grid-cols-3">
@@ -70,40 +110,25 @@ export default async function AdminOverviewPage() {
               ))}
             </div>
           </Panel>
-          <Panel title="Cần xử lý" id="qt-viec" gap={6}>
-            <List divider="top" label="Việc cần xử lý">
-              {v.todo.map((it) => (
-                <ListRow
-                  key={it.key}
-                  leading={<WebIcon name={it.icon} size={18} strokeWidth={2} className={todoColor[it.tone]} />}
-                  title={it.title}
-                  sub={it.sub}
-                  href={it.href ?? undefined}
-                />
-              ))}
-            </List>
-          </Panel>
-        </Columns>
-
-        <Columns template="minmax(0,1.7fr) minmax(0,1fr)">
-          <Section
-            title="Doanh nghiệp tài trợ"
-            id="qt-dn"
-            action={<span className="text-[13px] text-ink-2">theo mã được dùng tháng này</span>}
-          >
-            <Table
-              cols={sponsorCols}
-              rows={sponsorRows}
-              caption="Doanh nghiệp tài trợ theo mã được dùng tháng này"
-              emptyText="Chưa có mã tài trợ nào được dùng tháng này."
-            />
-          </Section>
           <Panel title="Độ khớp giá ước tính" id="qt-gia" action={<MoreLink href="/quan-tri/nguoi-dung?tab=bao-gia">Chi tiết</MoreLink>}>
             {v.accuracy.map((a) => (
               <Meter key={a.key} label={a.label} logo={a.providerId} value={a.valueText} percent={a.percent} tone={a.tone} />
             ))}
           </Panel>
         </Columns>
+
+        <Section
+          title="Doanh nghiệp tài trợ"
+          id="qt-dn"
+          action={<span className="text-[13px] text-ink-2">theo mã được dùng tháng này</span>}
+        >
+          <Table
+            cols={sponsorCols}
+            rows={sponsorRows}
+            caption="Doanh nghiệp tài trợ theo mã được dùng tháng này"
+            emptyText="Chưa có mã tài trợ nào được dùng tháng này."
+          />
+        </Section>
       </PageBody>
     </>
   );

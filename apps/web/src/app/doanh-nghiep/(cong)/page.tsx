@@ -1,4 +1,4 @@
-// DN 1 · Tổng quan (thiết kế WebDnTongQuan.dc.html). Số liệu từ createBusinessService().getOverview().
+// DN 1 · Tổng quan (thiết kế WebDnTongQuan.dc.html). Số liệu từ createBusinessService().getOverview(), lần nhắc nạp từ getTopupReminder().
 import type { Metadata } from 'next';
 import {
   BarChart,
@@ -25,6 +25,7 @@ export const metadata: Metadata = { title: 'Tổng quan', robots: { index: false
 export default async function Page() {
   const { svc } = await bizService();
   const v = await svc.getOverview();
+  const reminder = v.lowBalance ? await svc.getTopupReminder() : null;
   return (
     <>
       <Topbar crumbs={`${v.businessName} / Tổng quan`} />
@@ -40,6 +41,25 @@ export default async function Page() {
             ) : null
           }
         />
+        {v.lowBalance ? (
+          // Một dải vàng: ghi chú ví sắp hết (kèm lần Frego đã nhắc nạp nếu có) và nút Nạp tiền bên phải; màn hẹp thì nút xuống dòng.
+          <div
+            role="status"
+            className="flex items-center gap-3 rounded-ctl bg-callout-amber pr-3 max-sm:flex-col max-sm:items-start max-sm:gap-0 max-sm:pr-0"
+          >
+            <Callout
+              tone="amber"
+              icon="wallet"
+              text={reminder ? `${v.lowBalance.text} ${reminder.text}` : v.lowBalance.text}
+              className="min-w-0 flex-1"
+            />
+            <div className="flex-none max-sm:pb-3 max-sm:pl-10.5">
+              <Button variant="secondary" icon="plus" href="/doanh-nghiep/vi">
+                Nạp tiền
+              </Button>
+            </div>
+          </div>
+        ) : null}
         <StatGroup label="Số liệu tháng này">
           {v.stats.map((s) => (
             <StatCard key={s.label} label={s.label} value={s.value} sub={s.sub} />

@@ -7,7 +7,7 @@ import { colors, shadow } from '@/theme/tokens';
 /**
  * Logo dùng chung (UiListRow, UiVoucherTicket, UiCodeCard, UiNotifItem, UiVehicleTile, UiBanner):
  * - logo hãng xe: `grab` | `be` | `gsm` (ảnh từ thiết kế)
- * - logo Frego: `frego` (hoặc `f` như thiết kế) → ô màu chính có chữ "F"
+ * - logo Frego: `frego` (hoặc `f` như thiết kế) → ảnh logo Frego (quạt vé màu hãng, chốt 04/12/2026)
  * - ô ngành của quán: `cafe`/`cup`, `book`, `gym`, `cake`, `bowl`, `tea`/`lotus` → ô màu có icon trắng
  */
 export type CategoryTileKey = CategoryKey | 'cup' | 'lotus';
@@ -19,7 +19,11 @@ const PROVIDER_IMG: Record<ProviderId, ImageSourcePropType> = {
   gsm: require('./logos/gsm.png'),
 };
 
-const CATEGORY: Record<CategoryTileKey, { icon: 'cup' | 'book' | 'gym' | 'cake' | 'bowl' | 'lotus'; bg: string }> = {
+/** Logo Frego thu nhỏ (sinh từ docs/logo-de-xuat/vong-5). */
+const FREGO_IMG: ImageSourcePropType = require('./logos/frego.png');
+
+/** Icon + màu nền ô ngành (dùng lại cho ghim quán trên bản đồ web). */
+export const CATEGORY: Record<CategoryTileKey, { icon: 'cup' | 'book' | 'gym' | 'cake' | 'bowl' | 'lotus'; bg: string }> = {
   cafe: { icon: 'cup', bg: colors.catCafe },
   cup: { icon: 'cup', bg: colors.catCafe },
   book: { icon: 'book', bg: colors.catBook },
@@ -50,7 +54,7 @@ export interface BrandLogoProps {
    * `tile` (mặc định) nền trắng viền 1px #E8EAF2; `badge` viền trắng 2px + bóng (gắn góc ô minh họa xe).
    */
   frame?: 'tile' | 'badge';
-  /** Cỡ chữ "F" khi `kind` là frego (mặc định theo cạnh). */
+  /** Không còn dùng (logo Frego giờ là ảnh); giữ để các chỗ gọi cũ không lỗi. */
   fontSize?: number;
   /** Cỡ icon ngành (mặc định theo cạnh: 60→30, 52→28, 40→22). */
   iconSize?: number;
@@ -58,7 +62,7 @@ export interface BrandLogoProps {
 }
 
 /** Logo hãng / Frego / ô ngành quán. Trang trí: ẩn với trình đọc màn hình (tên luôn có ở chữ bên cạnh). */
-export function BrandLogo({ kind, size = 40, radius, frame = 'tile', fontSize, iconSize, style }: BrandLogoProps) {
+export function BrandLogo({ kind, size = 40, radius, frame = 'tile', iconSize, style }: BrandLogoProps) {
   const r = radius ?? Math.round(size * 0.3);
   const hidden = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
 
@@ -90,14 +94,9 @@ export function BrandLogo({ kind, size = 40, radius, frame = 'tile', fontSize, i
     return (
       <View
         {...hidden}
-        style={[
-          { width: size, height: size, borderRadius: r, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-          style,
-        ]}
+        style={[{ width: size, height: size, borderRadius: r, backgroundColor: colors.primary, overflow: 'hidden' }, style]}
       >
-        <T weight={800} size={fontSize ?? Math.round(size * 0.46)} color={colors.white}>
-          {brand.name.charAt(0)}
-        </T>
+        <Image source={FREGO_IMG} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
       </View>
     );
   }
@@ -132,11 +131,11 @@ export function MonoLogo({ text, size = 40, radius = 12, style }: MonoLogoProps)
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={[
-        { width: size, height: size, borderRadius: radius, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+        { width: size, height: size, borderRadius: radius, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
         style,
       ]}
     >
-      <T weight={800} size={13} color={colors.white}>
+      <T weight={800} size={13} color={colors.ink2}>
         {text}
       </T>
     </View>
@@ -148,15 +147,19 @@ export interface WordmarkProps {
   size?: number;
 }
 
-/** Logo chữ hai màu "Fre" + "go" (màn Chào mừng, Quyền dữ liệu). */
+/** Biểu tượng Frego + logo chữ hai màu "Fre" + "go" (màn Chào mừng, Quyền dữ liệu). */
 export function Wordmark({ size = 24 }: WordmarkProps) {
   const [a, b] = brand.logoParts;
+  const mark = Math.round(size * 1.4);
   return (
-    <T weight={800} size={size} lineHeight={Math.round(size * 1.3)} style={{ letterSpacing: -0.5 }} accessibilityLabel={brand.name}>
-      {a}
-      <T weight={800} size={size} lineHeight={Math.round(size * 1.3)} color={colors.primary} style={{ letterSpacing: -0.5 }}>
-        {b}
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: Math.round(size * 0.4) }}>
+      <BrandLogo kind="frego" size={mark} radius={Math.round(mark * 0.24)} />
+      <T weight={800} size={size} lineHeight={Math.round(size * 1.3)} style={{ letterSpacing: -0.5 }} accessibilityLabel={brand.name}>
+        {a}
+        <T weight={800} size={size} lineHeight={Math.round(size * 1.3)} color={colors.primary} style={{ letterSpacing: -0.5 }}>
+          {b}
+        </T>
       </T>
-    </T>
+    </View>
   );
 }

@@ -1,20 +1,19 @@
 import type { Metadata } from "next";
 import { brand } from "@frego/core";
-import { Download } from "@/components/landing/Download";
-import { Faq } from "@/components/landing/Faq";
-import { ForBusiness } from "@/components/landing/ForBusiness";
-import { Hero } from "@/components/landing/Hero";
-import { HowItWorks } from "@/components/landing/HowItWorks";
 import { LandingJsonLd } from "@/components/landing/JsonLd";
 import { LandingShell } from "@/components/landing/LandingShell";
-import { Promises } from "@/components/landing/Promises";
-import { PublicCodes } from "@/components/landing/PublicCodes";
-import { Rewards } from "@/components/landing/Rewards";
-import { Sources } from "@/components/landing/Sources";
-import { SponsoredVouchers } from "@/components/landing/SponsoredVouchers";
+import { BusinessBand } from "@/components/landing/nguoi-dat-xe/BusinessBand";
+import { CodeSources } from "@/components/landing/nguoi-dat-xe/CodeSources";
+import { Faq } from "@/components/landing/nguoi-dat-xe/Faq";
+import { FinalCta } from "@/components/landing/nguoi-dat-xe/FinalCta";
+import { Hero } from "@/components/landing/nguoi-dat-xe/Hero";
+import { HowItWorks } from "@/components/landing/nguoi-dat-xe/HowItWorks";
+import { Promises } from "@/components/landing/nguoi-dat-xe/Promises";
+import { Rewards } from "@/components/landing/nguoi-dat-xe/Rewards";
+import { Sponsored } from "@/components/landing/nguoi-dat-xe/Sponsored";
 
 const TITLE = `${brand.name} – Voucher đặt xe, so giá sau khi trừ mã`;
-const DESCRIPTION = `${brand.name} tìm mã giảm giá hợp với chuyến của bạn: mã của quán gần nơi bạn đến, của hãng xe và theo thẻ, ví bạn dùng. Rồi so giá đã trừ mã để bạn chọn chuyến rẻ nhất.`;
+const DESCRIPTION = `${brand.shortPitch} ${brand.name} miễn phí cho người đặt xe ở TP.HCM, dùng ngay trên trình duyệt.`;
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -37,21 +36,20 @@ export const metadata: Metadata = {
   },
 };
 
-/** Landing page giới thiệu app Frego (thiết kế "Landing page · giới thiệu app Frego"). */
+/** Landing người đặt xe v3.2 (bảng V32-Landing.dc.html). Thứ tự mục như bảng. */
 export default function Page() {
   return (
     <LandingShell>
       <LandingJsonLd description={DESCRIPTION} />
       <Hero />
-      <Sources />
       <HowItWorks />
-      <SponsoredVouchers />
-      <PublicCodes />
+      <CodeSources />
+      <Sponsored />
       <Rewards />
       <Promises />
-      <ForBusiness />
+      <BusinessBand />
       <Faq />
-      <Download />
+      <FinalCta />
     </LandingShell>
   );
 }

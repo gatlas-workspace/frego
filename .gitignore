@@ -17,6 +17,16 @@ apps/web/.next-*/
 apps/web/out/
 apps/web/next-env.d.ts
 
+# Cloudflare (OpenNext, wrangler)
+apps/web/.open-next/
+apps/web/.wrangler/
+apps/web/.dev.vars*
+
+# Cloudflare (OpenNext, wrangler)
+apps/web/.open-next/
+apps/web/.wrangler/
+apps/web/.dev.vars*
+
 # Expo
 apps/mobile/.expo/
 apps/mobile/dist/
@@ -33,3 +43,13 @@ apps/mobile/android/
 supabase/.branches/
 supabase/.temp/
 supabase/tests/.pgdata/
+
+# Obsidian (vault = docs/): chỉ commit app.json, core-plugins.json, templates.json
+docs/.obsidian/workspace*.json
+docs/.obsidian/cache
+docs/.obsidian/plugins/
+docs/.obsidian/graph.json
+docs/.trash/
+
+# Claude Code: cấu hình riêng từng máy
+.claude/settings.local.json

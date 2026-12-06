@@ -1,6 +1,6 @@
 // QT 12 · Hỗ trợ và nhật ký (WebQtHoTro): yêu cầu hỗ trợ, nhật ký truy cập dữ liệu hôm nay, quản trị viên và quyền.
 import type { Metadata } from 'next';
-import { DATA_DELETION_DAYS, type TicketFilter } from '@frego/core';
+import { DATA_DELETION_DAYS, type AdminRole, type TicketFilter } from '@frego/core';
 import {
   Button,
   Callout,
@@ -13,6 +13,7 @@ import {
   PageBody,
   PageHeader,
   Panel,
+  RoleGate,
   Status,
   SubHeading,
   Table,
@@ -23,7 +24,9 @@ import {
   type TableRow,
 } from '@/components/web';
 import { adminOpsService } from '@/lib/server/data';
+import { currentAdminRole } from '../_lib/role';
 import { setTicketStatusAction } from './actions';
+import { ReplyBox } from './_components/ReplyBox';
 
 export const metadata: Metadata = { title: 'Hỗ trợ và nhật ký' };
 
@@ -32,6 +35,8 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
 
 const FILTERS: TicketFilter[] = ['all', 'open', 'done'];
 const BASE = '/quan-tri/ho-tro';
+/** Vai được trả lời và đổi trạng thái yêu cầu. Giả định: Hỗ trợ (phạm vi "Yêu cầu, điểm") và Vận hành; vai khác hay không rõ thì khoá. */
+const SUPPORT_ROLES: readonly AdminRole[] = ['support', 'ops'];
 
 const cols: TableColumn[] = [
   { label: 'Yêu cầu', w: 'minmax(0,1.6fr)' },
@@ -48,7 +53,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
   const chosen = first(params['yeu-cau']);
 
   const { svc } = await adminOpsService();
-  const v = await svc.getSupport(filter, chosen);
+  const [v, role] = await Promise.all([svc.getSupport(filter, chosen), currentAdminRole()]);
   const listHref = filter === 'all' ? BASE : `${BASE}?loc=${filter}`;
   const ticketHref = (id: string) => `${BASE}?loc=${filter}&yeu-cau=${encodeURIComponent(id)}`;
   const sel = v.selected;
@@ -90,7 +95,6 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
               <Tabs
                 label="Yêu cầu hỗ trợ"
                 param="loc"
-                toolbar
                 active={filter}
                 pathname={BASE}
                 items={[
@@ -150,14 +154,22 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
           title={`Yêu cầu ${sel.number}`}
           closeHref={listHref}
           footer={
-            sel.status === 'done' ? (
-              statusButton('open', 'Mở lại', 'secondary')
-            ) : (
-              <>
-                {sel.status === 'open' ? statusButton('pending', 'Nhận xử lý', 'secondary') : null}
-                {statusButton('done', 'Đánh dấu đã xong', 'primary')}
-              </>
-            )
+            <RoleGate
+              role={role}
+              allow={SUPPORT_ROLES}
+              id="ht-vai"
+              showNote="locked"
+              lockedLabel={sel.status === 'done' ? 'Mở lại' : 'Đánh dấu đã xong'}
+            >
+              {sel.status === 'done' ? (
+                statusButton('open', 'Mở lại', 'secondary')
+              ) : (
+                <span className="inline-flex flex-wrap items-center justify-end gap-2">
+                  {sel.status === 'open' ? statusButton('pending', 'Nhận xử lý', 'secondary') : null}
+                  {statusButton('done', 'Đánh dấu đã xong', 'primary')}
+                </span>
+              )}
+            </RoleGate>
           }
         >
           <div className="flex flex-col gap-1">
@@ -181,6 +193,27 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
           {sel.dueText && sel.status !== 'done' ? (
             <Callout tone="amber" icon="clock" text={`Phải xong trước ${sel.dueText}.`} />
           ) : null}
+          <SubHeading>Trao đổi</SubHeading>
+          <ol aria-label="Trao đổi trong yêu cầu" className="m-0 flex list-none flex-col gap-2 p-0">
+            {sel.messages.map((m) => (
+              <li
+                key={m.id}
+                className={
+                  m.fromFrego
+                    ? 'ml-6 flex flex-col gap-1 rounded-frame bg-blue-soft p-3 text-[14px] leading-normal'
+                    : 'mr-6 flex flex-col gap-1 rounded-frame border border-line p-3 text-[14px] leading-normal'
+                }
+              >
+                <span className="text-[12px] text-ink-2">
+                  <b className="font-semibold text-ink">{m.author}</b> · {m.kindText} · {m.timeText}
+                </span>
+                <span className="whitespace-pre-wrap">{m.body}</span>
+              </li>
+            ))}
+          </ol>
+          <RoleGate role={role} allow={SUPPORT_ROLES} id="ht-tra-loi-vai" showNote="locked" lockedLabel="Gửi trả lời" className="w-full [&>form]:w-full">
+            <ReplyBox key={sel.id} ticketId={sel.id} />
+          </RoleGate>
         </Drawer>
       ) : null}
     </>

@@ -1,4 +1,3 @@
-import { brand } from "@frego/core";
 import { Icon } from "@/components/Icon";
 
 /**
@@ -69,17 +68,18 @@ export function CheckList({ tone = "primary", items }: { tone?: "primary" | "dea
   );
 }
 
-/** Ô chữ F của logo Frego. */
+/** Logo Frego (quạt vé màu hãng, chốt 04/12/2026). */
 export function LogoMark({ size = 36 }: { size?: 32 | 36 }) {
   return (
-    <span
+    // eslint-disable-next-line @next/next/no-img-element -- logo nhỏ, tĩnh; chạy tốt cả trong trình duyệt Zalo/Facebook
+    <img
+      src="/logos/frego.png"
+      alt=""
       aria-hidden="true"
-      className={`flex flex-none items-center justify-center bg-app-primary font-extrabold text-white shadow-app-logo ${
-        size === 36 ? "size-9 rounded-[11px] text-xl" : "size-8 rounded-[10px] text-lg"
-      }`}
-    >
-      {brand.name.charAt(0)}
-    </span>
+      width={size}
+      height={size}
+      className={`block flex-none bg-app-primary object-cover shadow-app-logo ${size === 36 ? "size-9 rounded-[11px]" : "size-8 rounded-[10px]"}`}
+    />
   );
 }
 

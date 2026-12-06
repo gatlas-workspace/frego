@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Frego v3.2 đề xuất – Bản đồ chuyến: ghim quán tài trợ và thẻ quán</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#3D3BD4;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+p,h1,h2,h3,ul{margin:0}
+ul{padding:0;list-style:none}
+.s{position:relative;width:390px;height:844px;overflow:hidden;background:#F4F5FA;color:#14152B;font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column}
+.s.wide{width:860px;height:1300px}
+.s button,.s a[href]{-webkit-tap-highlight-color:transparent;transition:transform 180ms cubic-bezier(.23,1,.32,1),background-color 180ms ease,border-color 180ms ease,color 180ms ease}
+.s button:active,.s a[href]:active{transform:scale(.97);transition-duration:120ms}
+.s :focus-visible{outline:3px solid #8B8AF0;outline-offset:2px}
+.e0{background:#FFFFFF;border:1px solid #E8EAF2}
+.e1{background:#FFFFFF;border:1px solid #EEF0F5;box-shadow:0 1px 2px rgba(20,21,43,.05),0 12px 24px -14px rgba(20,21,43,.22)}
+.hero{background:linear-gradient(140deg,#4B49E0 0%,#3D3BD4 52%,#2E2CB0 100%);color:#FFFFFF;box-shadow:0 18px 32px -18px rgba(20,21,43,.55)}
+.o3{display:block;flex:none;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.t-hero{font-size:36px;line-height:46px;font-weight:800;letter-spacing:-.8px}
+.t-display{font-size:30px;line-height:38px;font-weight:800;letter-spacing:-.6px}
+.t-tab{font-size:26px;line-height:33px;font-weight:800;letter-spacing:-.5px}
+.t-screen{font-size:20px;line-height:26px;font-weight:700;letter-spacing:-.3px}
+.t-sec{font-size:17px;line-height:22px;font-weight:700;letter-spacing:-.2px}
+.t-card{font-size:15px;line-height:20px;font-weight:700;letter-spacing:-.1px}
+.t-body{font-size:15px;line-height:22px}
+.t-sub{font-size:13px;line-height:19px;color:#4A4E66}
+.t-label{font-size:12px;line-height:16px;font-weight:700;letter-spacing:.1px}
+.p-hero{font-size:32px;line-height:40px;font-weight:800;letter-spacing:-.8px}
+.p-card{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.4px}
+.tk-stub .p-card{font-size:18px;line-height:24px;letter-spacing:-.4px;white-space:nowrap}
+.p-row{font-size:17px;line-height:22px;font-weight:800;letter-spacing:-.2px}
+.dd{font-size:.6em;font-weight:700;letter-spacing:0;margin-left:1px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:14px;font-size:12px;line-height:16px;font-weight:700;white-space:nowrap}
+.c-deal{background:#FFF0E5;color:#9A3412}
+.c-good{background:#DCFCE7;color:#166534}
+.c-brand{background:#ECEBFF;color:#3D3BD4}
+.c-neu{background:#F1F2F8;color:#4A4E66}
+.btn{min-height:48px;padding:0 20px;border:0;border-radius:16px;background:#3D3BD4;color:#FFFFFF;font-size:15px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-sm{min-height:44px;padding:0 16px;border-radius:14px;font-size:14px}
+.tk{position:relative;display:flex;border-radius:20px}
+.tk-stub{flex:none;width:108px;border-radius:20px 0 0 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px 6px}
+.stub-deal{background:linear-gradient(165deg,#FFF6EF 0%,#FFE6D3 100%);color:#9A3412;border-right:2px dashed #F2C9AA}
+.stub-brand{background:linear-gradient(165deg,#F4F3FF 0%,#E3E1FF 100%);color:#2E2CB0;border-right:2px dashed #CFCDF7}
+.tk-n{position:absolute;left:108px;width:18px;height:9px;margin-left:-9px;background:#F4F5FA}
+.tk-body{flex:1;min-width:0;padding:14px 14px 14px 16px;display:flex;flex-direction:column;gap:6px}
+.navw a{transition:none}
+.s *{scrollbar-width:none}
+.s *::-webkit-scrollbar{display:none}
+.s main>*{flex-shrink:0}
+@keyframes r31Draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes r31Drop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes r31Swap0{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes r31Swap1{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.draw{stroke-dasharray:1;animation:r31Draw 300ms cubic-bezier(.23,1,.32,1) both}
+.drop{transform-box:fill-box;animation:r31Drop 240ms cubic-bezier(.23,1,.32,1) 260ms both}
+.swap.k0{animation:r31Swap0 240ms cubic-bezier(.23,1,.32,1) both}
+.swap.k1{animation:r31Swap1 240ms cubic-bezier(.23,1,.32,1) both}
+@media (prefers-reduced-motion:reduce){.s *,.s *::before,.s *::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+/* ===== v3.2 đề xuất (05/12/2026) – dán NGUYÊN VĂN vào cuối <style> của helmet, trước CSS riêng màn ===== */
+/* GC-01 Thang chữ v3.2 (Be Vietnam Pro), độ đậm có vai trò, khoảng chữ theo em */
+.s{font-family:'Be Vietnam Pro','Segoe UI','Noto Sans',system-ui,sans-serif}
+.t-hero{letter-spacing:-.02em}
+.t-display{letter-spacing:-.02em}
+.t-tab{line-height:34px;letter-spacing:-.018em}
+.t-screen{line-height:28px;letter-spacing:-.015em}
+.t-sec{font-size:18px;line-height:24px;letter-spacing:-.01em}
+.t-card{line-height:22px;letter-spacing:0}
+.t-sub{line-height:20px}
+.t-label{font-weight:600;letter-spacing:.01em}
+.t-meta{font-size:14px;line-height:20px;font-weight:600}
+.t-code{font-size:28px;line-height:36px;font-weight:800;letter-spacing:.08em;white-space:nowrap;-webkit-user-select:all;user-select:all}
+.t-code-sm{font-size:22px;line-height:28px;letter-spacing:.06em}
+.p-mid{font-size:26px;line-height:32px;font-weight:800;letter-spacing:-.02em}
+.chip{font-weight:600}
+.btn{font-weight:700}
+.sr32{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* GC-02 Số và tiền tệ: tabular-nums, chữ "đ" tối thiểu 12px */
+.p-hero{letter-spacing:-.02em}
+.p-card,.tk-stub .p-card{letter-spacing:-.015em}
+.p-row{letter-spacing:-.01em}
+.p-hero,.p-mid,.p-card,.p-row,.t-code{font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1,"lnum" 1}
+.dd{font-weight:700;letter-spacing:0;margin-left:.04em}
+.p-hero .dd{font-size:20px}
+.p-mid .dd{font-size:16px}
+.p-card .dd{font-size:13px}
+.tk-stub .p-card .dd,.p-row .dd{font-size:12px}
+/* GC-03 Vòng focus hai lớp đạt 3:1 trên mọi nền */
+.s :focus-visible{outline:2px solid #2E2CB0;outline-offset:2px;box-shadow:0 0 0 4px #FFFFFF}
+.s .hero :focus-visible{outline:2px solid #FFFFFF;outline-offset:2px;box-shadow:0 0 0 4px #2E2CB0}
+/* GC-04 Nút: mỗi màn một nút tím đặc; nút phụ và nút viền */
+.btn-2{background:#ECEBFF;color:#3D3BD4}
+.btn-o{background:#FFFFFF;color:#3D3BD4;box-shadow:inset 0 0 0 1.5px #3D3BD4}
+/* GC-05 Trạng thái chọn và chip lọc: hai quy tắc duy nhất */
+.sel-off{border:2px solid #E8EAF2;background:#FFFFFF}
+.sel-on{border:2px solid #3D3BD4;background:#ECEBFF}
+.fchip{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #E8EAF2;background:#FFFFFF;color:#14152B;display:inline-flex;align-items:center;gap:6px;font-size:14px;line-height:20px;font-weight:600;white-space:nowrap}
+.fchip[aria-selected=true],.fchip[aria-checked=true]{background:#14152B;border-color:#14152B;color:#FFFFFF}
+/* GC-06 Nhấn theo 3 mức; nav không co */
+.s .row-press:active,.s a.row-press[href]:active{transform:scale(.985)}
+.s .navw a[href]:active{transform:none}
+/* GC-08 Icon nét: 3 cỡ, nét 2 */
+.ic16{width:16px;height:16px}
+.ic20{width:20px;height:20px}
+.ic24{width:24px;height:24px}
+/* GC-09 Mẫu trạng thái dùng chung: khung chờ, trống, lỗi nội tuyến */
+.st-skel{background:#E2E5EF;border-radius:8px}
+.st-err{background:#FDECEC;color:#B42318;border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:13px;line-height:20px;font-weight:600}
+.st-empty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:28px 16px}
+/* GC-10 Đổi giá có chiều; giảm chuyển động vẫn giữ fade */
+@keyframes r32Dn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes r32Up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes r32Fade{from{opacity:0}to{opacity:1}}
+.swap.dn{animation:r32Dn 200ms cubic-bezier(.23,1,.32,1) both}
+.swap.up{animation:r32Up 200ms cubic-bezier(.23,1,.32,1) both}
+@media (prefers-reduced-motion:reduce){.s .swap.dn,.s .swap.up{animation:r32Fade 150ms ease both!important}}
+/* GC-03 sửa: cộng dồn bóng khi focus */
+.s .btn-o:focus-visible{box-shadow:inset 0 0 0 1.5px #3D3BD4,0 0 0 4px #FFFFFF}
+.s .e1:focus-visible{box-shadow:0 0 0 4px #FFFFFF,0 1px 2px rgba(20,21,43,.05),0 12px 24px -14px rgba(20,21,43,.22)}
+/* ===== hết v3.2 ===== */
+
+@keyframes bd31Wave{from{opacity:.55;transform:scale(1)}to{opacity:0;transform:scale(3.2)}}
+@keyframes bd31Toast{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.bd-wave{position:absolute;left:50%;bottom:-9px;width:18px;height:18px;margin-left:-9px;border-radius:9px;background:rgba(194,65,12,.45);pointer-events:none;animation:bd31Wave 480ms cubic-bezier(.23,1,.32,1) 2 both}
+.bd-toast{animation:bd31Toast 240ms cubic-bezier(.23,1,.32,1) both}
+.bd-pin{padding:0;border:0;background:transparent;display:flex;flex-direction:column;align-items:center}
+.bd-pf{display:flex;align-items:stretch;height:48px;border-radius:14px;border:2px solid #FFFFFF;background:#FFFFFF;box-shadow:0 6px 14px -6px rgba(20,21,43,.4);overflow:hidden;transition:border-color 180ms ease,box-shadow 180ms ease}
+.bd-amt{display:flex;align-items:center;padding:0 10px;background:#FFF0E5;color:#9A3412;font-size:13px;line-height:18px;font-weight:800;letter-spacing:0;white-space:nowrap;font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1,"lnum" 1;transition:background-color 180ms ease,color 180ms ease}
+.bd-tail{width:12px;height:12px;margin-top:-7px;background:#FFFFFF;border-radius:0 0 3px 0;transform:rotate(45deg);transition:background-color 180ms ease}
+.bd-pin[aria-pressed=true] .bd-pf{border-color:#9A3412;box-shadow:0 8px 18px -6px rgba(154,52,18,.55)}
+.bd-pin[aria-pressed=true] .bd-amt{background:#9A3412;color:#FFFFFF}
+.bd-pin[aria-pressed=true] .bd-tail{background:#9A3412}
+</style>
+</helmet>
+<div class="s" style="background:#EEF1F4">
+<h1 style="position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">Bản đồ chuyến Landmark 81 đến Chợ Bến Thành, quán tài trợ quanh điểm đến</h1>
+
+<svg viewBox="0 0 390 844" width="390" height="844" aria-hidden="true" style="position:absolute;left:0;top:0;display:block">
+<rect width="390" height="844" fill="#EEF1F4"></rect>
+<g transform="translate(-14 27.6) scale(1.2)">
+<path d="M258 -40V0C306 70 236 140 300 210S372 300 344 330C318 420 362 520 332 700H400V-40Z" fill="#D6E6F5"></path>
+<rect x="34" y="226" width="92" height="56" rx="10" fill="#DCEBDD"></rect>
+<rect x="176" y="150" width="46" height="36" rx="8" fill="#DCEBDD"></rect>
+<rect x="150" y="470" width="70" height="46" rx="10" fill="#DCEBDD"></rect>
+<g stroke="#FFFFFF" stroke-width="7.5" fill="none" stroke-linecap="round"><path d="M0 130L390 86"></path><path d="M55.3 -30L219 700"></path><path d="M0 284L280 214"></path><path d="M201.6 -30L259.2 700"></path><path d="M0 430L330 392"></path></g>
+<g stroke="#FFFFFF" stroke-width="3.3" fill="none" stroke-linecap="round"><path d="M0 200L250 166"></path><path d="M300 128L390 160"></path><path d="M150 320L390 290"></path><path d="M107.3 -30L76.3 700"></path><path d="M0 540L340 512"></path><path d="M0 640L330 616"></path></g>
+</g>
+<circle cx="{{ halo.cx }}" cy="{{ halo.cy }}" r="{{ halo.r }}" fill="rgba(194,65,12,0.12)" stroke="rgba(194,65,12,0.45)" stroke-width="1.5"></circle>
+<circle cx="130" cy="330" r="120" fill="none" stroke="#3D3BD4" stroke-width="2" stroke-dasharray="6 6"></circle>
+<path d="M362.8 171.6L329.2 188.4L300.4 226.8L257.2 236.4L202 250.8L173.2 313.2L130 330" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"></path>
+<path class="draw" pathLength="1" d="M362.8 171.6L329.2 188.4L300.4 226.8L257.2 236.4L202 250.8L173.2 313.2L130 330" fill="none" stroke="#3D3BD4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path>
+<circle cx="362.8" cy="171.6" r="8" fill="#2563EB" stroke="#FFFFFF" stroke-width="3"></circle>
+<circle cx="114" cy="322" r="4.5" fill="#C2410C" stroke="#FFFFFF" stroke-width="2"></circle>
+<circle cx="210" cy="378" r="4.5" fill="#C2410C" stroke="#FFFFFF" stroke-width="2"></circle>
+<circle cx="128" cy="268" r="4.5" fill="#C2410C" stroke="#FFFFFF" stroke-width="2"></circle>
+<circle class="drop" cx="130" cy="330" r="10" fill="#3D3BD4" stroke="#FFFFFF" stroke-width="4"></circle>
+</svg>
+
+<span aria-hidden="true" class="e1 t-label" style="position:absolute;left:130px;top:210px;transform:translate(-50%,-50%);padding:2px 8px;border-radius:8px;color:#3D3BD4">1 km</span>
+<span aria-hidden="true" class="e1 t-label" style="position:absolute;right:12px;top:132px;padding:4px 8px;border-radius:8px;color:#14152B">Landmark 81</span>
+<span aria-hidden="true" class="e1 t-label" style="position:absolute;left:118px;top:342px;transform:translateX(-100%);padding:4px 8px;border-radius:8px;color:#3D3BD4;white-space:nowrap">Chợ Bến Thành</span>
+
+<div style="position:absolute;z-index:4;top:48px;left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;gap:10px">
+<a href="V32-SoGia.dc.html" aria-label="Quay lại bảng giá" class="e1" style="flex:none;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;color:#14152B"><svg class="ic24" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+<p class="e1 t-sub" style="min-height:40px;padding:0 14px 0 12px;border-radius:20px;display:flex;align-items:center;gap:6px;font-weight:600;color:#14152B;white-space:nowrap"><svg class="ic16" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:#9A3412;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M4 7h16v3.2a1.8 1.8 0 0 0 0 3.6V17H4v-3.2a1.8 1.8 0 0 0 0-3.6Z"></path></svg>Quán tài trợ · <span style="color:#9A3412">3 dùng được</span></p>
+</div>
+
+<sc-for list="{{ pins }}" as="p" hint-placeholder-count="3">
+<div style="position:absolute;left:{{ p.x }}px;top:{{ p.y }}px;transform:translate(-50%,-100%);z-index:{{ p.z }}">
+<sc-if value="{{ p.on }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" class="bd-wave"></span></sc-if>
+<span class="drop" style="position:relative;display:block">
+<button type="button" class="bd-pin" aria-label="{{ p.label }}" aria-pressed="{{ p.pressed }}" onClick="{{ p.pick }}">
+<span class="bd-pf">
+<span aria-hidden="true" style="flex:none;width:46px;display:flex;align-items:center;justify-content:center;background:linear-gradient(165deg,#FFF6EF 0%,#FFE6D3 100%);border-right:2px dashed #F2C9AA"><img class="o3" src="{{ p.img }}" alt="" width="40" height="40" style="width:40px;height:40px"></span>
+<span class="bd-amt">{{ p.amount }}</span>
+</span>
+<span aria-hidden="true" class="bd-tail"></span>
+</button>
+</span>
+</div>
+</sc-for>
+
+<div style="position:absolute;z-index:5;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:6px">
+<div style="padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:8px">
+<sc-if value="{{ noCard }}" hint-placeholder-val="{{ false }}"><p class="e1 bd-toast t-sub" style="white-space:nowrap;padding:8px 12px;border-radius:14px;font-weight:600;color:#4A4E66">Chạm ghim cam để xem quán</p></sc-if>
+<span style="flex:1"></span>
+<div style="position:relative;display:flex;align-items:center;justify-content:flex-end;margin-right:-8px">
+<sc-if value="{{ attrOpen }}" hint-placeholder-val="{{ false }}"><span class="e1 t-sub" style="position:absolute;right:8px;bottom:44px;white-space:nowrap;padding:4px 10px;border-radius:10px;color:#4A4E66">OpenFreeMap © OpenMapTiles © OpenStreetMap</span></sc-if>
+<button type="button" aria-label="Nguồn dữ liệu bản đồ" aria-expanded="{{ attrExpanded }}" onClick="{{ toggleAttr }}" style="flex:none;width:44px;height:44px;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:center"><span style="width:28px;height:28px;border-radius:14px;background:#FFFFFF;box-shadow:0 1px 3px rgba(20,21,43,.3);display:flex;align-items:center;justify-content:center;color:#4A4E66"><svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 11v5M12 7.8v.1"></path></svg></span></button>
+</div>
+</div>
+
+<sc-if value="{{ hasCard }}" hint-placeholder-val="{{ true }}">
+<section class="e1 bd-toast" aria-labelledby="the-quan" style="position:relative;margin:0 16px 6px;border-radius:20px;overflow:hidden;display:flex;flex-direction:column">
+<div aria-hidden="true" style="position:relative;flex:none;height:64px;background:{{ card.tint }}"><img class="o3" src="{{ card.img }}" alt="" width="56" height="56" style="position:absolute;left:16px;bottom:-22px;width:56px;height:56px"></div>
+<button type="button" aria-label="Đóng thẻ quán" onClick="{{ closeCard }}" class="e1" style="position:absolute;right:10px;top:10px;width:44px;height:44px;padding:0;border-radius:22px;color:#14152B;display:flex;align-items:center;justify-content:center"><svg class="ic24" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+<div style="padding:28px 16px 16px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;flex-direction:column;gap:2px">
+<h2 id="the-quan" class="t-card">{{ card.name }}<span class="sr32">, quán tài trợ</span></h2>
+<p class="t-sub" style="text-wrap:pretty">{{ card.addr }}</p>
+</div>
+<p class="t-sub" style="display:flex;align-items:center;gap:8px;font-weight:600;color:#14152B"><span class="chip c-deal" style="height:24px">{{ card.amount }}</span><span>{{ card.deal }}</span></p>
+<p class="chip c-good" style="align-self:flex-start;height:24px"><svg class="ic16" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>{{ card.zone }}</p>
+<a href="V32-GanVoucher.dc.html" class="btn btn-sm btn-2"><svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11Z"></path><circle cx="12" cy="10" r="2.4"></circle></svg>Đặt xe tới quán</a>
+</div>
+</section>
+</sc-if>
+
+<section aria-labelledby="bang-gia" style="padding:8px 16px 26px;background:#FFFFFF;border-radius:28px 28px 0 0;box-shadow:0 -10px 32px -12px rgba(20,21,43,.22);display:flex;flex-direction:column;gap:8px">
+<div aria-hidden="true" style="align-self:center;width:36px;height:4px;border-radius:2px;background:#C9CDD8;margin-top:2px"></div>
+<div style="display:flex;align-items:center;gap:12px">
+<div style="flex:1;min-width:0;padding-left:4px;display:flex;flex-direction:column;gap:2px">
+<h2 id="bang-gia" class="t-sec">Bảng giá</h2>
+<span class="t-sub" style="font-weight:600;white-space:nowrap">Xe máy · 3 hãng</span>
+</div>
+<a href="V32-SoGia.dc.html" class="btn" style="flex:none;min-height:56px;font-size:16px">Xem bảng giá<svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="m7 14 5-5 5 5"></path></svg></a>
+</div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const chon = s.chon === undefined ? 'may' : s.chon;
+    const shops = [
+      { key: 'may', name: 'Cà phê Mây', x: 114, y: 322, r: 60, img: '/_blob/a4a9b117c8926086b61e219e7fddf6e2', tint: '#FFE9D6', amount: '−20.000đ', svc: 'Grab ô tô', label: 'Cà phê Mây, giảm 20.000đ Grab ô tô', addr: 'Đường Lê Thánh Tôn, gần Chợ Bến Thành · cách điểm đến 150 m', hours: 'tặng 13:00–19:00', zone: 'Điểm đến nằm trong vùng tặng mã' },
+      { key: 'bun', name: 'Quán bún Ngõ Nhỏ', x: 210, y: 378, r: 120, img: '/_blob/9e6541cd941c4193d80da09b92b7febd', tint: '#FFF1C7', amount: '−10.000đ', svc: 'Grab xe máy', label: 'Quán bún Ngõ Nhỏ, giảm 10.000đ Grab xe máy', addr: 'Hẻm 12 Lê Lợi, Quận 1 · cách điểm đến 700 m', hours: 'tặng cả ngày', zone: 'Điểm đến nằm trong vùng tặng mã' },
+      { key: 'gio', name: 'Nhà sách Gió', x: 128, y: 268, r: 90, img: '/_blob/acbe7bae422cd1db496865562bcfbc2f', tint: '#E4ECFF', amount: '−15.000đ', svc: 'Be xe máy', label: 'Nhà sách Gió, giảm 15.000đ Be xe máy', addr: '15 Lý Tự Trọng, Quận 1 · cách điểm đến 450 m', hours: 'tặng cả ngày', zone: 'Điểm đến nằm trong vùng tặng mã' }
+    ];
+    const pins = shops.map((p) => {
+      const on = p.key === chon;
+      return {
+        x: p.x,
+        y: p.y,
+        z: on ? 3 : 2,
+        on: on,
+        img: p.img,
+        amount: p.amount,
+        label: p.label,
+        pressed: on ? 'true' : 'false',
+        pick: () => this.setState({ chon: p.key })
+      };
+    });
+    const sel = shops.find((p) => p.key === chon) || null;
+    return {
+      pins: pins,
+      hasCard: !!sel,
+      noCard: !sel,
+      card: sel ? { name: sel.name, addr: sel.addr, tint: sel.tint, img: sel.img, amount: sel.amount, deal: sel.svc + ' · ' + sel.hours, zone: sel.zone } : { name: '', addr: '', tint: '#FFFFFF', img: shops[0].img, amount: '', deal: '', zone: '' },
+      halo: sel ? { cx: sel.x, cy: sel.y, r: sel.r } : { cx: 0, cy: 0, r: 0 },
+      closeCard: () => this.setState({ chon: null }),
+      attrOpen: !!s.attr,
+      attrExpanded: s.attr ? 'true' : 'false',
+      toggleAttr: () => this.setState({ attr: !s.attr })
+    };
+  }
+}
+</script>
+</body>
+</html>

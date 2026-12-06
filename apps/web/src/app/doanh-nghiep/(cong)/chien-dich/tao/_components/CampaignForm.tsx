@@ -21,16 +21,18 @@ import {
   Callout,
   ChoiceGroup,
   Columns,
+  DayChips,
   FieldGrid,
   FormSection,
+  Hint,
   Input,
   KeyValue,
   KeyValueList,
+  MoreLink,
   PageHeader,
   Panel,
   PreviewBox,
   Segmented,
-  ToggleRow,
   WebIcon,
 } from '@/components/web';
 import { FilePick } from '@/app/doanh-nghiep/_components/FilePick';
@@ -49,7 +51,9 @@ export function CampaignForm({ view }: { view: BizCampaignFormView }) {
   const [amount, setAmount] = useState(v.amount);
   const [budget, setBudget] = useState(v.budget);
   const [endDate, setEndDate] = useState(v.endDate);
-  const [onlyOpenHours, setOnlyOpenHours] = useState(v.onlyOpenHours);
+  const [hoursMode, setHoursMode] = useState<'open' | 'custom'>(v.hoursMode);
+  const [hoursFrom, setHoursFrom] = useState(v.hoursFrom);
+  const [hoursTo, setHoursTo] = useState(v.hoursTo);
   const { state, pending, onSubmit } = useFormSubmit(createCampaignAction);
 
   const sent = state.status === 'ok';
@@ -61,6 +65,15 @@ export function CampaignForm({ view }: { view: BizCampaignFormView }) {
   const codes = budgetNum > 0 ? Math.floor(budgetNum / perCode) : 0;
   const editing = view.mode === 'edit';
   const locked = !view.canManage;
+  // Dòng dưới vé: "Tặng 13:00–19:00". Giờ mở cửa khác nhau giữa các ngày thì "Tặng theo giờ mở cửa".
+  const openValues = [...new Set(view.business.openHoursRows.map((r) => r.value))];
+  // Ngày tặng chưa lưu được (G06) nên luôn mọi ngày: bảng không ghi thêm ngày khi tặng mọi ngày.
+  const giftText =
+    hoursMode === 'custom'
+      ? `Tặng ${hoursFrom}–${hoursTo}`
+      : openValues.length === 1
+        ? `Tặng ${openValues[0]}`
+        : 'Tặng theo giờ mở cửa';
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
@@ -73,15 +86,11 @@ export function CampaignForm({ view }: { view: BizCampaignFormView }) {
             <Button variant="secondary" href="/doanh-nghiep/chien-dich">
               {sent ? 'Về danh sách' : 'Hủy'}
             </Button>
+            {/* Bảng không có "Lưu nháp": ẩn nút (server action vẫn nhận intent=draft). */}
             {!locked && !sent ? (
-              <>
-                <Button type="submit" variant="ghost" name="intent" value="draft" disabled={pending}>
-                  Lưu nháp
-                </Button>
-                <Button type="submit" name="intent" value="submit" disabled={pending}>
-                  Gửi Frego duyệt
-                </Button>
-              </>
+              <Button type="submit" name="intent" value="submit" disabled={pending}>
+                Gửi Frego duyệt
+              </Button>
             ) : null}
           </>
         }
@@ -117,7 +126,7 @@ export function CampaignForm({ view }: { view: BizCampaignFormView }) {
 
           <FormSection step={1} title="Vùng áp dụng" id="tc-vung" description="Ai đặt xe tới trong vòng tròn này sẽ dùng được mã.">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-3">
-              <span className="flex min-w-0 flex-1 basis-[220px] items-center gap-2 text-[14px]">
+              <span className="flex min-w-0 flex-1 basis-[220px] items-center gap-2 text-[13px]">
                 <WebIcon name="pin" size={16} strokeWidth={2} className="text-ink-2" />
                 <span>
                   <b className="font-medium">{view.business.name}</b> <span className="text-ink-2">·</span>{' '}
@@ -213,13 +222,75 @@ export function CampaignForm({ view }: { view: BizCampaignFormView }) {
                 error={err('endDate')}
               />
             </FieldGrid>
-            <ToggleRow
-              title="Chỉ tặng mã trong giờ mở cửa"
-              description={view.business.openHoursText}
-              name="onlyOpenHours"
-              checked={onlyOpenHours}
-              onChange={setOnlyOpenHours}
-            />
+            {/* Bảng: ghi chú canh phải, nằm dưới ba ô Tối đa mỗi ngày · Bắt đầu · Kết thúc. */}
+            <Hint className="-mt-2! text-right">Mã đã tặng hết hạn cùng ngày kết thúc chiến dịch.</Hint>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[13px] font-medium">Giờ tặng mã</span>
+              <Segmented
+                items={[
+                  { value: 'open', label: 'Giờ mở cửa' },
+                  { value: 'custom', label: 'Khung giờ riêng' },
+                ]}
+                name="hoursMode"
+                label="Giờ tặng mã"
+                value={hoursMode}
+                onChange={(x) => setHoursMode(x === 'open' ? 'open' : 'custom')}
+              />
+            </div>
+            {/* Bảng: giờ (khung giờ riêng hoặc giờ mở cửa) bên trái, "Ngày tặng" bên phải; khung hẹp thì ngày xuống dòng. */}
+            <div className="flex flex-wrap items-start gap-4">
+              {hoursMode === 'custom' ? (
+                <div className="grid min-w-0 flex-1 basis-[160px] grid-cols-2 gap-3">
+                  <Input
+                    label="Từ"
+                    id="tc-gio-tu"
+                    name="hoursFrom"
+                    value={hoursFrom}
+                    onChange={(e) => setHoursFrom(e.currentTarget.value)}
+                    inputMode="numeric"
+                    maxLength={5}
+                    placeholder="13:00"
+                    error={err('hoursFrom')}
+                  />
+                  <Input
+                    label="Đến"
+                    id="tc-gio-den"
+                    name="hoursTo"
+                    value={hoursTo}
+                    onChange={(e) => setHoursTo(e.currentTarget.value)}
+                    inputMode="numeric"
+                    maxLength={5}
+                    placeholder="19:00"
+                    error={err('hoursTo')}
+                  />
+                </div>
+              ) : (
+                <div className="flex min-w-0 flex-1 basis-[160px] flex-col gap-1">
+                  <span className="text-[12px] font-medium text-ink-2">Giờ mở cửa theo Hồ sơ</span>
+                  {/* Bảng: lưới gọn hai cột (T2–T6 · T7 · CN rồi giờ), chữ 13px, giờ số đều. */}
+                  <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-[13px] leading-[1.45]">
+                    {view.business.openHoursRows.map((r) => (
+                      <div key={r.label} className="contents">
+                        <dt className="text-ink-2">{r.label}</dt>
+                        <dd className="m-0 tabular-nums">{r.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <span>
+                    <MoreLink href="/doanh-nghiep/ho-so">Sửa ở Hồ sơ cửa hàng</MoreLink>
+                  </span>
+                </div>
+              )}
+              <div className="flex w-[304px] max-w-full flex-none flex-col gap-1">
+                {/* Ngày trong tuần chưa lưu được (G06: cần cột days_of_week và kiểm khi phát mã, G02): khoá, tặng mọi ngày.
+                    Khi bật chip (bảng WebDnTaoChienDich): bỏ hết ngày thì chip báo "Chọn ít nhất 1 ngày.", nút "Gửi Frego duyệt"
+                    aria-disabled, bấm gửi thì hiện khối role="alert" dưới đầu trang "Chưa gửi được. Chọn ít nhất 1 ngày tặng ở
+                    mục 3." kèm link "Tới Ngày tặng" (#tc-ngay-nhom); dòng dưới vé thêm ngày ("Tặng 13:00–19:00 · T2–T6").
+                    Chip đang khoá nên chưa dựng khối lỗi đó. */}
+                <DayChips label="Ngày tặng" id="tc-ngay-nhom" disabled />
+                <Hint className="mt-0!">Chọn ngày riêng: chưa bật, chờ nối hệ thống. Chiến dịch tặng mọi ngày.</Hint>
+              </div>
+            </div>
           </FormSection>
 
           <FormSection
@@ -253,6 +324,13 @@ export function CampaignForm({ view }: { view: BizCampaignFormView }) {
                 line={`Tặng riêng cho bạn. Điểm đến trong vùng ${radiusText} quanh quán.`}
                 meta={endDate ? `HSD ${endDate}` : ''}
               />
+              {/* Bảng: nhãn bo tròn màu ưu đãi (cam nhạt, chữ cam đậm 600) có icon đồng hồ. */}
+              <p role="status" className="m-0 mt-2.5 flex">
+                <span className="inline-flex min-h-6 items-center gap-1.5 rounded-xl bg-app-deal px-2.5 py-0.5 text-[13px] font-semibold leading-[1.35] text-app-deal-ink">
+                  <WebIcon name="clock" size={14} strokeWidth={2} />
+                  {giftText}
+                </span>
+              </p>
             </PreviewBox>
           </Panel>
           <Panel title="Ước tính chi phí" id="tc-chi-phi" gap={10}>
@@ -270,11 +348,11 @@ export function CampaignForm({ view }: { view: BizCampaignFormView }) {
             <Callout tone="blue">
               {budgetNum > 0 ? (
                 <>
-                  Ngân sách {formatVnd(budgetNum)} đủ cho khoảng <b>{formatNumber(codes)}</b> mã được dùng. Mã tặng mà không dùng thì
-                  không tính tiền.
+                  Ngân sách {formatVnd(budgetNum)} đủ cho khoảng <b>{formatNumber(codes)}</b> mã được dùng. Tính phí khi người dùng
+                  mở app hãng kèm mã. Ví trừ lúc 00:05 hôm sau.
                 </>
               ) : (
-                'Nhập ngân sách để xem đủ cho bao nhiêu mã. Mã tặng mà không dùng thì không tính tiền.'
+                'Nhập ngân sách để xem đủ cho bao nhiêu mã. Tính phí khi người dùng mở app hãng kèm mã. Ví trừ lúc 00:05 hôm sau.'
               )}
             </Callout>
           </Panel>

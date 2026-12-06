@@ -17,6 +17,8 @@ const r = (x: number, y: number, width: number, height: number, rx?: number): Ic
 });
 
 export const webIcons = {
+  /** Loa: quảng cáo, ưu đãi (WebSidebar) */
+  megaphone: [p('M4 10v4a1 1 0 0 0 1 1h2.5L15 19V5L7.5 9H5a1 1 0 0 0-1 1Z'), p('M7.5 15l1 4.5h2.2l-.8-3.6'), p('M18.5 9.5a3.5 3.5 0 0 1 0 5')],
   /** Lọc */
   filter: [p('M4 6.5h16M7 12h10M10 17.5h4')],
   /** Sắp xếp */
@@ -34,6 +36,8 @@ export const webIcons = {
     p('M4 13.5 6.5 5.5h11L20 13.5V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18Z'),
     p('M4 13.5h4.5l1.2 2h4.6l1.2-2H20'),
   ],
+  /** Bút: sửa tay (QT 14 · Địa điểm, WebQtDiaDiem) */
+  pencil: [p('M4.5 19.5h4l10-10a2.8 2.8 0 0 0-4-4l-10 10Z'), p('m13.5 6.5 4 4')],
   /** Mũi tên xuống (menu, chọn) */
   caret: [p('m7 10 5 5 5-5')],
   /** Tải về (bản web: nét dài hơn bản app) */
@@ -44,6 +48,10 @@ export const webIcons = {
   dots: [c(5.5, 12, 1.3), c(12, 12, 1.3), c(18.5, 12, 1.3)],
   /** Mở menu trên màn hình hẹp */
   menu: [p('M4.5 7h15M4.5 12h15M4.5 17h15')],
+  /** Khoá (thao tác không đủ quyền, RoleGate) */
+  lock: [r(5, 10.5, 14, 9.5, 2), p('M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5')],
+  /** Ảnh: khung, mặt trời, dãy núi (WebSidebar, mục "Ảnh bìa app") */
+  image: [r(3.5, 5, 17, 14, 2), c(9, 10, 1.6), p('m4.5 17 5-4.5 3.5 3 2.5-2 4 3.5')],
   /** Đăng xuất */
   logout: [p('M10 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H10'), p('M14.5 8l4 4-4 4'), p('M18.5 12H9.5')],
 } satisfies Record<string, IconShape[]>;

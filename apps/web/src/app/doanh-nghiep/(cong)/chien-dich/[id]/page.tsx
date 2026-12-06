@@ -61,14 +61,22 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <Callout tone="red" icon="x" text={`Frego từ chối, lý do: ${v.rejectReason ?? 'Frego đã gửi lý do qua email.'} Sửa rồi gửi lại để Frego duyệt.`} />
         ) : null}
         {v.status === 'draft' ? <Callout tone="grey" text="Bản nháp, chưa gửi Frego duyệt." /> : null}
+        {v.status === 'scheduled' ? (
+          <Callout
+            tone="blue"
+            icon="clock"
+            text={`${v.statusLabel}. Frego chưa tặng mã và ví chưa bị trừ tiền cho tới ngày bắt đầu.`}
+          />
+        ) : null}
         <StatGroup label="Số liệu chiến dịch">
           {v.stats.map((s) => (
             <StatCard key={s.label} label={s.label} value={s.value} sub={s.sub} />
           ))}
         </StatGroup>
+        {/* Bảng WebDnChiTietChienDich không có dòng "Lượt xem quảng cáo" (v.adViews): ẩn, lượt xem banner ở Báo cáo. */}
         <Columns template="minmax(0,1fr) 380px" stackBelow="lg">
           <div className="flex min-w-0 flex-col gap-5">
-            <Panel title={v.chart.title} id="ct-ngay">
+            <Panel title={v.chart.title} id="ct-ngay" description="Mã được dùng = người dùng mở app hãng kèm mã.">
               {v.chart.bars.length ? (
                 <BarChart bars={v.chart.bars} height={130} summary={v.chart.summary} labelHeader="Ngày" valueHeader="Mã được dùng" />
               ) : (
@@ -77,7 +85,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             </Panel>
             <Panel title="Lịch sử" id="ct-ls" gap={6}>
               {v.history.length ? (
-                <Timeline label="Lịch sử chiến dịch" items={v.history} />
+                <Timeline
+                  label="Lịch sử chiến dịch"
+                  items={v.history.map((h) =>
+                    // Bảng: dòng "Frego nhắc nạp ví …" có link "Nạp ví" ở cuối.
+                    /nhắc nạp/i.test(h.text) ? { ...h, link: { href: '/doanh-nghiep/vi', label: 'Nạp ví' } } : h,
+                  )}
+                />
               ) : (
                 <Hint className="mt-0!">Chưa có thay đổi nào.</Hint>
               )}
@@ -88,6 +102,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               {v.settings.map((s) => (
                 <KeyValue key={s.label} label={s.label}>
                   {s.value}
+                  {s.note ? <span className="font-normal text-ink-2"> · {s.note}</span> : null}
                 </KeyValue>
               ))}
             </KeyValueList>

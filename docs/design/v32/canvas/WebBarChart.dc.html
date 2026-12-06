@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Biểu đồ cột</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div role="img" aria-label="{{ summary }}" style="box-sizing:border-box;position:relative;width:100%;height:{{ total }}px;color:#37352F;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<sc-for list="{{ ticks }}" as="t" hint-placeholder-count="4"><span aria-hidden="true" style="box-sizing:border-box;position:absolute;left:0;right:0;top:{{ t.y }}px;display:flex;align-items:center;gap:8px"><span style="box-sizing:border-box;width:34px;flex:none;font-size:11px;color:#73726E;text-align:right;font-variant-numeric:tabular-nums">{{ t.label }}</span><span style="box-sizing:border-box;flex:1;height:1px;background:{{ t.line }}"></span></span></sc-for>
+<div aria-hidden="true" style="box-sizing:border-box;position:absolute;left:42px;right:0;top:10px;height:{{ plot }}px;display:flex;align-items:flex-end;gap:{{ gap }}px"><sc-for list="{{ bars }}" as="b" hint-placeholder-count="12"><span style="box-sizing:border-box;position:relative;flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center"><sc-if value="{{ b.hi }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;position:absolute;bottom:{{ b.labelY }}px;font-size:11px;font-weight:600;color:#0B6BCB;white-space:nowrap">{{ b.valueText }}</span></sc-if><span style="box-sizing:border-box;width:100%;max-width:{{ barMax }}px;height:{{ b.h }}px;border-radius:2px 2px 0 0;background:{{ b.color }}"></span></span></sc-for></div>
+<div aria-hidden="true" style="box-sizing:border-box;position:absolute;left:42px;right:0;top:{{ labelTop }}px;display:flex;gap:{{ gap }}px"><sc-for list="{{ bars }}" as="b" hint-placeholder-count="12"><span style="box-sizing:border-box;flex:1 1 0;min-width:0;font-size:11px;color:#73726E;text-align:center;white-space:nowrap">{{ b.label }}</span></sc-for></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"bars": {"editor": null}, "height": {"editor": "number", "default": 150}, "summary": {"editor": "text", "default": "Biểu đồ cột"}, "$preview": {"width": 560, "height": 184}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props || {};
+    const str = (v, d) => (v === undefined || v === null ? d : String(v));
+    const flag = (v, d) => (v === undefined || v === null || v === '' ? d : v === true || v === 'true');
+    const bars = p.bars || [3, 5, 8, 12, 9, 14, 18, 11, 7, 6].map((v, i) => ({ label: (7 + i) + 'h', value: v, hi: v === 18 }));
+    const plot = Number(p.height) || 150;
+    const vals = bars.map((b) => Number(b.value) || 0);
+    const raw = Math.max(1, ...vals);
+    const pow = Math.pow(10, Math.floor(Math.log10(raw / 3)));
+    const step = [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => raw / s <= 4);
+    const top = Math.ceil(raw / step) * step;
+    const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const ticks = [];
+    for (let v = top; v >= 0; v -= step) ticks.push({ y: Math.round(plot - (v / top) * plot) + 3, label: fmt(v), line: v === 0 ? '#E9E9E7' : '#F1F1EF' });
+    return {
+      summary: str(p.summary, 'Biểu đồ cột'), plot: plot, total: plot + 34, labelTop: plot + 16,
+      gap: bars.length > 16 ? 5 : 10, barMax: bars.length > 16 ? 20 : 30, ticks: ticks,
+      bars: bars.map((b) => {
+        const h = Math.max(2, Math.round((Number(b.value) || 0) / top * plot));
+        return { label: b.label || '', h: h, labelY: h + 3, hi: !!b.hi, valueText: b.valueText || fmt(b.value), color: b.hi ? '#2383E2' : '#BFD9F2' };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -16,7 +16,7 @@ export async function campaignAction(_prev: CampaignActionState, formData: FormD
       if (!reason) return { ok: false, message: 'Nhập lý do để báo doanh nghiệp.', field: 'reason', at };
       await svc.pauseCampaign(id, reason);
       revalidatePath('/quan-tri', 'layout');
-      return { ok: true, message: 'Đã tạm dừng chiến dịch, doanh nghiệp được báo qua email. Mã đã phát vẫn dùng được đến hết hạn.', at };
+      return { ok: true, message: 'Đã tạm dừng chiến dịch. Mã đã phát vẫn dùng được đến hết hạn.', at };
     }
     if (op === 'resume') {
       await svc.resumeCampaign(id);

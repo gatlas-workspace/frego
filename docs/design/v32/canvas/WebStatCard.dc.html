@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Ô số liệu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="box-sizing:border-box;display:flex;flex-direction:column;gap:2px;width:100%;height:100%;padding:14px 16px;color:#37352F;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<span style="box-sizing:border-box;font-size:14px;color:#73726E">{{ label }}</span>
+<span style="box-sizing:border-box;font-size:26px;font-weight:600;line-height:1.3;letter-spacing:-0.4px;font-variant-numeric:tabular-nums;white-space:nowrap">{{ value }}</span>
+<div style="box-sizing:border-box;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 6px"><sc-if value="{{ hasDelta }}" hint-placeholder-val="{{ false }}"><sc-if value="{{ dGood }}" hint-placeholder-val="{{ true }}"><span style="box-sizing:border-box;font-size:13px;font-weight:500;color:#448361;white-space:nowrap">{{ delta }}</span></sc-if><sc-if value="{{ dBad }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;font-size:13px;font-weight:500;color:#D44C47;white-space:nowrap">{{ delta }}</span></sc-if><sc-if value="{{ dNeutral }}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box;font-size:13px;font-weight:500;color:#73726E;white-space:nowrap">{{ delta }}</span></sc-if></sc-if><span style="box-sizing:border-box;font-size:13px;line-height:1.4;color:#73726E">{{ sub }}</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tone": {"editor": "enum", "options": ["good", "bad", "neutral"], "default": "good"}, "$preview": {"width": 240, "height": 96}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props || {};
+    const str = (v, d) => (v === undefined || v === null ? d : String(v));
+    const flag = (v, d) => (v === undefined || v === null || v === '' ? d : v === true || v === 'true');
+    const tone = str(p.tone, 'good');
+    const delta = str(p.delta, '');
+    return {
+      label: str(p.label, 'Mã đã dùng'), value: str(p.value, '386'), sub: str(p.sub, '31% số mã đã tặng'),
+      delta: delta, hasDelta: !!delta, dGood: tone === 'good', dBad: tone === 'bad', dNeutral: tone === 'neutral'
+    };
+  }
+}
+</script>
+</body>
+</html>

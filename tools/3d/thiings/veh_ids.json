@@ -1,0 +1,14 @@
+{
+ "bike-grab": "b47ab929d5d6d9f6c13df39361aaf922",
+ "bike-be": "6a4400acbb8229222a7ff9de755edcaf",
+ "bike-gsm": "4d8b010d85fecf7934f7f6d683e58c39",
+ "bike-other": "e5c073976b9f6160fcc47d28b9246a0d",
+ "car-grab": "505f0769abaa69cc7be713ec6f0c5cde",
+ "car-be": "b95f401f9495f39651d9147f2248e99c",
+ "car-gsm": "af4d04e34db456c69869e4d9de15a301",
+ "car-other": "da69342baf1e4559560d78a35a81ced9",
+ "suv-grab": "7eb828b556814877a91efaaa9b302782",
+ "suv-be": "7eeac77c3f9767b9dd544e061a0f4e4a",
+ "suv-gsm": "ea009cc5e12b4e08785aa71afcfc99e3",
+ "suv-other": "f749e28b583e43765a0a802f7805bbec"
+}

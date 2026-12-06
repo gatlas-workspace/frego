@@ -111,6 +111,11 @@ export interface Profile {
   lockReason: string | null;
   createdAt: ISODate;
   onboardedAt: ISODate | null;
+  /**
+   * Mã giới thiệu riêng (6–7 ký tự in hoa, duy nhất), sinh khi tạo hồ sơ. Supabase: cột not null (trigger sinh mã).
+   * Tùy chọn ở kiểu để dữ liệu DEMO cũ / hồ sơ tạo tay vẫn hợp lệ (DEMO tự sinh khi thiếu).
+   */
+  referralCode?: string;
 }
 
 export interface Consents {
@@ -121,6 +126,13 @@ export interface Consents {
   shareData: boolean;
   /** Voucher tặng riêng (mặc định tắt) */
   personalized: boolean;
+  /**
+   * Khám phá: đồng ý riêng cho việc ghi ô đã đi qua (dữ liệu vị trí nhạy cảm, Nghị định 13/2023). Ô khám phá chỉ lưu trên máy;
+   * cột này ghi lại lựa chọn và thời điểm. Thiếu = chưa đồng ý.
+   */
+  exploreTracking?: boolean;
+  /** Khám phá: hiện tên đã che ("Lan N.") trong danh sách người thích một địa điểm. Thiếu = tắt. */
+  publicLikes?: boolean;
   updatedAt: ISODate;
 }
 
@@ -240,7 +252,35 @@ export interface Campaign {
   submittedAt: ISODate | null;
   approvedAt: ISODate | null;
   createdAt: ISODate;
+  /** Số lượt hiện popup quảng cáo của quán sau khi người dùng chọn hãng có mã của chiến dịch này (RPC record_ad_view) */
+  adViewCount: number;
 }
+
+export type AdBannerStatus = 'pending' | 'approved' | 'rejected' | 'replaced';
+
+/**
+ * Banner quảng cáo của quán (popup sau màn So giá). Doanh nghiệp gửi, Frego duyệt (chốt 27/11/2026).
+ * Mỗi quán hiện banner đã duyệt mới nhất; gửi bản mới thì bản cũ chạy tới khi bản mới được duyệt (rồi thành `replaced`).
+ */
+export interface AdBanner {
+  id: string;
+  businessId: string;
+  /** Ảnh: chờ duyệt là "ref" vùng riêng (Storage ad-uploads / data URL ở DEMO); đã duyệt là URL công khai */
+  imageUrl: string;
+  /** ≤ 40 ký tự */
+  title: string;
+  /** ≤ 120 ký tự */
+  body: string;
+  status: AdBannerStatus;
+  rejectReason: string | null;
+  submittedAt: ISODate;
+  reviewedAt: ISODate | null;
+  /** Tên người duyệt (quản trị) */
+  reviewedBy: string | null;
+}
+
+/** View ad_banners_public: banner đã duyệt mới nhất mỗi quán (app đọc). */
+export type AdBannerPublic = Pick<AdBanner, 'id' | 'businessId' | 'imageUrl' | 'title' | 'body' | 'reviewedAt'>;
 
 /** Chiến dịch ai cũng xem được (view campaigns_public): không có ngân sách, số đã chi. */
 export type CampaignPublic = Pick<
@@ -261,6 +301,36 @@ export interface CampaignEvent {
 /* ───────────────────────── Mã, voucher ───────────────────────── */
 
 export type CodeSource = 'sponsor' | 'frego' | 'public';
+
+/**
+ * Nguồn của mã khi hiện cho người dùng (vé, màn Gắn voucher, Mở app), chi tiết hơn `CodeSource`:
+ * mã Frego tách thành quà chào mừng (`welcome`), đổi điểm (`reward`) và mã Frego khác (`frego`).
+ */
+export type CodeOrigin = 'sponsor' | 'welcome' | 'reward' | 'frego' | 'public';
+
+/** Vật 3D dùng chung (danh sách Thiings ở `docs/plan.md`, khối UI v3.2 › Vật 3D): thưởng, trạng thái, báo giá. */
+export type Obj3DThing =
+  | 'gift'
+  | 'coupon'
+  | 'coins'
+  | 'wallet'
+  | 'envelope'
+  | 'check'
+  | 'hourglass'
+  | 'pin'
+  | 'bell'
+  | 'lock'
+  | 'compass'
+  | 'cheaper'
+  | 'within'
+  | 'pricier';
+
+/**
+ * Khoá chọn vật 3D cho một dòng dữ liệu (thành phần Object3D của app tra khoá → ảnh):
+ * ngành quán (`CategoryKey`), loại xe (`VehicleClass`, thành phần tự gắn logo hãng nếu view có `providerId`)
+ * hoặc vật chung (`Obj3DThing`). Ba nhóm không trùng tên nhau.
+ */
+export type Obj3DKey = CategoryKey | VehicleClass | Obj3DThing;
 
 /** Mã riêng trong ví của người dùng: voucher nhãn hàng tặng riêng hoặc mã Frego (FREGO20, đổi điểm). */
 export interface UserVoucher {
@@ -396,6 +466,8 @@ export interface Trip {
   openedAt: ISODate | null;
   codeUsedAt: ISODate | null;
   reportedAt: ISODate | null;
+  /** Đã hiện popup quảng cáo nhà tài trợ cho chuyến này (mỗi chuyến tính 1 lượt xem) */
+  adViewedAt: ISODate | null;
 }
 
 export interface PointsEntry {
@@ -440,7 +512,10 @@ export interface WalletTransaction {
   /** "Nạp chuyển khoản", "Trừ 17 mã ngày 21/11" */
   note: string;
   status: 'pending' | 'done' | 'failed';
+  /** Nội dung chuyển khoản riêng của lần nạp ("FREGO CPM1024-2"), mỗi lần nạp một mã khác nhau để khớp đúng dòng. */
   reference: string | null;
+  /** Mã đơn PayOS (nạp qua cổng thanh toán; null khi chuyển khoản tay). Webhook PayOS khớp theo mã này. */
+  orderCode?: number | null;
   createdAt: ISODate;
 }
 
@@ -481,6 +556,19 @@ export interface SupportTicket {
   status: 'open' | 'pending' | 'done';
   dueAt: ISODate | null;
   createdAt: ISODate;
+  /** Người gửi là người dùng app (để họ đọc được trả lời). Doanh nghiệp / dữ liệu cũ: null. */
+  requesterId?: string | null;
+}
+
+/** Tin nhắn trong yêu cầu hỗ trợ: lời người gửi và trả lời của Frego (bảng ticket_messages). */
+export interface TicketMessage {
+  id: string;
+  ticketId: string;
+  authorKind: 'requester' | 'admin';
+  /** "Minh Anh", "Hỗ trợ Frego" */
+  authorName: string;
+  body: string;
+  createdAt: ISODate;
 }
 
 export interface AuditLog {
@@ -499,5 +587,105 @@ export interface Broadcast {
   scheduledAt: ISODate;
   status: 'draft' | 'scheduled' | 'sent';
   recipients: number;
+  createdAt: ISODate;
+}
+
+/* ───────────────────────── Giới thiệu bạn bè, ảnh bìa, ảnh tại quán (UI v3) ───────────────────────── */
+
+export type ReferralStatus = 'pending' | 'rewarded' | 'held' | 'expired' | 'rejected';
+
+/** Một lượt giới thiệu: người mới (referee) nhập mã của người giới thiệu (referrer). Mỗi người mới một lượt. */
+export interface Referral {
+  id: string;
+  referrerId: string;
+  refereeId: string;
+  status: ReferralStatus;
+  /** Lúc nhập mã */
+  createdAt: ISODate;
+  /** Lúc người mới báo giá được cộng điểm lần đầu (đạt điều kiện) */
+  qualifiedAt: ISODate | null;
+  rewardedAt: ISODate | null;
+  /** Lý do giữ / từ chối / hết hạn */
+  note: string | null;
+}
+
+/** Ảnh bìa Trang chủ app (QT 13). Mỗi lúc hiện một ảnh "scheduled" có khung giờ chứa hiện tại. */
+export interface AppBanner {
+  id: string;
+  /** Tên ảnh, chỉ hiện trong quản trị */
+  title: string;
+  /** URL công khai (bucket app-banners; DEMO: data URL) */
+  imageUrl: string;
+  /** Đường dẫn trong bucket app-banners (để gỡ tệp); DEMO: "demo/<tên tệp>" */
+  storagePath: string | null;
+  startsAt: ISODate;
+  endsAt: ISODate;
+  /** Lớp phủ tối #14152B: 0 | 0.2 | 0.4 | 0.6 */
+  overlay: number;
+  status: 'draft' | 'scheduled';
+  /** Quản trị viên tạo / sửa lần cuối (profiles.id) */
+  createdBy: string | null;
+  updatedAt: ISODate;
+}
+
+export type ShopPhotoStatus = 'pending' | 'approved' | 'rejected';
+
+/** Ảnh chụp tại quán tài trợ sau chuyến dùng mã của quán (+50 điểm khi Frego duyệt). Quán không thấy ảnh, người chụp. */
+export interface ShopPhoto {
+  id: string;
+  userId: string;
+  tripId: string;
+  businessId: string;
+  /** Đường dẫn trong bucket riêng checkin-photos: "<userId>/<tệp>" */
+  storagePath: string;
+  /** SHA-256 (hex) của tệp ảnh: không nhận lại ảnh cũ */
+  sha256: string;
+  takenAt: ISODate;
+  lat: number;
+  lng: number;
+  /** Khoảng cách từ chỗ chụp tới quán (m) */
+  distanceM: number;
+  status: ShopPhotoStatus;
+  rejectReason: string | null;
+  /** Tên người duyệt */
+  reviewedBy: string | null;
+  reviewedAt: ISODate | null;
+  createdAt: ISODate;
+}
+
+/* ───────────────────────── Khám phá (docs/plan.md › Khám phá) ───────────────────────── */
+
+/** Loại địa điểm trên bản đồ Khám phá (gom từ thẻ OSM amenity/leisure/tourism/railway…). */
+export type PoiKind = 'cafe' | 'food' | 'park' | 'museum' | 'shop' | 'station' | 'culture' | 'other';
+
+/** Điểm quan tâm công khai (nhập từ OpenStreetMap, ghi nguồn © OpenStreetMap). Ai cũng đọc được, chỉ quản trị ghi. */
+export interface Poi {
+  id: string;
+  name: string;
+  kind: PoiKind;
+  address: string;
+  district: string;
+  lat: number;
+  lng: number;
+  /** Giờ mở cửa dạng OSM ("Mo-Su 07:00-22:00") hoặc rỗng */
+  openingHours: string;
+  source: 'osm' | 'frego';
+  /** "node/123", "way/456" khi nhập từ OSM */
+  osmId: string | null;
+}
+
+/**
+ * Nơi người dùng thả tim (chỉ chủ tài khoản đọc/ghi). `placeRef`: "poi:<id>" | "biz:<businessId>" | "geo:lat,lng"
+ * (địa chỉ bất kỳ, 6 chữ số thập phân). Tên/địa chỉ/toạ độ chép lại để hiện được cả khi địa điểm gốc đổi.
+ */
+export interface FavoritePlace {
+  id: string;
+  userId: string;
+  placeRef: string;
+  name: string;
+  address: string;
+  kind: PoiKind;
+  lat: number;
+  lng: number;
   createdAt: ISODate;
 }

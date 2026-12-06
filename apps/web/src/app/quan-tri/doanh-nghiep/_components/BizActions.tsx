@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { Button, Callout, Input } from '@/components/web';
+import { Button, Callout, Input, RoleGate } from '@/components/web';
 import { bizAction, type BizActionState } from '../actions';
 
 export type BizActionsProps = {
@@ -9,13 +9,15 @@ export type BizActionsProps = {
   status: 'pending' | 'active' | 'locked' | 'rejected' | 'draft';
   lockNote: string | null;
   reviewHref: string | null;
+  /** Vai trong phiên được nhắc nạp, tạm khóa, mở khóa (RoleGate ở trang). false = nút khoá kèm "Chỉ Vận hành". */
+  canAct: boolean;
 };
 
 /**
  * Thao tác cuối khung chi tiết doanh nghiệp (WebQtDoanhNghiep): "Nhắc nạp ví" → thông báo đã gửi;
  * "Tạm khóa" → nhập lý do rồi xác nhận; doanh nghiệp đang khóa → "Mở khóa"; hồ sơ chờ duyệt → sang mục Duyệt.
  */
-export function BizActions({ businessId, status, lockNote, reviewHref }: BizActionsProps) {
+export function BizActions({ businessId, status, lockNote, reviewHref, canAct }: BizActionsProps) {
   const [locking, setLocking] = useState(false);
   const [reason, setReason] = useState('');
   const [state, action, pending] = useActionState<BizActionState, FormData>(async (prev, fd) => {
@@ -32,7 +34,6 @@ export function BizActions({ businessId, status, lockNote, reviewHref }: BizActi
       <input type="hidden" name="businessId" value={businessId} />
     </>
   );
-  const reminded = state?.ok && state.op === 'remind';
 
   return (
     <div className="flex flex-col gap-3">
@@ -54,7 +55,23 @@ export function BizActions({ businessId, status, lockNote, reviewHref }: BizActi
         </>
       ) : null}
 
-      {status === 'locked' ? (
+      {!canAct && (status === 'active' || status === 'locked') ? (
+        <>
+          {status === 'locked' && lockNote ? <Callout text={lockNote} /> : null}
+          {/* Không đủ vai: một nút khoá + "Chỉ Vận hành" (role null = luôn khoá). */}
+          <RoleGate
+            role={null}
+            allow={['ops']}
+            id={`qt5-thao-tac-${businessId}`}
+            lockedLabel={status === 'locked' ? 'Mở khóa' : 'Nhắc nạp ví'}
+            lockedSize="sm"
+          >
+            {null}
+          </RoleGate>
+        </>
+      ) : null}
+
+      {canAct && status === 'locked' ? (
         <>
           {lockNote ? <Callout text={lockNote} /> : null}
           <form action={action} className="flex flex-wrap items-center gap-2">
@@ -67,23 +84,22 @@ export function BizActions({ businessId, status, lockNote, reviewHref }: BizActi
         </>
       ) : null}
 
-      {status === 'active' && !locking ? (
+      {canAct && status === 'active' && !locking ? (
         <div className="flex flex-wrap gap-2">
-          {reminded ? null : (
-            <form action={action}>
-              {hidden('remind')}
-              <Button variant="secondary" size="sm" type="submit" disabled={pending}>
-                Nhắc nạp ví
-              </Button>
-            </form>
-          )}
+          {/* WebQtDoanhNghiep: nút vẫn hiện sau khi nhắc, kết quả hiện ở khung thông báo phía trên. */}
+          <form action={action}>
+            {hidden('remind')}
+            <Button variant="secondary" size="sm" type="submit" disabled={pending}>
+              Nhắc nạp ví
+            </Button>
+          </form>
           <Button variant="danger" size="sm" onClick={() => setLocking(true)}>
             Tạm khóa
           </Button>
         </div>
       ) : null}
 
-      {status === 'active' && locking ? (
+      {canAct && status === 'active' && locking ? (
         <form action={action} className="flex flex-col gap-3 rounded-ctl bg-sidebar p-3" aria-label="Tạm khóa doanh nghiệp">
           {hidden('lock')}
           <Input

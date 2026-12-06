@@ -81,6 +81,22 @@ const SECTIONS: LegalSection[] = [
     ),
   },
   {
+    // Cùng nội dung với tấm "Thể lệ giới thiệu" của trang mời /moi (V32-TrangMoi); số lấy từ POINTS_RULES.referral.
+    id: "gioi-thieu",
+    title: "Giới thiệu bạn bè",
+    body: (
+      <LegalList
+        items={[
+          `Bạn nhận ${POINTS_RULES.referral.referrer} điểm, bạn bè nhận ${POINTS_RULES.referral.referee} điểm khi bạn bè báo giá thật chuyến đầu tiên trong ${POINTS_RULES.referral.qualifyDays} ngày kể từ lúc nhập mã.`,
+          `Bạn bè phải là tài khoản mới đăng nhập bằng số điện thoại và nhập mã trong ${POINTS_RULES.referral.enterDays} ngày đầu. Không tự nhập mã của mình.`,
+          `Tối đa ${POINTS_RULES.referral.monthlyCap} lượt được thưởng mỗi tháng. Lượt vượt mức hoặc có dấu hiệu bất thường được giữ lại để ${N} kiểm tra.`,
+          "Tạo nhiều tài khoản, mua bán mã hay dùng công cụ tự động sẽ bị thu hồi điểm và khóa tài khoản.",
+          `Chương trình thưởng một tầng, điểm không đổi ra tiền mặt. ${N} có thể điều chỉnh hoặc dừng chương trình và sẽ báo trước trong app.`,
+        ]}
+      />
+    ),
+  },
+  {
     id: "phi",
     title: "Phí",
     body: (

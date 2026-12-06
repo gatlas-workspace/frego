@@ -38,6 +38,15 @@
   --color-tag-orange: #fadec9;
   --color-tag-orange-ink: #49290e;
 
+  /* Chấm loại địa điểm (QT 14, cùng mã với mapPoi* trong apps/mobile/src/theme/tokens.ts; bảo tàng dùng màu điểm tham quan) */
+  --color-poi-food: #c2410c;
+  --color-poi-cafe: #a0522d;
+  --color-poi-shop: #1565c0;
+  --color-poi-park: #1e7b34;
+  --color-poi-culture: #0f766e;
+  --color-poi-station: #3949ab;
+  --color-poi-other: #5f6368;
+
   /* App · Sáng, bo mềm */
   --color-app-bg: #f4f5fa;
   --color-app-surface: #ffffff;
@@ -251,6 +260,57 @@ body {
   --shadow-drawer: -12px 0 32px -12px rgba(15, 15, 15, 0.18);
 }
 
+/* ======================================================================
+ * ĐỢT 0w (nền tảng web v3.2) — bổ sung token cho CopyText, Sheet, Dialog,
+ * chip ngày, danh sách kiểm, RoleGate. Chỉ THÊM, không sửa token ở trên.
+ * ==================================================================== */
+@theme {
+  /* Chữ mục chưa chọn của WebSegmented (WebSegmented.dc.html: #5F5E5A, 5,7:1 trên #F1F1EF) */
+  --color-seg-ink: #5f5e5a;
+  /* Viền ô đánh dấu chưa chọn (WebQtDuyet "Kiểm ưu đãi tại quầy": #8F8E8A, 3,3:1 trên nền trắng) */
+  --color-check-line: #8f8e8a;
+  --shadow-check-off: inset 0 0 0 1.5px var(--color-check-line);
+
+  /* Tấm dưới (Sheet) của trang công khai — V32-TrangMoi "Thể lệ giới thiệu" */
+  --color-app-scrim: rgba(20, 21, 43, 0.32);
+  --color-app-grabber: #c9cdd8;
+  --radius-app-sheet: 28px;
+  --shadow-app-sheet: 0 -10px 32px -12px rgba(20, 21, 43, 0.22);
+
+  /* Chuyển động: tấm dưới trượt lên (300ms, cong iOS), hộp dự phòng hiện dần (240ms).
+   * Luôn dùng kèm motion-safe: để tôn trọng "giảm chuyển động". */
+  --animate-sheet-in: sheet-in 300ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  --animate-fade-up: fade-up 240ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-scrim-in: scrim-in 200ms ease both;
+
+  @keyframes sheet-in {
+    from {
+      transform: translateY(40px);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes scrim-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
 /* Chữ mờ trong ô nhập của web quản lý */
 .web-field::placeholder {
   color: var(--color-muted);
@@ -261,3 +321,129 @@ body {
   outline: none;
 }
 /* ==================== hết khối WEB QUẢN LÝ ==================== */
+
+/* ======================================================================
+ * Bổ sung token app cho trang công khai (landing, /moi, /r) — giá trị từ v32.css
+ * trong V32-TrangMoi.dc.html (cũng là các màu cùng tên ở apps/mobile/src/theme/tokens.ts).
+ * Chỉ THÊM, không sửa token ở trên.
+ * ==================================================================== */
+@theme {
+  /* Nhãn và chữ phụ trên thẻ tím `.hero` (t-label "Mã mời") — onHero */
+  --color-app-on-hero: #e3e2ff;
+  /* Hộp lỗi nội tuyến `.st-err`: nền badSoft, chữ errInk (5,9:1) */
+  --color-app-err-soft: #fdecec;
+  --color-app-err: #b42318;
+  /* Nút "Đã chép" và chip `c-good`: nền goodBg, chữ goodInk (6,8:1) */
+  --color-app-good-soft: #dcfce7;
+  --color-app-good-ink: #166534;
+}
+
+/* ======================================================================
+ * LANDING v3.2 (`/` người đặt xe, `/doanhnghiep`, trang pháp lý) — giá trị từ
+ * helmet của V32-Landing.dc.html và V32-LandingDoanhNghiep.dc.html. Khối dựng ở
+ * src/components/landing/v32.tsx. Chỉ THÊM, không sửa token ở trên.
+ * Màu trùng token sẵn có thì dùng lại: #F4F5FA app-bg, #E8EAF2 app-line, #F1F2F8 app-alt,
+ * #ECEBFF app-primary-soft, #4B49E0 app-glow, #E3E2FF app-on-hero, #DCFCE7/#166534 app-good-*,
+ * #FFF0E5/#9A3412 app-deal/app-deal-ink, #62677E app-muted, rgba(255,255,255,.14) app-on-primary-fill.
+ * ==================================================================== */
+@theme {
+  /* Viền `.e1`, đáy đầu trang, dòng chia trong danh sách */
+  --color-lp-hairline: #eef0f5;
+  /* Viền trên hàng cuối chân trang */
+  --color-lp-foot-line: #e2e5ef;
+  /* Gạch nối tuyến đường, viền nét đứt hàng "chưa có giá" (bảng: #C9CDD8) */
+  --color-lp-dash: #c9cdd8;
+  /* Cuống vé tím `.stub-brand`: chuyển màu và gạch đứt; cột biểu đồ báo cáo */
+  --color-lp-brand-from: #f4f3ff;
+  --color-lp-brand-to: #e3e1ff;
+  --color-lp-brand-line: #cfcdf7;
+  /* Cuống vé cam `.stub-deal`; nền hero trang doanh nghiệp (#FFF6EF), chip hero (#FFE6D3) */
+  --color-lp-deal-from: #fff6ef;
+  --color-lp-deal-to: #ffe6d3;
+  --color-lp-deal-line: #f2c9aa;
+  /* Bản đồ minh hoạ trang doanh nghiệp: viền khung, vòng 500 m, ô quán, nền vùng */
+  --color-lp-deal-border: #f2e4d8;
+  --color-lp-deal-ring: #f2a46b;
+  --color-lp-deal-tile: #ffe9d6;
+  --color-lp-zone: rgba(255, 230, 211, 0.55);
+  /* Trên khối tím `.hero`: nền chip "Minh hoạ", rãnh thanh điểm */
+  --color-lp-on-hero-chip: rgba(255, 255, 255, 0.16);
+  --color-lp-on-hero-rail: rgba(255, 255, 255, 0.22);
+
+  /* Bóng đổ */
+  --shadow-lp-e1: 0 1px 2px rgba(20, 21, 43, 0.05), 0 12px 24px -14px rgba(20, 21, 43, 0.22);
+  --shadow-lp-hero: 0 18px 32px -18px rgba(20, 21, 43, 0.55);
+  --shadow-lp-phone: 0 1px 2px rgba(20, 21, 43, 0.06), 0 40px 80px -36px rgba(20, 21, 43, 0.45), 0 0 0 1px var(--color-app-line);
+  --shadow-lp-vt: 0 4px 12px -6px rgba(20, 21, 43, 0.28);
+  --shadow-lp-vt-logo: 0 2px 6px rgba(20, 21, 43, 0.2);
+  --shadow-lp-float: 0 12px 24px -12px rgba(20, 21, 43, 0.35);
+  --shadow-lp-chip: 0 4px 12px -6px rgba(20, 21, 43, 0.3);
+  /* Nút viền `.btn-o` */
+  --shadow-lp-btn-o: inset 0 0 0 1.5px var(--color-app-primary);
+}
+
+/* Nền chuyển màu: khối tím `.hero`, hai kiểu cuống vé, lưới bản đồ, gạch nối tuyến đường. */
+@utility bg-lp-hero {
+  background-image: linear-gradient(140deg, var(--color-app-glow) 0%, var(--color-app-primary) 52%, var(--color-app-primary-deep) 100%);
+}
+@utility bg-lp-stub-brand {
+  background-image: linear-gradient(165deg, var(--color-lp-brand-from) 0%, var(--color-lp-brand-to) 100%);
+}
+@utility bg-lp-stub-deal {
+  background-image: linear-gradient(165deg, var(--color-lp-deal-from) 0%, var(--color-lp-deal-to) 100%);
+}
+@utility bg-lp-grid {
+  background-image: linear-gradient(var(--color-app-bg) 2px, transparent 2px),
+    linear-gradient(90deg, var(--color-app-bg) 2px, transparent 2px);
+  background-size: 56px 56px;
+}
+@utility bg-lp-dash-v {
+  background-image: repeating-linear-gradient(var(--color-lp-dash) 0 3px, transparent 3px 6px);
+}
+
+/* Khung `.lp32` (LandingShell): bỏ chớp xanh khi chạm, chừa chỗ cho đầu trang dính khi nhảy tới mục. */
+.lp32 a[href],
+.lp32 button,
+.lp32 summary {
+  -webkit-tap-highlight-color: transparent;
+}
+.lp32 [id] {
+  scroll-margin-top: 84px;
+}
+/* Viền focus như bảng: viền tím đậm + quầng trắng; trên khối tím thì ngược lại. */
+.lp32 :focus-visible {
+  outline: 2px solid var(--color-app-primary-deep);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--color-app-surface);
+}
+.lp32 .lp32-on-hero :focus-visible {
+  outline-color: var(--color-app-surface);
+  box-shadow: 0 0 0 4px var(--color-app-primary-deep);
+}
+.lp32 .lp32-btn-o:focus-visible {
+  box-shadow: var(--shadow-lp-btn-o), 0 0 0 4px var(--color-app-surface);
+}
+/* ==================== hết khối LANDING v3.2 ==================== */
+
+/* ======================================================================
+ * Ảnh bìa mặc định Trang chủ "Sài Gòn tím" (UiBannerTrangChu) — bản web tĩnh ở
+ * src/components/app/HomeCoverDefault.tsx, xem trước ở QT 13 (WebQtAnhBia).
+ * Giá trị chép từ colors.cover* trong apps/mobile/src/theme/tokens.ts. Chỉ THÊM.
+ * Màu khác dùng lại token sẵn có: app-primary, app-ink, app-veh-light, app-veh-tail,
+ * app-deal-dash (ticketDash), app-deal-ink (dealInk).
+ * ==================================================================== */
+@theme {
+  --color-app-cover-sky-top: #4442dc;
+  --color-app-cover-sky-bottom: #2c2aa8;
+  --color-app-cover-glow: #7c7af6;
+  --color-app-cover-ring: #5250e0;
+  --color-app-cover-back: #4b49de;
+  --color-app-cover-tower: #5856e6;
+  --color-app-cover-tower-line: #6e6cf0;
+  --color-app-cover-tower-2: #5452e4;
+  --color-app-cover-front: #605eea;
+  --color-app-cover-window: #8a88f5;
+  --color-app-cover-road-top: #2a2898;
+  --color-app-cover-road-bottom: #1f1e7c;
+  --color-app-cover-car-glass: #c9d4f2;
+}

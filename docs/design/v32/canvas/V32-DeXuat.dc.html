@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Frego v3.2 – đề xuất, tổng hợp rà soát UI</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;700;800&amp;family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;subset=vietnamese&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#3D3BD4;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+p,h1,h2,h3,ul{margin:0}
+ul{padding:0;list-style:none}
+.s{position:relative;width:390px;height:844px;overflow:hidden;background:#F4F5FA;color:#14152B;font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column}
+.s.wide{width:860px;height:1300px}
+.s button,.s a[href]{-webkit-tap-highlight-color:transparent;transition:transform 180ms cubic-bezier(.23,1,.32,1),background-color 180ms ease,border-color 180ms ease,color 180ms ease}
+.s button:active,.s a[href]:active{transform:scale(.97);transition-duration:120ms}
+.s :focus-visible{outline:3px solid #8B8AF0;outline-offset:2px}
+.e0{background:#FFFFFF;border:1px solid #E8EAF2}
+.e1{background:#FFFFFF;border:1px solid #EEF0F5;box-shadow:0 1px 2px rgba(20,21,43,.05),0 12px 24px -14px rgba(20,21,43,.22)}
+.hero{background:linear-gradient(140deg,#4B49E0 0%,#3D3BD4 52%,#2E2CB0 100%);color:#FFFFFF;box-shadow:0 18px 32px -18px rgba(20,21,43,.55)}
+.o3{display:block;flex:none;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.t-hero{font-size:36px;line-height:46px;font-weight:800;letter-spacing:-.8px}
+.t-display{font-size:30px;line-height:38px;font-weight:800;letter-spacing:-.6px}
+.t-tab{font-size:26px;line-height:33px;font-weight:800;letter-spacing:-.5px}
+.t-screen{font-size:20px;line-height:26px;font-weight:700;letter-spacing:-.3px}
+.t-sec{font-size:17px;line-height:22px;font-weight:700;letter-spacing:-.2px}
+.t-card{font-size:15px;line-height:20px;font-weight:700;letter-spacing:-.1px}
+.t-body{font-size:15px;line-height:22px}
+.t-sub{font-size:13px;line-height:19px;color:#4A4E66}
+.t-label{font-size:12px;line-height:16px;font-weight:700;letter-spacing:.1px}
+.p-hero{font-size:32px;line-height:40px;font-weight:800;letter-spacing:-.8px}
+.p-card{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.4px}
+.tk-stub .p-card{font-size:18px;line-height:24px;letter-spacing:-.4px;white-space:nowrap}
+.p-row{font-size:17px;line-height:22px;font-weight:800;letter-spacing:-.2px}
+.dd{font-size:.6em;font-weight:700;letter-spacing:0;margin-left:1px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:14px;font-size:12px;line-height:16px;font-weight:700;white-space:nowrap}
+.c-deal{background:#FFF0E5;color:#9A3412}
+.c-good{background:#DCFCE7;color:#166534}
+.c-brand{background:#ECEBFF;color:#3D3BD4}
+.c-neu{background:#F1F2F8;color:#4A4E66}
+.btn{min-height:48px;padding:0 20px;border:0;border-radius:16px;background:#3D3BD4;color:#FFFFFF;font-size:15px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-sm{min-height:44px;padding:0 16px;border-radius:14px;font-size:14px}
+.tk{position:relative;display:flex;border-radius:20px}
+.tk-stub{flex:none;width:108px;border-radius:20px 0 0 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px 6px}
+.stub-deal{background:linear-gradient(165deg,#FFF6EF 0%,#FFE6D3 100%);color:#9A3412;border-right:2px dashed #F2C9AA}
+.stub-brand{background:linear-gradient(165deg,#F4F3FF 0%,#E3E1FF 100%);color:#2E2CB0;border-right:2px dashed #CFCDF7}
+.tk-n{position:absolute;left:108px;width:18px;height:9px;margin-left:-9px;background:#F4F5FA}
+.tk-body{flex:1;min-width:0;padding:14px 14px 14px 16px;display:flex;flex-direction:column;gap:6px}
+.navw a{transition:none}
+.s *{scrollbar-width:none}
+.s *::-webkit-scrollbar{display:none}
+.s main>*{flex-shrink:0}
+@keyframes r31Draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes r31Drop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes r31Swap0{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes r31Swap1{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.draw{stroke-dasharray:1;animation:r31Draw 300ms cubic-bezier(.23,1,.32,1) both}
+.drop{transform-box:fill-box;animation:r31Drop 240ms cubic-bezier(.23,1,.32,1) 260ms both}
+.swap.k0{animation:r31Swap0 240ms cubic-bezier(.23,1,.32,1) both}
+.swap.k1{animation:r31Swap1 240ms cubic-bezier(.23,1,.32,1) both}
+@media (prefers-reduced-motion:reduce){.s *,.s *::before,.s *::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+
+/* ===== v3.2 đề xuất (05/12/2026) – dán NGUYÊN VĂN vào cuối <style> của helmet, trước CSS riêng màn ===== */
+/* GC-01 Thang chữ v3.2 (Be Vietnam Pro), độ đậm có vai trò, khoảng chữ theo em */
+.s{font-family:'Be Vietnam Pro','Segoe UI','Noto Sans',system-ui,sans-serif}
+.t-hero{letter-spacing:-.02em}
+.t-display{letter-spacing:-.02em}
+.t-tab{line-height:34px;letter-spacing:-.018em}
+.t-screen{line-height:28px;letter-spacing:-.015em}
+.t-sec{font-size:18px;line-height:24px;letter-spacing:-.01em}
+.t-card{line-height:22px;letter-spacing:0}
+.t-sub{line-height:20px}
+.t-label{font-weight:600;letter-spacing:.01em}
+.t-meta{font-size:14px;line-height:20px;font-weight:600}
+.t-code{font-size:28px;line-height:36px;font-weight:800;letter-spacing:.08em;white-space:nowrap;-webkit-user-select:all;user-select:all}
+.t-code-sm{font-size:22px;line-height:28px;letter-spacing:.06em}
+.p-mid{font-size:26px;line-height:32px;font-weight:800;letter-spacing:-.02em}
+.chip{font-weight:600}
+.btn{font-weight:700}
+.sr32{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* GC-02 Số và tiền tệ: tabular-nums, chữ "đ" tối thiểu 12px */
+.p-hero{letter-spacing:-.02em}
+.p-card,.tk-stub .p-card{letter-spacing:-.015em}
+.p-row{letter-spacing:-.01em}
+.p-hero,.p-mid,.p-card,.p-row,.t-code{font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1,"lnum" 1}
+.dd{font-weight:700;letter-spacing:0;margin-left:.04em}
+.p-hero .dd{font-size:20px}
+.p-mid .dd{font-size:16px}
+.p-card .dd{font-size:13px}
+.tk-stub .p-card .dd,.p-row .dd{font-size:12px}
+/* GC-03 Vòng focus hai lớp đạt 3:1 trên mọi nền */
+.s :focus-visible{outline:2px solid #2E2CB0;outline-offset:2px;box-shadow:0 0 0 4px #FFFFFF}
+.s .hero :focus-visible{outline:2px solid #FFFFFF;outline-offset:2px;box-shadow:0 0 0 4px #2E2CB0}
+/* GC-04 Nút: mỗi màn một nút tím đặc; nút phụ và nút viền */
+.btn-2{background:#ECEBFF;color:#3D3BD4}
+.btn-o{background:#FFFFFF;color:#3D3BD4;box-shadow:inset 0 0 0 1.5px #3D3BD4}
+/* GC-05 Trạng thái chọn và chip lọc: hai quy tắc duy nhất */
+.sel-off{border:2px solid #E8EAF2;background:#FFFFFF}
+.sel-on{border:2px solid #3D3BD4;background:#ECEBFF}
+.fchip{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #E8EAF2;background:#FFFFFF;color:#14152B;display:inline-flex;align-items:center;gap:6px;font-size:14px;line-height:20px;font-weight:600;white-space:nowrap}
+.fchip[aria-selected=true],.fchip[aria-checked=true]{background:#14152B;border-color:#14152B;color:#FFFFFF}
+/* GC-06 Nhấn theo 3 mức; nav không co */
+.s .row-press:active,.s a.row-press[href]:active{transform:scale(.985)}
+.s .navw a[href]:active{transform:none}
+/* GC-08 Icon nét: 3 cỡ, nét 2 */
+.ic16{width:16px;height:16px}
+.ic20{width:20px;height:20px}
+.ic24{width:24px;height:24px}
+/* GC-09 Mẫu trạng thái dùng chung: khung chờ, trống, lỗi nội tuyến */
+.st-skel{background:#E2E5EF;border-radius:8px}
+.st-err{background:#FDECEC;color:#B42318;border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:13px;line-height:20px;font-weight:600}
+.st-empty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:28px 16px}
+/* GC-10 Đổi giá có chiều; giảm chuyển động vẫn giữ fade */
+@keyframes r32Dn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes r32Up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes r32Fade{from{opacity:0}to{opacity:1}}
+.swap.dn{animation:r32Dn 200ms cubic-bezier(.23,1,.32,1) both}
+.swap.up{animation:r32Up 200ms cubic-bezier(.23,1,.32,1) both}
+@media (prefers-reduced-motion:reduce){.s .swap.dn,.s .swap.up{animation:r32Fade 150ms ease both!important}}
+/* GC-03 sửa: cộng dồn bóng khi focus */
+.s .btn-o:focus-visible{box-shadow:inset 0 0 0 1.5px #3D3BD4,0 0 0 4px #FFFFFF}
+.s .e1:focus-visible{box-shadow:0 0 0 4px #FFFFFF,0 1px 2px rgba(20,21,43,.05),0 12px 24px -14px rgba(20,21,43,.22)}
+/* ===== hết v3.2 ===== */
+/* Bảng đề xuất v3.2 – CSS riêng (tiền tố dx-) */
+.dx{padding:24px 32px 24px;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:22px}
+.dx>*{flex-shrink:0}
+.dx-top{display:flex;flex-direction:column;gap:2px;padding:0 4px 2px}
+.dx-sec{background:#FFFFFF;border:1px solid #E8EAF2;border-radius:20px;padding:10px 20px 10px}
+.dx-h{display:flex;align-items:baseline;gap:10px;margin-bottom:2px}
+.dx-n{flex:none;width:22px;font-size:15px;line-height:24px;font-weight:800;color:#3D3BD4}
+.dx-hs{color:#62677E;font-size:13px;line-height:20px;font-weight:600}
+.dx-grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px}
+.dx-li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;padding:1px 0}
+.dx-k{display:grid;grid-template-columns:22px 236px minmax(0,1fr);gap:10px;padding:1px 0}
+.dx-m{display:grid;grid-template-columns:22px 190px minmax(0,1fr);gap:10px;padding:1px 0}
+.dx-m::before{content:""}
+.dx-gc{display:grid;grid-template-columns:54px 124px minmax(0,1fr) 18px minmax(0,1.12fr);gap:12px;padding:1px 0;border-top:1px solid #EEF0F5;align-items:baseline}
+.dx-gc:first-of-type{border-top:0}
+.dx-id{font-size:13px;line-height:20px;font-weight:700;color:#4A4E66;font-variant-numeric:tabular-nums}
+.dx-b{font-weight:700}
+.dx-mut{color:#4A4E66}
+.dx-ar{color:#62677E;font-weight:700}
+.dx-qn{font-weight:700;color:#62677E;font-variant-numeric:tabular-nums}
+.dx-sc{display:grid;grid-template-columns:minmax(0,1fr) 110px 34px;gap:12px;align-items:center;padding:1px 0}
+.dx-bar{position:relative;height:8px;border-radius:4px;background:#ECEBFF;overflow:hidden}
+.dx-bar>span{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:#3D3BD4}
+.dx-num{font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.dx-fonts{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.dx-fr{border:1px solid #E8EAF2;border-radius:16px;padding:6px 14px;display:grid;grid-template-columns:160px minmax(0,1fr);column-gap:16px;align-items:center}
+.dx-fr.on{border:2px solid #3D3BD4;padding:5px 13px}
+.dx-fn{grid-row:1 / span 2;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.dx-fs{display:flex;align-items:baseline;gap:22px;white-space:nowrap}
+.dx-fs2{display:flex;align-items:baseline;gap:16px;white-space:nowrap}
+.dx-s1{font-size:24px;line-height:32px;font-weight:800;letter-spacing:-.02em}
+.dx-s2{font-size:20px;line-height:28px;font-weight:700}
+.dx-s3{flex:none;font-size:15px;line-height:22px;font-weight:400}
+.dx-pc{font-size:14px;line-height:20px;color:#4A4E66}
+.dx-lw{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:12px;padding:1px 0}
+</style>
+</helmet>
+<div class="s wide dx" style="height:1800px">
+<header class="dx-top">
+<h1 class="t-display">v3.2 đề xuất · tổng hợp rà soát UI</h1>
+<p class="t-body dx-mut">05/12/2026 · v3.1 giữ nguyên, v3.2 đặt cạnh để so. Giữ Be Vietnam Pro và 28 quyết định đã chốt.</p>
+</header>
+
+<section class="dx-sec" aria-labelledby="dx-h1">
+<div class="dx-h"><span class="dx-n">1</span><h2 id="dx-h1" class="t-sec">Nguồn: 5 skill</h2><span class="dx-hs">từ bài TikTok “5 Skills giúp Claude thiết kế đẹp như designer”, cài ở .claude/skills</span></div>
+<ul>
+<li class="dx-k"><span class="dx-qn">1</span><span class="dx-b">ui-ux-pro-max</span><span>Chấm tiếp cận, thứ bậc; xác nhận giữ Be Vietnam Pro</span></li>
+<li class="dx-k"><span class="dx-qn">2</span><span class="dx-b">frontend-design</span><span>Soi chỗ “na ná AI”: thẻ tím lặp 6/10 màn, 800 tràn lan</span></li>
+<li class="dx-k"><span class="dx-qn">3</span><span class="dx-b">emil-design-eng</span><span>Nhịp nhấn, đổi giá, gắn mã, chép mã; animate-expo cho app</span></li>
+<li class="dx-k"><span class="dx-qn">4</span><span class="dx-b">gstack /plan-design-review</span><span>Chỉ dùng thang 0–10 làm tiêu chí; chưa cài (cần ./setup)</span></li>
+<li class="dx-k"><span class="dx-qn">5</span><span class="dx-b">app-store-screenshots</span><span>Đã thêm, để làm ảnh App Store, Google Play khi ra mắt</span></li>
+</ul>
+</section>
+
+<section class="dx-sec" aria-labelledby="dx-h2">
+<div class="dx-h"><span class="dx-n">2</span><h2 id="dx-h2" class="t-sec">Điểm v3.1 theo thang 0–10</h2><span class="dx-hs">thang gstack, 10 tiêu chí, trung bình 6,3</span></div>
+<div class="dx-grid2" style="padding-left:32px">
+<ul>
+<li class="dx-sc"><span>Phân cấp thông tin</span><span class="dx-bar" aria-hidden="true"><span style="width:60%"></span></span><span class="dx-num">6</span></li>
+<li class="dx-sc"><span>Nhất quán hệ thống</span><span class="dx-bar" aria-hidden="true"><span style="width:60%"></span></span><span class="dx-num">6</span></li>
+<li class="dx-sc"><span>Chữ</span><span class="dx-bar" aria-hidden="true"><span style="width:60%"></span></span><span class="dx-num">6</span></li>
+<li class="dx-sc"><span>Khoảng cách và nhịp</span><span class="dx-bar" aria-hidden="true"><span style="width:70%"></span></span><span class="dx-num">7</span></li>
+<li class="dx-sc"><span>Màu và tương phản</span><span class="dx-bar" aria-hidden="true"><span style="width:70%"></span></span><span class="dx-num">7</span></li>
+</ul>
+<ul>
+<li class="dx-sc"><span class="dx-b">Tải, trống, lỗi</span><span class="dx-bar" aria-hidden="true"><span style="width:40%"></span></span><span class="dx-num">4</span></li>
+<li class="dx-sc"><span>Tiếp cận</span><span class="dx-bar" aria-hidden="true"><span style="width:80%"></span></span><span class="dx-num">8</span></li>
+<li class="dx-sc"><span>Cảm xúc, thương hiệu</span><span class="dx-bar" aria-hidden="true"><span style="width:70%"></span></span><span class="dx-num">7</span></li>
+<li class="dx-sc"><span>Rủi ro giống mẫu AI</span><span class="dx-bar" aria-hidden="true"><span style="width:60%"></span></span><span class="dx-num">6</span></li>
+<li class="dx-sc"><span>Công thái học di động</span><span class="dx-bar" aria-hidden="true"><span style="width:60%"></span></span><span class="dx-num">6</span></li>
+</ul>
+</div>
+<p class="dx-hs" style="margin:6px 0 0 32px">Thấp nhất ở các lượt rà khác</p>
+<div class="dx-grid2" style="padding-left:32px">
+<ul>
+<li class="dx-lw"><span>Dồn điểm nhấn <span class="dx-mut">· frontend-design</span></span><span class="dx-num">4</span></li>
+<li class="dx-lw"><span>Chữ và nhãn nút <span class="dx-mut">· frontend-design</span></span><span class="dx-num">5</span></li>
+</ul>
+<ul>
+<li class="dx-lw"><span>Tấm trượt, cử chỉ <span class="dx-mut">· emil-design-eng</span></span><span class="dx-num">5</span></li>
+<li class="dx-lw"><span>Thang chữ <span class="dx-mut">· lượt rà chữ</span></span><span class="dx-num">5,5</span></li>
+</ul>
+</div>
+</section>
+
+<section class="dx-sec" aria-labelledby="dx-h3">
+<div class="dx-h"><span class="dx-n">3</span><h2 id="dx-h3" class="t-sec">5 nguyên tắc v3.2</h2></div>
+<ol style="margin:0;padding:0;list-style:none">
+<li class="dx-li"><span class="dx-qn">1</span><p><span class="dx-b">Một màn, một điểm nhấn.</span> Tối đa 1 thẻ tím nổi bật (mã, điểm, tiết kiệm), 1 nút tím đặc ở vùng ngón cái.</p></li>
+<li class="dx-li"><span class="dx-qn">2</span><p><span class="dx-b">Số là nhân vật chính.</span> Chữ số đều độ rộng, “đ” từ 12px; 800 chỉ cho giá, mã, tiêu đề lớn.</p></li>
+<li class="dx-li"><span class="dx-qn">3</span><p><span class="dx-b">Một ý nghĩa, một kiểu.</span> Chọn: viền tím 2px; lọc: chip đen; cuống tím: Frego, cam: quán.</p></li>
+<li class="dx-li"><span class="dx-qn">4</span><p><span class="dx-b">Không cắt thông tin cần xác nhận.</span> Điểm đón, mã đã gắn, các hãng thấy ngay màn đầu.</p></li>
+<li class="dx-li"><span class="dx-qn">5</span><p><span class="dx-b">Chuyển động nói rõ thay đổi.</span> Giá đổi có chiều, gắn mã nảy một lần; tab không animate.</p></li>
+</ol>
+</section>
+
+<section class="dx-sec" aria-labelledby="dx-h4">
+<div class="dx-h"><span class="dx-n">4</span><h2 id="dx-h4" class="t-sec">Thay đổi chung</h2><span class="dx-hs">trước → sau, áp cho mọi màn v3.2</span></div>
+<ul>
+<li class="dx-gc"><span class="dx-id">GC-01</span><span class="dx-b">Thang chữ</span><span class="dx-mut">800 khắp nơi, cỡ ngoài thang</span><span class="dx-ar" aria-label="thành">→</span><span>800 chỉ cho giá, mã, tiêu đề lớn</span></li>
+<li class="dx-gc"><span class="dx-id">GC-02</span><span class="dx-b">Số và tiền</span><span class="dx-mut">số lệch cột, “đ” còn 10px</span><span class="dx-ar" aria-label="thành">→</span><span>số đều độ rộng, “đ” từ 12px</span></li>
+<li class="dx-gc"><span class="dx-id">GC-03</span><span class="dx-b">Vòng focus</span><span class="dx-mut">#8B8AF0, chỉ 2,1–3:1</span><span class="dx-ar" aria-label="thành">→</span><span>2 lớp #2E2CB0 và trắng, từ 9:1</span></li>
+<li class="dx-gc"><span class="dx-id">GC-04</span><span class="dx-b">Nút</span><span class="dx-mut">2–4 nút tím đặc mỗi màn</span><span class="dx-ar" aria-label="thành">→</span><span>1 nút tím đặc, còn lại nút phụ</span></li>
+<li class="dx-gc"><span class="dx-id">GC-05</span><span class="dx-b">Chọn và lọc</span><span class="dx-mut">4 kiểu “đang chọn”</span><span class="dx-ar" aria-label="thành">→</span><span>chọn: viền tím 2px; lọc: chip đen</span></li>
+<li class="dx-gc"><span class="dx-id">GC-06</span><span class="dx-b">Nhấn</span><span class="dx-mut">mọi thứ co .97, cả tab nav</span><span class="dx-ar" aria-label="thành">→</span><span>nút .97, hàng .985, nav không co</span></li>
+<li class="dx-gc"><span class="dx-id">GC-07</span><span class="dx-b">Thẻ vé</span><span class="dx-mut">màu cuống đổi theo màn</span><span class="dx-ar" aria-label="thành">→</span><span>tím: Frego tặng; cam: quán tặng</span></li>
+<li class="dx-gc"><span class="dx-id">GC-08</span><span class="dx-b">Icon nét</span><span class="dx-mut">8 cỡ, nét 1,5–2,6</span><span class="dx-ar" aria-label="thành">→</span><span>3 cỡ 16, 20, 24; nét 2</span></li>
+<li class="dx-gc"><span class="dx-id">GC-09</span><span class="dx-b">Trạng thái</span><span class="dx-mut">chỉ So giá có tải, lỗi</span><span class="dx-ar" aria-label="thành">→</span><span>mẫu chung: khung chờ, trống, lỗi</span></li>
+<li class="dx-gc"><span class="dx-id">GC-10</span><span class="dx-b">Đổi giá</span><span class="dx-mut">số mới luôn vào một hướng</span><span class="dx-ar" aria-label="thành">→</span><span>rẻ đi từ trên, đắt lên từ dưới</span></li>
+</ul>
+</section>
+
+<section class="dx-sec" aria-labelledby="dx-h5">
+<div class="dx-h"><span class="dx-n">5</span><h2 id="dx-h5" class="t-sec">Font</h2><span class="dx-hs">mẫu chữ thật; đổi font cần anh/chị duyệt và sửa CLAUDE.md</span></div>
+<p style="padding-left:32px"><span class="dx-b">Giữ Be Vietnam Pro</span> (đang dùng). Hai font dưới chỉ là mẫu, nếu dùng thì chỉ cho số và tiêu đề lớn.</p>
+<ul class="dx-fonts">
+<li class="dx-fr on">
+<div class="dx-fn"><span class="t-card">Be Vietnam Pro</span><span class="chip c-brand">Đang dùng</span></div>
+<div class="dx-fs"><p class="dx-s1">Hôm nay đi đâu?</p><p class="p-hero">~7.000<span class="dd">đ</span></p><p class="dx-s2">Ể Ỗ Ữ Ặ −20.000đ</p></div>
+<div class="dx-fs2"><p class="dx-s3">Điểm đón ở Hồ Con Rùa – Quận 3</p><p class="dx-pc">Được: đúng CLAUDE.md. Mất: ít nét riêng.</p></div>
+</li>
+<li class="dx-fr">
+<div class="dx-fn"><span class="t-card">Plus Jakarta Sans</span><span class="chip c-neu">Cần duyệt</span></div>
+<div class="dx-fs" style="font-family:'Plus Jakarta Sans','Be Vietnam Pro',sans-serif"><p class="dx-s1">Hôm nay đi đâu?</p><p class="p-hero">~7.000<span class="dd">đ</span></p><p class="dx-s2">Ể Ỗ Ữ Ặ −20.000đ</p></div>
+<div class="dx-fs2"><p class="dx-s3" style="font-family:'Plus Jakarta Sans','Be Vietnam Pro',sans-serif">Điểm đón ở Hồ Con Rùa – Quận 3</p><p class="dx-pc">Được: số tròn, rộng. Mất: khác biệt nhẹ.</p></div>
+</li>
+<li class="dx-fr">
+<div class="dx-fn"><span class="t-card">Bricolage Grotesque</span><span class="chip c-neu">Cần duyệt</span></div>
+<div class="dx-fs" style="font-family:'Bricolage Grotesque','Be Vietnam Pro',sans-serif"><p class="dx-s1">Hôm nay đi đâu?</p><p class="p-hero">~7.000<span class="dd">đ</span></p><p class="dx-s2">Ể Ỗ Ữ Ặ −20.000đ</p></div>
+<div class="dx-fs2"><p class="dx-s3" style="font-family:'Bricolage Grotesque','Be Vietnam Pro',sans-serif">Điểm đón ở Hồ Con Rùa – Quận 3</p><p class="dx-pc">Được: cá tính rõ. Mất: dấu chồng phải kiểm.</p></div>
+</li>
+</ul>
+<p class="dx-hs" style="margin-top:4px">Noto Sans chỉ làm dự phòng; Manrope dự bị. Loại: Outfit, Sora (thiếu tiếng Việt), Space Grotesk (thiếu 800).</p>
+</section>
+
+<section class="dx-sec" aria-labelledby="dx-h6">
+<div class="dx-h"><span class="dx-n">6</span><h2 id="dx-h6" class="t-sec">Chuyển động</h2><span class="dx-hs">khoảnh khắc → cách chạy; khi giảm chuyển động chỉ mờ dần 150ms</span></div>
+<ul>
+<li class="dx-m"><span class="dx-b">Bật/tắt mã ở So giá</span><span>Giá ở hàng và nút đổi cùng lúc; rẻ đi từ trên, đắt lên từ dưới, 200ms</span></li>
+<li class="dx-m"><span class="dx-b">Gắn mã</span><span>Cùng một nút đổi màu 180ms; chỉ cuống vừa bấm nảy .96→1, một lần</span></li>
+<li class="dx-m"><span class="dx-b">Chép mã ở Mở app</span><span>Nút giữ kích thước; check hiện .9→1 trong 150ms, 2 giây sau trở lại</span></li>
+<li class="dx-m"><span class="dx-b">Đổi tab loại xe</span><span>Không trượt; khung chờ chỉ khi chậm hơn 300ms, giữ ít nhất 400ms</span></li>
+<li class="dx-m"><span class="dx-b">Không animate</span><span>Chuyển tab, vé khi vào màn, số điểm; cấm lặp vô hạn, shimmer</span></li>
+</ul>
+</section>
+
+<section class="dx-sec" aria-labelledby="dx-h7">
+<div class="dx-h"><span class="dx-n">7</span><h2 id="dx-h7" class="t-sec">Cần anh/chị quyết</h2><span class="dx-hs">chưa áp dụng khi chưa duyệt</span></div>
+<ol class="dx-grid2" style="margin:0;padding:0;list-style:none">
+<li class="dx-li"><span class="dx-qn">1</span><p>Bỏ thẻ tím ở So giá (Ví voucher giữ thẻ tím, đã chốt)</p></li>
+<li class="dx-li"><span class="dx-qn">2</span><p>Chữ mới trên cuống vé và lỗi vị trí</p></li>
+<li class="dx-li"><span class="dx-qn">3</span><p>Tách “Đổi”: Sửa, Chọn mã khác, Đổi điểm</p></li>
+<li class="dx-li"><span class="dx-qn">4</span><p>Gộp “Chép mã” và “Mở app Grab” (QĐ 11)</p></li>
+<li class="dx-li"><span class="dx-qn">5</span><p>Hạn dùng mẫu 30/11/2026 đổi 08/12/2026?</p></li>
+<li class="dx-li"><span class="dx-qn">6</span><p>Icon quạt vé nhiều màu ở nút Khám phá</p></li>
+<li class="dx-li"><span class="dx-qn">7</span><p>Bỏ viên “3 mã · 1.250 điểm” ở Trang chủ</p></li>
+<li class="dx-li"><span class="dx-qn">8</span><p>Một kiểu đóng tấm trượt: tay nắm hay X</p></li>
+<li class="dx-li"><span class="dx-qn">9</span><p>Báo giá: thu thẻ ảnh, nút “Mở Khám phá”</p></li>
+<li class="dx-li"><span class="dx-qn">10</span><p>Nút cao 52 hay 56; báo giá +10 hay +50 điểm</p></li>
+<li class="dx-li"><span class="dx-qn">11</span><p>Bo thẻ tìm kiếm Trang chủ: 24 hay 28</p></li>
+<li class="dx-li"><span class="dx-qn">12</span><p>Font cho số và tiêu đề lớn (mục 5)</p></li>
+</ol>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 860, "height": 1800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

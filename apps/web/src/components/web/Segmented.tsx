@@ -25,7 +25,7 @@ export type SegmentedProps = {
 
 /**
  * Phân đoạn (WebSegmented): nhóm radio thật nên gửi được trong <form> (không cần JavaScript).
- * Mục đang chọn nền trắng nổi, các mục khác chữ xám trên nền xám.
+ * Mục đang chọn nền trắng nổi, các mục khác chữ xám token `seg-ink` (5,7:1) trên nền xám — đúng WebSegmented.dc.html.
  */
 export function Segmented({
   items,
@@ -55,14 +55,15 @@ export function Segmented({
             form={form}
             required={required}
             disabled={it.disabled}
-            className="peer absolute inset-0 m-0 cursor-pointer opacity-0 disabled:cursor-not-allowed"
+            // Màn cảm ứng: ô radio (trong suốt) cao thêm 9px mỗi phía → vùng chạm 44px, mục nhìn thấy vẫn cao 26.
+            className="peer absolute inset-0 m-0 cursor-pointer opacity-0 disabled:cursor-not-allowed pointer-coarse:-inset-y-[9px]"
             {...(controlled
               ? { checked: value === it.value, onChange: () => onChange(it.value) }
               : { defaultChecked: defaultValue === it.value })}
           />
           <span
             className={cx(
-              'pointer-events-none flex h-[26px] items-center justify-center truncate whitespace-nowrap rounded-tag px-2.5 text-[14px] text-muted',
+              'pointer-events-none flex h-[26px] items-center justify-center truncate whitespace-nowrap rounded-tag px-2.5 text-[14px] text-seg-ink',
               'peer-checked:bg-white peer-checked:font-medium peer-checked:text-ink peer-checked:shadow-seg-on',
               'peer-hover:text-ink peer-disabled:opacity-50',
               'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-blue',

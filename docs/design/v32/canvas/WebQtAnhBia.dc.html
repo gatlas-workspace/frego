@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Frego quản trị – Ảnh bìa Trang chủ app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#0B6BCB;text-decoration:none}
+button,input{font-family:inherit}
+input::placeholder{color:#A5A4A0;opacity:1}
+.fr-web,.fr-web *{scrollbar-width:none}
+.fr-web::-webkit-scrollbar,.fr-web *::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div class="fr-web" style="position:relative;width:1440px;height:900px;display:flex;background:#FFFFFF;color:#37352F;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;overflow:hidden">
+<div style="flex:none;width:240px;height:100%"><dc-import name="WebSidebar" role="admin" active="anhbia" height="900" badge="4" hint-size="240px,900px"></dc-import></div>
+<div style="flex:1;min-width:0;height:100%;display:flex;flex-direction:column"><dc-import name="WebTopbar" crumbs="Frego / Ảnh bìa app" note="" hint-size="100%,45px"></dc-import>
+<main style="flex:1;min-height:0;overflow-y:auto;padding:20px 48px 28px;display:flex;flex-direction:column;gap:20px">
+<header style="flex:none;display:flex;align-items:flex-end;justify-content:space-between;gap:24px"><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><h1 style="margin:0;font-size:28px;font-weight:700;line-height:1.25;letter-spacing:-0.4px">Ảnh bìa Trang chủ app</h1><p style="margin:0;font-size:14px;line-height:1.5;color:#73726E">Ảnh nằm sau lời chào "Hôm nay đi đâu?" ở Trang chủ. Mỗi lúc chỉ hiện một ảnh; hết hạn thì app tự quay về ảnh mặc định.</p></div><div style="flex:none;display:flex;align-items:center;gap:8px"><button type="button" style="display:inline-flex;padding:0;border:0;background:transparent;cursor:pointer;border-radius:4px"><dc-import name="WebButton" label="Tải ảnh mới" variant="primary" size="md" icon="plus" hint-size="auto,32px"></dc-import></button></div></header>
+
+<div style="flex:none;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:start">
+<div style="min-width:0;display:flex;flex-direction:column;gap:20px">
+<section aria-labelledby="ab-ds" style="display:flex;flex-direction:column;gap:6px">
+<h2 id="ab-ds" style="margin:0;font-size:15px;font-weight:600;line-height:1.35">Ảnh đã tải</h2>
+<dc-import name="WebTable" cols="{{ cols }}" rows="{{ rows }}" caption="Ảnh bìa Trang chủ" hint-size="100%,170px"></dc-import>
+</section>
+
+<section aria-labelledby="ab-sua" style="background:#FFFFFF;box-shadow:inset 0 0 0 1px #E9E9E7;border-radius:6px;padding:16px 20px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h2 id="ab-sua" style="margin:0;font-size:15px;font-weight:600;line-height:1.35">Sửa ảnh: Black Friday 2026</h2><dc-import name="WebStatus" text="Đã hẹn" tone="indigo" shape="status" hint-size="auto,20px"></dc-import></div>
+<div style="display:flex;gap:14px;align-items:stretch">
+<div aria-hidden="true" style="flex:none;width:182px;height:98px;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px #E9E9E7">
+<svg viewBox="0 0 390 210" width="182" height="98" style="display:block"><defs><linearGradient id="bfA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB547"></stop><stop offset="1" stop-color="#FF7A3D"></stop></linearGradient></defs><rect width="390" height="210" fill="url(#bfA)"></rect><g fill="#FFFFFF" opacity="0.35"><circle cx="40" cy="30" r="5"></circle><circle cx="120" cy="70" r="4"></circle><circle cx="80" cy="150" r="6"></circle><rect x="170" y="20" width="8" height="8" transform="rotate(20 174 24)"></rect><rect x="30" y="100" width="7" height="7" transform="rotate(35 33 103)"></rect></g><path d="M250 0h140v210H200Z" fill="#14152B"></path><text x="318" y="86" text-anchor="middle" font-family="'Be Vietnam Pro',sans-serif" font-size="30" font-weight="800" fill="#FFB547">BLACK</text><text x="318" y="120" text-anchor="middle" font-family="'Be Vietnam Pro',sans-serif" font-size="30" font-weight="800" fill="#FFFFFF">FRIDAY</text><text x="318" y="150" text-anchor="middle" font-family="'Be Vietnam Pro',sans-serif" font-size="16" font-weight="700" fill="#FFB547">giảm đến 50%</text></svg>
+</div>
+<div style="flex:1;min-width:0;border-radius:6px;background:#F7F6F3;box-shadow:inset 0 0 0 1px rgba(15,15,15,0.08);padding:12px 14px;display:flex;flex-direction:column;justify-content:center;gap:6px">
+<span style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:#448361;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="m5.5 12.5 4 4 9-9.5"></path></svg>black-friday-2026.webp · 1170 × 630 px · 312 KB</span>
+<span style="font-size:13px;line-height:1.5;color:#73726E">JPG, PNG hoặc WebP, đúng 1170 × 630 px (gấp 3 khung 390 × 210), tối đa 500 KB. Kéo ảnh khác vào đây hoặc <span style="color:#0B6BCB;text-decoration:underline">chọn tệp</span> để thay.</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:12px">
+<dc-import name="WebInput" label="Tên ảnh (chỉ hiện trong quản trị)" field-id="ab-ten" value="Black Friday 2026" hint-size="100%,56px"></dc-import>
+<dc-import name="WebInput" label="Hiện từ" field-id="ab-tu" value="28/11/2026 00:00" hint-size="100%,56px"></dc-import>
+<dc-import name="WebInput" label="Đến hết" field-id="ab-den" value="30/11/2026 23:59" hint-size="100%,56px"></dc-import>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<span id="ab-phu" style="font-size:12px;font-weight:500;color:#73726E">Lớp phủ tối để chữ trắng dễ đọc</span>
+<div style="width:360px"><dc-import name="WebSegmented" label="Lớp phủ tối" items="{{ overlays }}" hint-size="360px,30px"></dc-import></div>
+</div>
+<div role="status" aria-live="polite">
+<sc-if value="{{ pass }}" hint-placeholder-val="{{ true }}"><dc-import name="WebCallout" text="{{ contrastText }}" tone="green" icon="check" hint-size="100%,46px"></dc-import></sc-if>
+<sc-if value="{{ fail }}" hint-placeholder-val="{{ false }}"><dc-import name="WebCallout" text="{{ contrastText }}" tone="amber" icon="info" hint-size="100%,46px"></dc-import></sc-if>
+</div>
+<dc-import name="WebCallout" text="Vùng an toàn: chừa trống nửa trái cho lời chào và tiêu đề; khoảng 50 px dưới cùng bị ô tìm kiếm che. Khi ảnh chưa tải xong, app hiện màu nền #3D3BD4." tone="grey" icon="info" hint-size="100%,46px"></dc-import>
+<sc-if value="{{ notSaved }}" hint-placeholder-val="{{ true }}"><div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" style="display:inline-flex;padding:0;border:0;background:transparent;cursor:pointer;border-radius:4px"><dc-import name="WebButton" label="Gỡ ảnh" variant="danger" size="sm" icon="none" hint-size="auto,28px"></dc-import></button><button type="button" style="display:inline-flex;padding:0;border:0;background:transparent;cursor:pointer;border-radius:4px"><dc-import name="WebButton" label="Lưu nháp" variant="secondary" size="sm" icon="none" hint-size="auto,28px"></dc-import></button><button type="button" onClick="{{ save }}" aria-disabled="{{ failAria }}" style="display:inline-flex;padding:0;border:0;background:transparent;cursor:pointer;border-radius:4px;opacity:{{ saveOpacity }}"><dc-import name="WebButton" label="Lưu và hẹn hiện" variant="primary" size="sm" icon="none" hint-size="auto,28px"></dc-import></button></div></sc-if>
+<sc-if value="{{ saved }}" hint-placeholder-val="{{ false }}"><dc-import name="WebCallout" text="Đã hẹn hiện từ 00:00 28/11 đến 23:59 30/11/2026. Hết hạn app tự quay về ảnh Sài Gòn tím. Thay đổi được ghi vào Nhật ký (QT 12)." tone="green" icon="check" hint-size="100%,46px"></dc-import></sc-if>
+</section>
+</div>
+
+<aside aria-labelledby="ab-xem" style="position:sticky;top:0;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2 id="ab-xem" style="margin:0;font-size:15px;font-weight:600;line-height:1.35">Xem trước trên điện thoại</h2><span style="font-size:12px;color:#73726E">390 × 844</span></div>
+<div style="width:{{ pvW }};"><dc-import name="WebSegmented" label="Ảnh xem trước" items="{{ previews }}" hint-size="100%,30px"></dc-import></div>
+<div aria-hidden="true" style="width:340px;height:430px;border-radius:32px;background:#14152B;padding:10px;box-shadow:0 12px 32px -12px rgba(15,15,15,0.35)">
+<div style="position:relative;width:320px;height:410px;border-radius:24px;overflow:hidden;background:#F5F6FA;font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;color:#FFFFFF">
+<div style="position:absolute;left:0;top:0;width:320px;height:172px;background:#3D3BD4">
+<sc-if value="{{ showBf }}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 390 210" preserveAspectRatio="xMaxYMax slice" width="320" height="172" style="display:block"><defs><linearGradient id="bfB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB547"></stop><stop offset="1" stop-color="#FF7A3D"></stop></linearGradient></defs><rect width="390" height="210" fill="url(#bfB)"></rect><g fill="#FFFFFF" opacity="0.35"><circle cx="40" cy="30" r="5"></circle><circle cx="120" cy="70" r="4"></circle><circle cx="80" cy="150" r="6"></circle><rect x="170" y="20" width="8" height="8" transform="rotate(20 174 24)"></rect><rect x="30" y="100" width="7" height="7" transform="rotate(35 33 103)"></rect></g><path d="M250 0h140v210H200Z" fill="#14152B"></path><text x="318" y="86" text-anchor="middle" font-family="'Be Vietnam Pro',sans-serif" font-size="30" font-weight="800" fill="#FFB547">BLACK</text><text x="318" y="120" text-anchor="middle" font-family="'Be Vietnam Pro',sans-serif" font-size="30" font-weight="800" fill="#FFFFFF">FRIDAY</text><text x="318" y="150" text-anchor="middle" font-family="'Be Vietnam Pro',sans-serif" font-size="16" font-weight="700" fill="#FFB547">giảm đến 50%</text></svg>
+<div style="position:absolute;inset:0;background:linear-gradient(90deg, rgba(20,21,43,{{ ovA }}) 0%, rgba(20,21,43,{{ ovB }}) 70%)"></div></sc-if>
+<sc-if value="{{ showDefault }}" hint-placeholder-val="{{ false }}"><dc-import name="UiBannerTrangChu" w="320px" h="172px" hint-size="320px,172px"></dc-import></sc-if>
+</div>
+<div style="position:absolute;left:16px;right:16px;top:40px;display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:12px;font-weight:500;color:#E3E2FF">Chào Minh Anh</span><span style="padding:7px 11px;border-radius:18px;background:#2E2CB0;font-size:11px;font-weight:700">3 mã · 1.250 điểm</span></div>
+<div style="position:absolute;left:16px;top:82px;font-size:21px;font-weight:800;letter-spacing:-0.3px">Hôm nay đi đâu?</div>
+<div style="position:absolute;left:13px;right:13px;top:136px;height:150px;border-radius:16px;background:#FFFFFF;box-shadow:0 8px 22px -10px rgba(20,21,43,0.3);padding:10px;display:flex;flex-direction:column;gap:8px;color:#14152B">
+<span style="padding:4px 6px;font-size:11px;color:#62677E">Điểm đón<br><strong style="font-size:12px;color:#14152B">Vị trí hiện tại · 720A Điện Biên Phủ</strong></span>
+<span style="height:44px;border-radius:12px;background:#F1F2F8;display:flex;align-items:center;padding:0 12px;font-size:14px;font-weight:800">Bạn muốn đi đâu?</span>
+</div>
+<div style="position:absolute;left:13px;right:13px;top:300px;height:56px;border-radius:14px;background:#FFFFFF;border:1px solid #E8EAF2"></div>
+</div>
+</div>
+<p style="margin:0;font-size:12px;line-height:1.5;color:#73726E">Lời chào, nút điểm và ô tìm kiếm luôn do app vẽ đè lên ảnh, không cần đưa chữ vào ảnh.</p>
+</aside>
+</div>
+</main></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const ov = s.ov || 'vua';
+    const pv = s.pv || 'bf';
+    // Tương phản chữ trắng trên phần sáng nhất của ảnh (cam #FF9A3D) sau khi phủ #14152B.
+    const levels = { khong: [0, 0, '2,1:1'], nhe: [0.2, 0.05, '3,1:1'], vua: [0.4, 0.1, '4,8:1'], dam: [0.6, 0.2, '7,5:1'] };
+    const L = levels[ov];
+    const ok = ov === 'vua' || ov === 'dam';
+    const opt = (key, label) => ({ label: label, on: ov === key, pick: () => this.setState({ ov: key }) });
+    return {
+      cols: [{ label: 'Ảnh', w: 'minmax(0,1.2fr)' }, { label: 'Thời gian hiện', w: 'minmax(0,1.3fr)', type: 'text' }, { label: 'Người sửa', w: 'minmax(0,1fr)', type: 'text' }, { label: 'Trạng thái', w: '112px' }],
+      rows: [
+        [{ text: 'Sài Gòn tím (mặc định)', strong: true }, 'Luôn hiện khi không có ảnh khác', 'Frego · 27/11/2026', { text: 'Đang hiện', status: 'green' }],
+        [{ text: 'Black Friday 2026', strong: true }, '28/11 00:00 – 30/11/2026 23:59', 'Lan · vận hành', { text: 'Đã hẹn', status: 'indigo' }],
+        [{ text: 'Tết Đinh Mùi 2027', strong: true }, '01/02 – 14/02/2027', 'Lan · vận hành', { text: 'Nháp', status: 'grey' }]
+      ],
+      overlays: [opt('khong', 'Không'), opt('nhe', 'Nhẹ 20%'), opt('vua', 'Vừa 40%'), opt('dam', 'Đậm 60%')],
+      ovA: String(L[0]),
+      ovB: String(L[1]),
+      pass: ok,
+      fail: !ok,
+      contrastText: ok
+        ? 'Chữ trắng trên ảnh: tương phản ' + L[2] + ', đạt (cần từ 4,5:1).'
+        : 'Chữ trắng trên ảnh: tương phản ' + L[2] + ', chưa đạt 4,5:1. Chọn lớp phủ Vừa hoặc Đậm mới lưu được.',
+      failAria: ok ? 'false' : 'true',
+      saveOpacity: ok ? '1' : '0.5',
+      saved: !!s.saved,
+      notSaved: !s.saved,
+      save: () => { if (ok) this.setState({ saved: true }); },
+      previews: [
+        { label: 'Ảnh đang sửa', on: pv === 'bf', pick: () => this.setState({ pv: 'bf' }) },
+        { label: 'Ảnh mặc định', on: pv === 'def', pick: () => this.setState({ pv: 'def' }) }
+      ],
+      pvW: '340px',
+      showBf: pv === 'bf',
+      showDefault: pv === 'def'
+    };
+  }
+}
+</script>
+</body>
+</html>

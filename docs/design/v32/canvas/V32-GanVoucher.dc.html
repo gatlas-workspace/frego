@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Frego v3.2 đề xuất – Gắn voucher theo hãng</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#3D3BD4;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+p,h1,h2,h3,ul{margin:0}
+ul{padding:0;list-style:none}
+.s{position:relative;width:390px;height:844px;overflow:hidden;background:#F4F5FA;color:#14152B;font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column}
+.s.wide{width:860px;height:1300px}
+.s button,.s a[href]{-webkit-tap-highlight-color:transparent;transition:transform 180ms cubic-bezier(.23,1,.32,1),background-color 180ms ease,border-color 180ms ease,color 180ms ease}
+.s button:active,.s a[href]:active{transform:scale(.97);transition-duration:120ms}
+.s :focus-visible{outline:3px solid #8B8AF0;outline-offset:2px}
+.e0{background:#FFFFFF;border:1px solid #E8EAF2}
+.e1{background:#FFFFFF;border:1px solid #EEF0F5;box-shadow:0 1px 2px rgba(20,21,43,.05),0 12px 24px -14px rgba(20,21,43,.22)}
+.hero{background:linear-gradient(140deg,#4B49E0 0%,#3D3BD4 52%,#2E2CB0 100%);color:#FFFFFF;box-shadow:0 18px 32px -18px rgba(20,21,43,.55)}
+.o3{display:block;flex:none;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.t-hero{font-size:36px;line-height:46px;font-weight:800;letter-spacing:-.8px}
+.t-display{font-size:30px;line-height:38px;font-weight:800;letter-spacing:-.6px}
+.t-tab{font-size:26px;line-height:33px;font-weight:800;letter-spacing:-.5px}
+.t-screen{font-size:20px;line-height:26px;font-weight:700;letter-spacing:-.3px}
+.t-sec{font-size:17px;line-height:22px;font-weight:700;letter-spacing:-.2px}
+.t-card{font-size:15px;line-height:20px;font-weight:700;letter-spacing:-.1px}
+.t-body{font-size:15px;line-height:22px}
+.t-sub{font-size:13px;line-height:19px;color:#4A4E66}
+.t-label{font-size:12px;line-height:16px;font-weight:700;letter-spacing:.1px}
+.p-hero{font-size:32px;line-height:40px;font-weight:800;letter-spacing:-.8px}
+.p-card{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.4px}
+.tk-stub .p-card{font-size:18px;line-height:24px;letter-spacing:-.4px;white-space:nowrap}
+.p-row{font-size:17px;line-height:22px;font-weight:800;letter-spacing:-.2px}
+.dd{font-size:.6em;font-weight:700;letter-spacing:0;margin-left:1px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:14px;font-size:12px;line-height:16px;font-weight:700;white-space:nowrap}
+.c-deal{background:#FFF0E5;color:#9A3412}
+.c-good{background:#DCFCE7;color:#166534}
+.c-brand{background:#ECEBFF;color:#3D3BD4}
+.c-neu{background:#F1F2F8;color:#4A4E66}
+.btn{min-height:48px;padding:0 20px;border:0;border-radius:16px;background:#3D3BD4;color:#FFFFFF;font-size:15px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-sm{min-height:44px;padding:0 16px;border-radius:14px;font-size:14px}
+.tk{position:relative;display:flex;border-radius:20px}
+.tk-stub{flex:none;width:108px;border-radius:20px 0 0 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px 6px}
+.stub-deal{background:linear-gradient(165deg,#FFF6EF 0%,#FFE6D3 100%);color:#9A3412;border-right:2px dashed #F2C9AA}
+.stub-brand{background:linear-gradient(165deg,#F4F3FF 0%,#E3E1FF 100%);color:#2E2CB0;border-right:2px dashed #CFCDF7}
+.tk-n{position:absolute;left:108px;width:18px;height:9px;margin-left:-9px;background:#F4F5FA}
+.tk-body{flex:1;min-width:0;padding:14px 14px 14px 16px;display:flex;flex-direction:column;gap:6px}
+.navw a{transition:none}
+.s *{scrollbar-width:none}
+.s *::-webkit-scrollbar{display:none}
+.s main>*{flex-shrink:0}
+@keyframes r31Draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes r31Drop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes r31Swap0{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes r31Swap1{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.draw{stroke-dasharray:1;animation:r31Draw 300ms cubic-bezier(.23,1,.32,1) both}
+.drop{transform-box:fill-box;animation:r31Drop 240ms cubic-bezier(.23,1,.32,1) 260ms both}
+.swap.k0{animation:r31Swap0 240ms cubic-bezier(.23,1,.32,1) both}
+.swap.k1{animation:r31Swap1 240ms cubic-bezier(.23,1,.32,1) both}
+@media (prefers-reduced-motion:reduce){.s *,.s *::before,.s *::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+/* ===== v3.2 đề xuất (05/12/2026) – dán NGUYÊN VĂN vào cuối <style> của helmet, trước CSS riêng màn ===== */
+/* GC-01 Thang chữ v3.2 (Be Vietnam Pro), độ đậm có vai trò, khoảng chữ theo em */
+.s{font-family:'Be Vietnam Pro','Segoe UI','Noto Sans',system-ui,sans-serif}
+.t-hero{letter-spacing:-.02em}
+.t-display{letter-spacing:-.02em}
+.t-tab{line-height:34px;letter-spacing:-.018em}
+.t-screen{line-height:28px;letter-spacing:-.015em}
+.t-sec{font-size:18px;line-height:24px;letter-spacing:-.01em}
+.t-card{line-height:22px;letter-spacing:0}
+.t-sub{line-height:20px}
+.t-label{font-weight:600;letter-spacing:.01em}
+.t-meta{font-size:14px;line-height:20px;font-weight:600}
+.t-code{font-size:28px;line-height:36px;font-weight:800;letter-spacing:.08em;white-space:nowrap;-webkit-user-select:all;user-select:all}
+.t-code-sm{font-size:22px;line-height:28px;letter-spacing:.06em}
+.p-mid{font-size:26px;line-height:32px;font-weight:800;letter-spacing:-.02em}
+.chip{font-weight:600}
+.btn{font-weight:700}
+.sr32{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* GC-02 Số và tiền tệ: tabular-nums, chữ "đ" tối thiểu 12px */
+.p-hero{letter-spacing:-.02em}
+.p-card,.tk-stub .p-card{letter-spacing:-.015em}
+.p-row{letter-spacing:-.01em}
+.p-hero,.p-mid,.p-card,.p-row,.t-code{font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1,"lnum" 1}
+.dd{font-weight:700;letter-spacing:0;margin-left:.04em}
+.p-hero .dd{font-size:20px}
+.p-mid .dd{font-size:16px}
+.p-card .dd{font-size:13px}
+.tk-stub .p-card .dd,.p-row .dd{font-size:12px}
+/* GC-03 Vòng focus hai lớp đạt 3:1 trên mọi nền */
+.s :focus-visible{outline:2px solid #2E2CB0;outline-offset:2px;box-shadow:0 0 0 4px #FFFFFF}
+.s .hero :focus-visible{outline:2px solid #FFFFFF;outline-offset:2px;box-shadow:0 0 0 4px #2E2CB0}
+/* GC-04 Nút: mỗi màn một nút tím đặc; nút phụ và nút viền */
+.btn-2{background:#ECEBFF;color:#3D3BD4}
+.btn-o{background:#FFFFFF;color:#3D3BD4;box-shadow:inset 0 0 0 1.5px #3D3BD4}
+/* GC-05 Trạng thái chọn và chip lọc: hai quy tắc duy nhất */
+.sel-off{border:2px solid #E8EAF2;background:#FFFFFF}
+.sel-on{border:2px solid #3D3BD4;background:#ECEBFF}
+.fchip{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #E8EAF2;background:#FFFFFF;color:#14152B;display:inline-flex;align-items:center;gap:6px;font-size:14px;line-height:20px;font-weight:600;white-space:nowrap}
+.fchip[aria-selected=true],.fchip[aria-checked=true]{background:#14152B;border-color:#14152B;color:#FFFFFF}
+/* GC-06 Nhấn theo 3 mức; nav không co */
+.s .row-press:active,.s a.row-press[href]:active{transform:scale(.985)}
+.s .navw a[href]:active{transform:none}
+/* GC-08 Icon nét: 3 cỡ, nét 2 */
+.ic16{width:16px;height:16px}
+.ic20{width:20px;height:20px}
+.ic24{width:24px;height:24px}
+/* GC-09 Mẫu trạng thái dùng chung: khung chờ, trống, lỗi nội tuyến */
+.st-skel{background:#E2E5EF;border-radius:8px}
+.st-err{background:#FDECEC;color:#B42318;border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:13px;line-height:20px;font-weight:600}
+.st-empty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:28px 16px}
+/* GC-10 Đổi giá có chiều; giảm chuyển động vẫn giữ fade */
+@keyframes r32Dn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes r32Up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes r32Fade{from{opacity:0}to{opacity:1}}
+.swap.dn{animation:r32Dn 200ms cubic-bezier(.23,1,.32,1) both}
+.swap.up{animation:r32Up 200ms cubic-bezier(.23,1,.32,1) both}
+@media (prefers-reduced-motion:reduce){.s .swap.dn,.s .swap.up{animation:r32Fade 150ms ease both!important}}
+/* GC-03 sửa: cộng dồn bóng khi focus */
+.s .btn-o:focus-visible{box-shadow:inset 0 0 0 1.5px #3D3BD4,0 0 0 4px #FFFFFF}
+.s .e1:focus-visible{box-shadow:0 0 0 4px #FFFFFF,0 1px 2px rgba(20,21,43,.05),0 12px 24px -14px rgba(20,21,43,.22)}
+/* ===== hết v3.2 ===== */
+
+/* GanVoucher v3.1 */
+@keyframes gvToast0{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes gvToast1{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.gv-toast.k0{animation:gvToast0 240ms cubic-bezier(.23,1,.32,1) both}
+.gv-toast.k1{animation:gvToast1 240ms cubic-bezier(.23,1,.32,1) both}
+@keyframes gvShake0{0%,100%{transform:none}17%{transform:translateX(-6px)}50%{transform:translateX(6px)}83%{transform:translateX(-6px)}}
+@keyframes gvShake1{0%,100%{transform:none}17%{transform:translateX(-6px)}50%{transform:translateX(6px)}83%{transform:translateX(-6px)}}
+.gv-shake.k0{animation:gvShake0 240ms cubic-bezier(.23,1,.32,1) both}
+.gv-shake.k1{animation:gvShake1 240ms cubic-bezier(.23,1,.32,1) both}
+@keyframes gvNote{from{opacity:0}to{opacity:1}}
+.gv-note{animation:gvNote 200ms cubic-bezier(.23,1,.32,1) both}
+.gv-tk .tk-n{background:#FFFFFF}
+/* GanVoucher v3.2 đề xuất */
+/* GV-2 + sửa phản biện: vé đã gắn chỉ đổi viền, thân vẫn trắng; khuyết giữ màu nền tấm */
+.gv-tk.sel-on{background:#FFFFFF}
+.gv-tk .tk-stub{transition:border-color 120ms ease}
+.gv-tk.on .tk-stub{border-right-style:solid;border-right-color:#3D3BD4}
+@keyframes gvPunch{from{transform:scale(.96)}to{transform:none}}
+.gv-tk.gv-punch .tk-stub{animation:gvPunch 180ms cubic-bezier(.23,1,.32,1)}
+/* GV-1: dấu check vào bằng scale .9→1 + opacity, chỉ ở mã vừa bấm */
+@keyframes r32Pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+.ic-pop{animation:r32Pop 150ms cubic-bezier(.23,1,.32,1) both}
+/* EM-03: toast giữ node, mờ dần 180ms rồi mới gỡ */
+@keyframes gvOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(8px)}}
+.gv-toast.out{animation:gvOut 180ms cubic-bezier(.23,1,.32,1) both}
+/* GV-3: hàng chip lọc cuộn ngang */
+.gv-prio{display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:0 20px}
+.gv-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.gv-in::placeholder{text-transform:none;color:#62677E;opacity:1;font-weight:500}
+
+/* v3.2: thẻ vé giữ cỡ gọn của v3.1 (góp ý 05/12/2026) */.tk .t-card{line-height:20px}.tk .t-sub{line-height:19px}
+</style>
+</helmet>
+<div class="s" style="background:#FFFFFF">
+<div style="position:relative;flex:none;height:214px;background:#EEF1F4;overflow:hidden">
+<svg viewBox="0 0 390 214" preserveAspectRatio="xMidYMid slice" width="390" height="214" aria-hidden="true" style="display:block">
+<rect width="390" height="214" fill="#EEF1F4"></rect>
+<path d="M262 0C300 50 248 100 300 150S360 200 350 214H390V0Z" fill="#D6E6F5"></path>
+<rect x="36" y="140" width="84" height="48" rx="10" fill="#DCEBDD"></rect>
+<g stroke="#FFFFFF" stroke-width="9" fill="none" stroke-linecap="round"><path d="M0 70L390 36"></path><path d="M70 0L130 214"></path><path d="M0 176L280 132"></path><path d="M206 0L224 214"></path></g>
+<g stroke="#FFFFFF" stroke-width="4" fill="none" stroke-linecap="round"><path d="M0 118L250 92"></path><path d="M300 72L390 96"></path><path d="M150 204L390 172"></path></g>
+<path d="M312 58L282 70L262 96L226 104L178 112L156 150L124 160" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"></path>
+<path class="draw" pathLength="1" d="M312 58L282 70L262 96L226 104L178 112L156 150L124 160" fill="none" stroke="#3D3BD4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path>
+<circle cx="124" cy="160" r="46" fill="#3D3BD4" fill-opacity="0.07" stroke="#3D3BD4" stroke-opacity="0.35" stroke-width="1.5"></circle>
+<circle cx="312" cy="58" r="8" fill="#2563EB" stroke="#FFFFFF" stroke-width="3"></circle>
+<circle class="drop" cx="124" cy="160" r="10" fill="#3D3BD4" stroke="#FFFFFF" stroke-width="4"></circle>
+</svg>
+<a href="V32-TimKiem.dc.html" aria-label="Quay lại chọn điểm đến" class="e1" style="position:absolute;top:48px;left:16px;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;color:#14152B"><svg class="ic24" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+<a href="V32-BanDoChuyen.dc.html" class="e1" style="position:absolute;top:48px;right:16px;min-height:44px;padding:0 14px 0 12px;border-radius:22px;display:flex;align-items:center;gap:6px;color:#14152B;font-size:13px;line-height:18px;font-weight:700"><svg class="ic16" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:#9A3412;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11Z"></path><circle cx="12" cy="10" r="2.4"></circle></svg>{{ pill }}</a>
+</div>
+
+<section aria-labelledby="tuyen" style="position:relative;z-index:2;flex:1;min-height:0;margin-top:-28px;border-radius:28px 28px 0 0;background:#FFFFFF;box-shadow:0 -10px 32px -12px rgba(20,21,43,.22);display:flex;flex-direction:column">
+<div aria-hidden="true" style="flex:none;width:36px;height:4px;border-radius:2px;background:#C9CDD8;margin:10px auto 6px"></div>
+<div style="flex:none;padding:4px 20px 12px;display:flex;flex-direction:column;gap:12px;border-bottom:1px solid #EEF0F5">
+<div style="display:flex;flex-direction:column;gap:2px">
+<h1 id="tuyen" class="t-screen">Landmark 81 → Chợ Bến Thành</h1>
+<p class="t-sub" style="display:flex;flex-wrap:wrap;align-items:center;column-gap:12px"><span style="display:inline-flex;align-items:center;gap:4px"><svg class="ic16" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="6" r="2"></circle><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"></path></svg>5,9 km</span><span style="display:inline-flex;align-items:center;gap:4px"><svg class="ic16" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>khoảng 17 phút</span></p>
+<p class="t-sub">Voucher không đổi điểm đến.</p>
+</div>
+<div role="radiogroup" aria-label="Ưu tiên mã" class="gv-prio">
+<sc-for list="{{ prios }}" as="p" hint-placeholder-count="3">
+<button type="button" role="radio" aria-checked="{{ p.on }}" onClick="{{ p.pick }}" class="fchip">{{ p.label }}</button>
+</sc-for>
+</div>
+</div>
+
+<main style="flex:1;min-height:0;overflow-y:auto;padding:16px 20px 24px;display:flex;flex-direction:column;gap:24px">
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><section class="st-empty" aria-labelledby="gv-trong"><img class="o3" src="/_blob/9ab4580c5da6979105201a8be1f981af" alt="" width="112" height="112" style="width:112px;height:112px"><h2 id="gv-trong" class="t-sec">Chưa có mã cho tuyến này</h2><p class="t-sub" style="max-width:320px">Bạn vẫn so giá được, hoặc nhập mã khác bên dưới.</p><a href="V32-SoGia.dc.html" class="btn btn-sm btn-2" style="margin-top:8px">So giá không mã</a></section></sc-if>
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+<section aria-label="{{ g.title }}" style="display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:12px">
+<span aria-hidden="true" style="position:relative;flex:none;width:64px;height:62px"><span style="position:absolute;left:6px;top:6px;right:0;bottom:0;border-radius:16px;background:#FFFFFF;border:1px solid #E8EAF2;box-shadow:0 4px 12px -6px rgba(20,21,43,.28);display:flex;align-items:center;justify-content:center"><img class="o3" src="{{ g.img }}" alt="" width="44" height="44" style="width:44px;height:44px;transform:{{ g.fit }}"></span><img src="{{ g.logo }}" alt="" width="24" height="24" style="position:absolute;left:0;top:0;width:24px;height:24px;border-radius:8px;border:2px solid #FFFFFF;background:#FFFFFF;box-shadow:0 2px 6px rgba(20,21,43,.2);object-fit:cover"></span>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><h2 class="t-card" style="min-width:0">{{ g.brand }}</h2><span class="t-label" style="flex:none;color:#62677E">1 mã mỗi chuyến</span></div>
+<div style="display:flex;align-items:baseline;flex-wrap:wrap;column-gap:8px">
+<p class="gv-sr" aria-live="polite">{{ g.a11y }}</p>
+<p class="p-row swap {{ g.k }}" aria-hidden="true" style="white-space:nowrap">{{ g.price }}<span class="dd">đ</span></p>
+<sc-if value="{{ g.hasCode }}" hint-placeholder-val="{{ true }}"><p class="t-sub" aria-hidden="true" style="font-weight:500;color:#62677E;white-space:nowrap;font-variant-numeric:tabular-nums"><s>{{ g.base }}đ</s></p></sc-if>
+<sc-if value="{{ g.noCode }}" hint-placeholder-val="{{ false }}"><p class="t-label" aria-hidden="true" style="color:#62677E;white-space:nowrap">chưa trừ mã</p></sc-if>
+</div>
+</div>
+</div>
+<ul style="display:flex;flex-direction:column;gap:12px">
+<sc-for list="{{ g.codes }}" as="c" hint-placeholder-count="2">
+<li><article class="tk e1 gv-tk" style="border:1.5px solid {{ c.ring }};background:{{ c.bg }}">
+<div class="tk-stub {{ c.stub }}"><sc-if value="{{ c.ride }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position:relative;flex:none;width:64px;height:62px"><span style="position:absolute;left:6px;top:6px;right:0;bottom:0;border-radius:16px;background:#FFFFFF;border:1px solid #E8EAF2;box-shadow:0 4px 12px -6px rgba(20,21,43,.28);display:flex;align-items:center;justify-content:center"><img class="o3" src="{{ c.vimg }}" alt="" width="44" height="44" style="width:44px;height:44px;transform:{{ c.vfit }}"></span><img src="{{ c.vlogo }}" alt="" width="24" height="24" style="position:absolute;left:0;top:0;width:24px;height:24px;border-radius:8px;border:2px solid #FFFFFF;background:#FFFFFF;box-shadow:0 2px 6px rgba(20,21,43,.2);object-fit:cover"></span></sc-if><sc-if value="{{ c.plain }}" hint-placeholder-val="{{ true }}"><img class="o3" src="{{ c.obj }}" alt="" width="56" height="56" style="width:56px;height:56px"></sc-if><span class="p-card">{{ c.amount }}<span class="dd">đ</span></span><span class="t-label" style="text-align:center">{{ c.tag }}</span></div>
+<span aria-hidden="true" class="tk-n" style="top:0;border-radius:0 0 9px 9px"></span><span aria-hidden="true" class="tk-n" style="bottom:0;border-radius:9px 9px 0 0"></span>
+<div class="tk-body">
+<h3 class="t-card" style="display:flex;align-items:center;gap:4px"><sc-if value="{{ c.ride }}" hint-placeholder-val="{{ false }}"><img class="o3" src="{{ c.obj }}" alt="" width="20" height="20" style="flex:none;width:20px;height:20px;transform:none"></sc-if>{{ c.name }}</h3>
+<p style="font-size:12px;line-height:17px;color:#4A4E66;text-wrap:pretty">{{ c.cond }}</p>
+<div style="margin-top:auto;padding-top:4px;display:flex;justify-content:flex-end">
+<sc-if value="{{ c.attached }}" hint-placeholder-val="{{ true }}"><button type="button" aria-pressed="true" aria-label="Đã gắn {{ c.name }}, bấm để bỏ gắn" onClick="{{ c.toggle }}" class="btn btn-sm" style="min-width:104px;padding:0 14px"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Đã gắn</button></sc-if>
+<sc-if value="{{ c.detached }}" hint-placeholder-val="{{ false }}"><button type="button" aria-pressed="false" aria-label="Gắn {{ c.name }}" onClick="{{ c.toggle }}" class="btn btn-sm" style="min-width:104px;padding:0 14px;background:#ECEBFF;color:#3D3BD4">Gắn</button></sc-if>
+</div>
+</div>
+</article></li>
+</sc-for>
+</ul>
+</section>
+</sc-for>
+
+<section aria-labelledby="ma-khac" style="display:flex;flex-direction:column;gap:8px">
+<label id="ma-khac" for="o-ma" class="t-sec">Có mã khác?</label>
+<div class="gv-shake {{ shk }}" style="display:flex;gap:8px">
+<input id="o-ma" class="gv-in" type="text" placeholder="Mã Grab, Be, Green SM" autocomplete="off" value="{{ codeIn }}" onChange="{{ onCode }}" aria-invalid="{{ resBad }}" style="flex:1;min-width:0;min-height:52px;padding:0 14px;border:1.5px solid {{ inRing }};border-radius:16px;background:#FFFFFF;font-family:inherit;font-size:15px;font-weight:600;color:#14152B;text-transform:uppercase">
+<button type="button" onClick="{{ addCode }}" class="btn btn-2" style="flex:none;min-width:76px;min-height:52px;padding:0 16px">Thêm</button>
+</div>
+<div role="status" aria-live="polite" style="display:flex;flex-direction:column;gap:8px">
+<sc-if value="{{ resOk }}" hint-placeholder-val="{{ false }}"><p class="gv-note" style="padding:12px 14px;border-radius:14px;background:#DCFCE7;display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:20px;font-weight:700;color:#166534"><svg class="ic16" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block;flex:none;margin-top:2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg><span>Đã gắn VPBTRANSPORT cho Grab ô tô 4 chỗ.</span></p></sc-if>
+<sc-if value="{{ resBad }}" hint-placeholder-val="{{ false }}"><p class="gv-note" style="padding:12px 14px;border-radius:14px;background:#FDECEC;font-size:13px;line-height:20px;color:#B42318"><strong>SANBAY</strong> không hợp chuyến này: Chỉ cho chuyến đi hoặc đến sân bay.</p></sc-if>
+<sc-if value="{{ resUnknown }}" hint-placeholder-val="{{ false }}"><p class="gv-note" style="padding:12px 14px;border-radius:14px;background:#F1F2F8;font-size:13px;line-height:20px;color:#4A4E66">Frego chưa có thông tin mã <strong style="color:#14152B">GIAM15K</strong> nên chưa trừ vào giá so sánh. Bạn vẫn nhập được mã này trong app hãng khi đặt xe.</p>
+<div style="display:flex;flex-direction:column;gap:6px">
+<span id="ma-ban-nhap" class="t-label" style="color:#4A4E66">Mã bạn nhập (chưa xác minh)</span>
+<ul aria-labelledby="ma-ban-nhap" style="display:flex;flex-wrap:wrap;gap:8px">
+<li class="t-meta" style="min-height:44px;padding:0 0 0 14px;border:1.5px dashed #C9CDD8;border-radius:22px;background:#FFFFFF;display:flex;align-items:center;font-weight:700;color:#14152B">GIAM15K<button type="button" aria-label="Bỏ mã GIAM15K" onClick="{{ dropCode }}" style="width:44px;height:44px;border:0;border-radius:22px;background:transparent;color:#4A4E66;display:flex;align-items:center;justify-content:center"><svg class="ic16" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></li>
+</ul>
+</div></sc-if>
+</div>
+<p class="t-sub" style="color:#62677E">Frego báo ngay mã hợp hãng nào; mã chưa biết vẫn được giữ trong danh sách để bạn thử mã khác.</p>
+</section>
+
+<section style="display:flex;flex-direction:column">
+<sc-if value="{{ closed }}" hint-placeholder-val="{{ true }}"><button type="button" aria-expanded="false" onClick="{{ toggleOut }}" class="e0" style="width:100%;min-height:52px;padding:0 16px;border-radius:16px;display:flex;align-items:center;gap:10px;color:#4A4E66;font-size:14px;line-height:20px;font-weight:700"><span style="flex:1;text-align:left">4 mã không hợp chuyến này</span><svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="m6.5 10 5.5 5.5 5.5-5.5"></path></svg></button></sc-if>
+<sc-if value="{{ open }}" hint-placeholder-val="{{ false }}"><button type="button" aria-expanded="true" onClick="{{ toggleOut }}" class="e0" style="width:100%;min-height:52px;padding:0 16px;border-radius:16px 16px 0 0;display:flex;align-items:center;gap:10px;color:#4A4E66;font-size:14px;line-height:20px;font-weight:700"><span style="flex:1;text-align:left">4 mã không hợp chuyến này</span><svg class="ic20" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="m6.5 14 5.5-5.5 5.5 5.5"></path></svg></button>
+<ul class="e0 gv-note" style="border-top:0;border-radius:0 0 16px 16px">
+<li style="padding:12px 16px;display:flex;justify-content:space-between;gap:12px;font-size:13px;line-height:20px"><span style="font-weight:700;color:#4A4E66">NHIP15K</span><span style="color:#62677E;text-align:right">Điểm đến ngoài vùng 500&nbsp;m quanh&nbsp;quán</span></li>
+<li style="padding:12px 16px;border-top:1px solid #EEF0F5;display:flex;justify-content:space-between;gap:12px;font-size:13px;line-height:20px"><span style="font-weight:700;color:#4A4E66">CHUYENXACAR</span><span style="color:#62677E;text-align:right">Cần chuyến GrabCar từ 160.000đ</span></li>
+<li style="padding:12px 16px;border-top:1px solid #EEF0F5;display:flex;justify-content:space-between;gap:12px;font-size:13px;line-height:20px"><span style="font-weight:700;color:#4A4E66">SANBAY</span><span style="color:#62677E;text-align:right">Chỉ cho chuyến đi hoặc đến sân bay</span></li>
+<li style="padding:12px 16px;border-top:1px solid #EEF0F5;display:flex;justify-content:space-between;gap:12px;font-size:13px;line-height:20px"><span style="font-weight:700;color:#4A4E66">KLBIKE</span><span style="color:#62677E;text-align:right">Cần thẻ KienLongBank</span></li>
+</ul></sc-if>
+</section>
+</main>
+</section>
+
+<div role="status" aria-live="polite" style="position:absolute;left:16px;right:16px;bottom:132px;z-index:5;display:flex;justify-content:center;pointer-events:none">
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><p class="gv-toast {{ tkCls }}" style="max-width:100%;padding:10px 16px;border-radius:16px;background:#14152B;color:#FFFFFF;box-shadow:0 12px 24px -12px rgba(20,21,43,.55);display:flex;align-items:center;gap:8px;font-size:13px;line-height:20px;font-weight:700"><svg class="ic16" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block;flex:none;fill:none;stroke:#DCFCE7;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg><span>{{ toast }}</span></p></sc-if>
+</div>
+
+<div style="flex:none;position:relative;z-index:3;padding:10px 16px 24px;background:#FFFFFF;border-top:1px solid #EEF0F5;display:flex;flex-direction:column;gap:8px">
+<p class="t-sub" style="text-align:center">{{ summary }}</p>
+<a href="V32-SoGia.dc.html" class="btn" style="width:100%;min-height:56px;font-size:16px">So giá sau voucher</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}, "trong": {"editor": "boolean", "default": false}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const prio = s.prio || 'discount';
+    const sel = Object.assign({ 'be-bike': 'frego', 'grab-car': 'cafe', 'grab-bike': 'bun' }, s.sel || {});
+    const ks = s.ks || {};
+    const empty = !!this.props.trong;
+    const punchNow = (key) => {
+      clearTimeout(this._pT);
+      this._pT = setTimeout(() => this.setState({ punch: null }), 200);
+      return key;
+    };
+    const OBJ = { gift: '/_blob/5b8d260343eba656d3c9c331db565eff', books: '/_blob/acbe7bae422cd1db496865562bcfbc2f', cafe: '/_blob/a4a9b117c8926086b61e219e7fddf6e2', ticket: '/_blob/9ab4580c5da6979105201a8be1f981af', pho: '/_blob/9e6541cd941c4193d80da09b92b7febd' };
+    const FIT = { bike: 'translateY(.4%) scale(.87)', car: 'translateY(4.9%) scale(1.12)' };
+    const defs = [
+      { key: 'be-bike', title: 'Be xe máy', brand: 'Be', kind: 'bike', img: '/_blob/6a4400acbb8229222a7ff9de755edcaf', logo: '/_blob/b90207cb2c67cd6f805f575a4eb5b032', base: '~27.000', codes: [
+        { key: 'frego', amount: '−20.000', tag: 'Frego', stub: 'stub-brand', obj: OBJ.gift, name: 'FREGO20', cond: 'Quà chào mừng · HSD\u00A008/12/2026', dist: 99999, exp: 3, after: '~7.000' },
+        { key: 'gio', amount: '−15.000', tag: 'Quán tài trợ', stub: 'stub-deal', obj: OBJ.books, name: 'Nhà sách Gió', cond: 'Điểm đến cách quán 450 m · HSD\u00A013/12/2026', dist: 450, exp: 8, after: '~12.000' }
+      ] },
+      { key: 'grab-car', title: 'Grab ô tô 4 chỗ', brand: 'Grab', kind: 'car', img: '/_blob/505f0769abaa69cc7be713ec6f0c5cde', logo: '/_blob/ab80fec63726111eceb73d887e9d77d3', base: '~80.000', codes: [
+        { key: 'cafe', amount: '−20.000', tag: 'Quán tài trợ', stub: 'stub-deal', obj: OBJ.cafe, name: 'Cà phê Mây', cond: 'Điểm đến cách quán 150 m · HSD\u00A031/12/2026', dist: 150, exp: 26, after: '~60.000' },
+        { key: 'vpb', amount: '−15.000', tag: 'Công khai', stub: 'stub-brand', obj: OBJ.ticket, name: 'VPBTRANSPORT', cond: 'Từ 50.000đ, trả bằng thẻ VPBank · nguồn grab.com', dist: 99999, exp: 30, after: '~65.000' }
+      ] },
+      { key: 'grab-bike', title: 'Grab xe máy', brand: 'Grab', kind: 'bike', img: '/_blob/b47ab929d5d6d9f6c13df39361aaf922', logo: '/_blob/ab80fec63726111eceb73d887e9d77d3', base: '~31.000', codes: [
+        { key: 'bun', amount: '−10.000', tag: 'Quán tài trợ', stub: 'stub-deal', obj: OBJ.pho, name: 'Quán bún Ngõ Nhỏ', cond: 'Điểm đến cách quán 700 m · HSD\u00A023/12/2026', dist: 700, exp: 18, after: '~21.000' }
+      ] }
+    ];
+    const flip = (k) => (k === 'k1' ? 'k0' : 'k1');
+    const groups = defs.map((g) => {
+      const cur = g.codes.find((c) => c.key === sel[g.key]);
+      const codes = g.codes.slice().sort((a, b) => prio === 'nearest' ? a.dist - b.dist : prio === 'expiring' ? a.exp - b.exp : 0).map((c) => {
+        const attached = sel[g.key] === c.key;
+        return Object.assign({}, c, {
+          attached: attached,
+          ride: c.stub === 'stub-deal',
+          plain: c.stub !== 'stub-deal',
+          vimg: g.img,
+          vlogo: g.logo,
+          vfit: FIT[g.kind],
+          detached: !attached,
+          cls: (attached ? 'sel-on on' : 'sel-off') + (s.punch === c.key && attached ? ' gv-punch' : ''),
+          icCls: s.punch === c.key && attached ? 'ic-pop' : '',
+          pressed: attached ? 'true' : 'false',
+          btnCls: attached ? 'btn-2' : 'btn-o',
+          btnText: attached ? 'Đã gắn' : 'Gắn',
+          btnLabel: attached ? 'Đã gắn ' + c.name + ', bấm để bỏ gắn' : 'Gắn ' + c.name,
+          toggle: () => {
+            const next = Object.assign({}, sel); next[g.key] = attached ? null : c.key;
+            const nks = Object.assign({}, ks); nks[g.key] = flip(ks[g.key]);
+            const patch = { sel: next, ks: nks, tOut: false, punch: attached ? null : punchNow(c.key) };
+            clearTimeout(this._toastT);
+            clearTimeout(this._outT);
+            if (!attached) {
+              patch.toast = 'Đã gắn ' + c.name + ' cho ' + g.title;
+              patch.tk = flip(s.tk);
+              this._toastT = setTimeout(() => {
+                this.setState({ tOut: true });
+                this._outT = setTimeout(() => this.setState({ toast: null, tOut: false }), 180);
+              }, 2600);
+            } else {
+              patch.toast = null;
+            }
+            this.setState(patch);
+          }
+        });
+      });
+      return Object.assign({}, g, {
+        codes: codes,
+        fit: FIT[g.kind],
+        k: ks[g.key] || 'k0',
+        price: cur ? cur.after : g.base,
+        hasCode: !!cur,
+        noCode: !cur,
+        a11y: (cur ? 'Giá cũ ' + g.base + 'đ, sau giảm ' + cur.after + 'đ' : 'Giá ' + g.base + 'đ, chưa trừ mã').replace(/~/g, 'khoảng ')
+      });
+    });
+    const count = empty ? 0 : Object.keys(sel).filter((k) => !!sel[k]).length;
+    const prios = [
+      { key: 'discount', label: 'Giảm nhiều' },
+      { key: 'nearest', label: 'Quán gần' },
+      { key: 'expiring', label: 'Sắp hết hạn' }
+    ].map((p) => {
+      const on = p.key === prio;
+      return Object.assign({}, p, {
+        on: on ? 'true' : 'false',
+        pick: () => this.setState({ prio: p.key })
+      });
+    });
+    const tries = s.tries || 0;
+    return {
+      groups: empty ? [] : groups,
+      empty: empty,
+      prios: prios,
+      summary: count > 0 ? 'Đã gắn ' + count + ' mã cho ' + count + ' lựa chọn xe · giảm đến 20.000đ' : 'Chưa gắn mã nào · vẫn so giá được',
+      open: !!s.out,
+      closed: !s.out,
+      toggleOut: () => this.setState({ out: !s.out }),
+      codeIn: s.codeIn || '',
+      onCode: (e) => this.setState({ codeIn: e.target.value }),
+      resOk: s.res === 'ok',
+      resBad: s.res === 'bad',
+      resUnknown: s.res === 'unknown',
+      inRing: s.res === 'bad' ? '#D63A3A' : '#E8EAF2',
+      shk: s.res === 'bad' ? (tries % 2 ? 'k1' : 'k0') : '',
+      hasToast: !!s.toast,
+      toast: s.toast || '',
+      tk: s.tk || 'k0',
+      tkCls: (s.tk || 'k0') + (s.tOut ? ' out' : ''),
+      addCode: () => {
+        const n = tries % 3;
+        if (n === 0) {
+          const next = Object.assign({}, sel); next['grab-car'] = 'vpb';
+          const nks = Object.assign({}, ks); nks['grab-car'] = flip(ks['grab-car']);
+          this.setState({ tries: tries + 1, res: 'ok', sel: next, ks: nks, codeIn: '', punch: punchNow('vpb') });
+        } else if (n === 1) {
+          this.setState({ tries: tries + 1, res: 'bad', codeIn: s.codeIn || 'SANBAY' });
+        } else {
+          this.setState({ tries: tries + 1, res: 'unknown', codeIn: '' });
+        }
+      },
+      dropCode: () => this.setState({ res: null })
+    };
+  }
+}
+</script>
+</body>
+</html>

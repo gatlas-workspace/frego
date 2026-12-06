@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, radius, shadow } from '@/theme/tokens';
+import { pressScale } from '@/components/motion';
+import { colors, elevation, radius, shadow } from '@/theme/tokens';
 
 export interface CardProps {
   children?: ReactNode;
@@ -8,8 +9,11 @@ export interface CardProps {
   padding?: number;
   /** Khoảng cách giữa các con (thiết kế hay dùng 8–12). */
   gap?: number;
-  /** Nền: surface (trắng, có bóng) · primary (tím, không bóng — thẻ Điểm thưởng) · bg (xám nền, không bóng). */
-  tone?: 'surface' | 'primary' | 'bg';
+  /**
+   * Nền: surface (v3: trắng viền `line`, bóng nhẹ, bo 16) · primary (tím, không bóng — thẻ Điểm thưởng) · bg (xám nền, không bóng) ·
+   * e1 (v3.2 `.e1`: thẻ nội dung nổi, viền `lineSoft`, bóng e1, bo 20) · e0 (v3.2 `.e0`: viền `line`, không bóng, bo 16).
+   */
+  tone?: 'surface' | 'primary' | 'bg' | 'e1' | 'e0';
   /** Cắt nội dung theo bo góc (thẻ có vạch răng cưa / dải màu ở đáy). */
   clip?: boolean;
   /** Có onPress thì cả thẻ là một nút. */
@@ -19,7 +23,7 @@ export interface CardProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Thẻ trắng bo 24 có bóng thẻ — khối nội dung cơ bản của mọi màn. */
+/** Thẻ trắng bo 16, viền mảnh (UI v3) — khối nội dung cơ bản của mọi màn. */
 export function Card({
   children,
   padding = 16,
@@ -32,13 +36,18 @@ export function Card({
   style,
 }: CardProps) {
   const bg = tone === 'primary' ? colors.primary : tone === 'bg' ? colors.bg : colors.surface;
-  const outer: ViewStyle = {
-    borderRadius: radius.card,
-    backgroundColor: bg,
-    boxShadow: tone === 'surface' ? shadow.card : undefined,
-  };
+  const r = tone === 'e1' ? radius.panel : tone === 'e0' ? radius.row : radius.card;
+  const outer: ViewStyle =
+    tone === 'e1' || tone === 'e0'
+      ? { ...elevation[tone], borderRadius: r }
+      : {
+          borderRadius: r,
+          backgroundColor: bg,
+          boxShadow: tone === 'surface' ? shadow.card : undefined,
+          ...(tone === 'surface' ? { borderWidth: 1, borderColor: colors.line } : null),
+        };
   // Bóng nằm ở khung ngoài, phần cắt theo bo góc ở khung trong để không mất bóng.
-  const inner = clip ? <View style={{ borderRadius: radius.card, overflow: 'hidden', padding, gap }}>{children}</View> : children;
+  const inner = clip ? <View style={{ borderRadius: r, overflow: 'hidden', padding, gap }}>{children}</View> : children;
   const own: ViewStyle = clip ? {} : { padding, gap };
   if (onPress) {
     return (
@@ -51,6 +60,7 @@ export function Card({
           outer,
           own,
           pressed && { backgroundColor: tone === 'primary' ? colors.primaryDeep : tone === 'bg' ? colors.track : colors.surfaceAlt },
+          pressScale(pressed),
           style,
         ]}
       >

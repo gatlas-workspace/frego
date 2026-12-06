@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Frego quản trị – Chiến dịch</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#0B6BCB;text-decoration:none}
+button,input{font-family:inherit}
+input::placeholder{color:#A5A4A0;opacity:1}
+.fr-web,.fr-web *{scrollbar-width:none}
+.fr-web::-webkit-scrollbar,.fr-web *::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div class="fr-web" style="position:relative;width:1440px;height:900px;display:flex;background:#FFFFFF;color:#37352F;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;overflow:hidden">
+<div style="flex:none;width:240px;height:100%"><dc-import name="WebSidebar" role="admin" active="chiendich" height="900" badge="6" hint-size="240px,900px"></dc-import></div>
+<div style="flex:1;min-width:0;height:100%;display:flex;flex-direction:column"><dc-import name="WebTopbar" crumbs="Frego / Chiến dịch" note="" hint-size="100%,45px"></dc-import>
+<main style="flex:1;min-height:0;overflow-y:auto;padding:20px 48px 28px;display:flex;flex-direction:column;gap:20px">
+<header style="flex:none;display:flex;align-items:flex-end;justify-content:space-between;gap:24px"><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><h1 style="margin:0;font-size:28px;font-weight:700;line-height:1.25;letter-spacing:-0.4px">Chiến dịch</h1><p style="margin:0;font-size:14px;line-height:1.5;color:#73726E">Mọi chiến dịch voucher tài trợ trên hệ thống. Frego có thể tạm dừng ngay chiến dịch có vấn đề, doanh nghiệp được báo qua email.</p></div><div style="flex:none;display:flex;align-items:center;gap:8px"></div></header><div style="flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));box-shadow:inset 0 0 0 1px #E9E9E7;border-radius:6px;background:#FFFFFF"><div style="min-width:0"><dc-import name="WebStatCard" label="Đang chạy" value="38" sub="của 26 doanh nghiệp" delta="" tone="good" hint-size="100%,96px"></dc-import></div><div style="min-width:0;border-left:1px solid #E9E9E7"><dc-import name="WebStatCard" label="Mã đã tặng tháng này" value="12.960" sub="cho người hay đến gần quán" delta="" tone="good" hint-size="100%,96px"></dc-import></div><div style="min-width:0;border-left:1px solid #E9E9E7"><dc-import name="WebStatCard" label="Mã tài trợ đã dùng" value="4.120" sub="32% số mã đã tặng" delta="+11%" tone="good" hint-size="100%,96px"></dc-import></div><div style="min-width:0;border-left:1px solid #E9E9E7"><dc-import name="WebStatCard" label="Sắp hết ngân sách" value="4" sub="dưới 10% ngân sách còn lại" delta="" tone="good" hint-size="100%,96px"></dc-import></div></div><section aria-label="Danh sách chiến dịch" style="min-width:0;display:flex;flex-direction:column"><dc-import name="WebTabs" items="{{ fItems }}" label="Danh sách chiến dịch" toolbar="{{ true }}" hint-size="100%,35px"></dc-import><dc-import name="WebTable" cols="{{ cols }}" rows="{{ rows }}" caption="Chiến dịch trên hệ thống" flush="{{ true }}" hint-size="100%,420px"></dc-import><p style="margin:10px 0 0;font-size:13px;color:#73726E">Hiển thị 8 trong 47 chiến dịch. Chiến dịch chờ duyệt xử lý ở mục Duyệt.</p></section><dc-import name="WebCallout" text="Frego tự dừng chiến dịch khi ví doanh nghiệp hết tiền, hoặc khi từ 10 người báo mã không dùng được trong 24 giờ. Mã đã phát vẫn dùng được đến hết hạn." tone="grey" icon="info" hint-size="100%,46px"></dc-import>
+</main></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const v = {};
+    const f = s.f || 'all';
+    v.fItems = [{"k": "all", "label": "Tất cả", "count": "47", "icon": "table"}, {"k": "running", "label": "Đang chạy", "count": "38", "icon": ""}, {"k": "pending", "label": "Chờ duyệt", "count": "4", "icon": ""}, {"k": "paused", "label": "Tạm dừng", "count": "2", "icon": ""}, {"k": "stopped", "label": "Frego dừng", "count": "1", "icon": ""}].map((t) => ({ label: t.label, count: t.count, icon: t.icon, on: f === t.k, pick: () => this.setState({ f: t.k }) }));
+    const all = [{"st": "running", "row": [{"text": "Khách chiều quanh Chợ Bến Thành", "sub": "Cà phê Mây", "strong": true}, {"text": "Grab ô tô 4 chỗ · −20.000đ", "logo": "grab"}, "500 m", "312 / 980", {"text": "2.824.000đ", "muted": false}, {"text": "Đang chạy", "status": "green"}]}, {"st": "running", "row": [{"text": "Bún trưa văn phòng", "sub": "Quán bún Ngõ Nhỏ", "strong": true}, {"text": "Grab xe máy · −10.000đ", "logo": "grab"}, "1 km", "180 / 620", {"text": "3.660.000đ", "muted": false}, {"text": "Đang chạy", "status": "green"}]}, {"st": "running", "row": [{"text": "Bún tối cuối tuần", "sub": "Quán bún Ngõ Nhỏ", "strong": true}, {"text": "Be xe máy · −10.000đ", "logo": "be"}, "1 km", "71 / 240", {"text": "1.077.000đ", "muted": false}, {"text": "Đang chạy", "status": "green"}]}, {"st": "running", "row": [{"text": "Bánh sáng", "sub": "Tiệm bánh Mộc", "strong": true}, {"text": "Be xe máy · −10.000đ", "logo": "be"}, "700 m", "198 / 700", {"text": "426.000đ", "muted": false}, {"text": "Sắp hết ngân sách", "status": "amber"}]}, {"st": "running", "row": [{"text": "Trà sáng", "sub": "Tiệm trà Sen", "strong": true}, {"text": "Be xe máy · −10.000đ", "logo": "be"}, "300 m", "143 / 520", {"text": "1.141.000đ", "muted": false}, {"text": "Đang chạy", "status": "green"}]}, {"st": "paused", "row": [{"text": "Xe máy cuối tuần", "sub": "Cà phê Mây", "strong": true}, {"text": "Be xe máy · −10.000đ", "logo": "be"}, "500 m", "74 / 260", {"text": "—", "muted": true}, {"text": "Tạm dừng", "status": "grey"}]}, {"st": "pending", "row": [{"text": "Khai trương món mới", "sub": "Cà phê Mây", "strong": true}, {"text": "Green SM xe máy · −15.000đ", "logo": "gsm"}, "800 m", "—", {"text": "3.000.000đ", "muted": false}, {"text": "Chờ duyệt", "status": "amber"}]}, {"st": "stopped", "row": [{"text": "Ưu đãi Noel", "sub": "Tiệm nail Xinh", "strong": true}, {"text": "Grab xe máy · −10.000đ", "logo": "grab"}, "500 m", "41 / 300", {"text": "—", "muted": true}, {"text": "Dừng vì bị báo lỗi", "status": "red"}]}];
+    v.rows = all.filter((r) => f === 'all' || r.st === f).map((r) => r.row);
+    v.cols = [{"label": "Chiến dịch", "w": "minmax(0,1.3fr)"}, {"label": "Ưu đãi", "w": "minmax(0,1.1fr)", "type": "text"}, {"label": "Vùng", "w": "80px", "type": "text"}, {"label": "Mã dùng / tặng", "align": "right", "w": "130px"}, {"label": "Ngân sách còn", "align": "right", "w": "130px", "type": "money"}, {"label": "Trạng thái", "w": "180px"}];
+    return v;
+  }
+}
+</script>
+</body>
+</html>

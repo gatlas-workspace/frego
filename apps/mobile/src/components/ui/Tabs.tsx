@@ -20,14 +20,20 @@ export interface TabsProps<K extends string = string> {
   onChange: (key: K) => void;
   /** Tên nhóm cho trình đọc màn hình (design `label`, VD "Lọc thông báo", "Loại xe"). */
   accessibilityLabel: string;
+  /**
+   * Vai: `tab` (mặc định: tablist/tab, `aria-selected`) · `radio` (radiogroup/radio, `aria-checked`) cho nút phân đoạn chọn
+   * một chế độ, không đổi khung nội dung (V32-KhamPhaHanhTrinh "Ghi đường khám phá").
+   */
+  role?: 'tab' | 'radio';
   style?: StyleProp<ViewStyle>;
 }
 
 /** UiTabs: tab phân đoạn trên rãnh xám, ô chọn nền trắng nổi nhẹ. */
-export function Tabs<K extends string = string>({ items, value, onChange, accessibilityLabel, style }: TabsProps<K>) {
+export function Tabs<K extends string = string>({ items, value, onChange, accessibilityLabel, role = 'tab', style }: TabsProps<K>) {
+  const radio = role === 'radio';
   return (
     <View
-      accessibilityRole="tablist"
+      accessibilityRole={radio ? 'radiogroup' : 'tablist'}
       accessibilityLabel={accessibilityLabel}
       style={[{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: radius.block, backgroundColor: colors.track }, style]}
     >
@@ -39,10 +45,10 @@ export function Tabs<K extends string = string>({ items, value, onChange, access
           <Pressable
             key={t.key}
             onPress={() => onChange(t.key)}
-            accessibilityRole="tab"
+            accessibilityRole={radio ? 'radio' : 'tab'}
             accessibilityLabel={text}
-            accessibilityState={{ selected: on }}
-            aria-selected={on}
+            accessibilityState={radio ? { checked: on } : { selected: on }}
+            {...(radio ? { 'aria-checked': on } : { 'aria-selected': on })}
             style={({ pressed }) => [
               {
                 flex: 1,
