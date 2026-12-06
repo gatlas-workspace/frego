@@ -3527,3 +3527,56 @@ Mỗi bước có bước kiểm tra riêng. Bước 1 và 2 đi cùng nhau (CF3
 - Khối front-end: "dựng toàn bộ front-end v3.2 trước", mục "Đã chốt" (dữ liệu, git) và "Nguyên tắc thành phần".
 - Bảng `pois`: `supabase/migrations/20261204001400_explore.sql`. Nơi dùng: `packages/core/src/services/explore.ts`. Cách vẽ: `docs/design/v32/DECISIONS.md` #34, #35, #38, #39.
 - Quyết định liên quan (`docs/decisions/README.md`): CF39 (sửa cả `memory.ts` lẫn SQL), B3 (migration production hỏi trước, bấm tay).
+
+# Kế hoạch: Chỉ đường trong app + avatar chạy theo tuyến (Khám phá, Đặt xe) — CHỜ DUYỆT (2026-12-06)
+
+Chủ sản phẩm yêu cầu ngày 2026-12-06: bấm "Chỉ đường" ở tấm chi tiết Khám phá thì vẽ tuyến từ vị trí hiện tại tới nơi đã chọn, giống bản đồ Đặt xe, thay vì mở Google Maps ngay; kèm hiệu ứng avatar của người dùng chạy từ từ dọc tuyến tới điểm đến, áp dụng cả ở Đặt xe.
+
+## Hiện trạng (kiểm 2026-12-06, số dòng để tham khảo)
+- **Chỉ đường đang mở Google Maps** là quyết định đã chốt: `docs/design/v32/DECISIONS.md` #20, #26; `docs/progress.md` (canvas `1796404421-1fcf`: "Khi code app: nút Chỉ đường mở app bản đồ của máy"); khối v3.2 (`lib/openMaps.ts`, chưa làm). Code: `apps/mobile/src/app/(tabs)/kham-pha.tsx` (`onDirections` = `Linking.openURL` Google Maps); cùng kiểu ở `ShopOfferCard.tsx`, `MeetupParts.tsx` (Rủ bạn), không đổi trong khối này.
+- **Hiệu ứng avatar chạy theo tuyến chưa từng được ghi** trong `docs/`. Gần nhất: "xe chạy 900 ms" nằm trong "Bỏ khỏi danh sách (đã cân nhắc, không làm)" của phụ lục chuyển động v3.1 (đã thay thế). Đã có trên canvas V32 (chưa code): đường tuyến "tự vẽ" 300 ms (`.draw`) và ghim đích "rơi" 240 ms (`.drop`) ở V32-BanDoChuyen, V32-SoGia, V32-GanVoucher. Luật chung: không vòng lặp vô hạn, khoảnh khắc hiếm tối đa 1,2 s chạy 1 lần, giảm chuyển động thì vẽ sẵn (GUIDE.md "Chuyển động"; khối v3.1 §5).
+- **Tìm đường** (`packages/core/src/routing.ts`): Valhalla (`motor_scooter` | `auto`, không có đi bộ), 5 s, lỗi trả `null` thì nơi gọi vẽ đường thẳng nét đứt (`source: 'estimate'`). Máy chủ `EXPO_PUBLIC_ROUTING_URL`, mặc định FOSSGIS công cộng (1 lượt/giây, chỉ để thử). `router` chỉ nằm trong `createUserService`; chưa có hàm công khai tìm đường giữa 2 điểm bất kỳ (`routeLine` cần một `TripPlan`).
+- **Bản đồ Đặt xe** `components/map/MapSurface(.web).tsx`: vẽ tuyến 2 lớp (trắng 10 + tím 5), ghim đi/đến (`markers.tsx`), khớp khung `fitPoints`. Không có gì chạy dọc tuyến. Dùng ở `chuyen/ban-do.tsx` (Bản đồ chuyến), `MapHeader.tsx` (So giá, Gắn voucher), `TripMapBackdrop.tsx` (nền tĩnh quang-cao, mo-app).
+- **Bản đồ Khám phá** `components/explore/ExploreMap(.web).tsx`: chưa vẽ polyline; `ExploreMapHandle` chỉ có `focus`, `zoomIn`. Vị trí `me` từ `useExploreLocation` (lấy 1 lần; theo dõi liên tục chỉ khi đã đồng ý ghi khám phá). Ghim trên web là lớp RN-Web đặt theo `latLngToContainerPoint`; native là `Marker` của react-native-maps (cần `tracksViewChanges` khi đổi hình).
+- **Chuyển động**: chỉ `Animated` + `PanResponder`, không có `react-native-reanimated` (quyết định giữ ở L2). `useReducedMotion()` trong `components/motion`.
+- **Avatar**: `Profile.avatarUrl` + `initials` (`getMe()`), thành phần `ui/Avatar` (36–76, `ring`). Khách (chưa đăng nhập) không có hồ sơ.
+- **Chưa có hàm** lấy điểm nằm trên tuyến theo tỷ lệ quãng đường (cần cho avatar chạy).
+
+## Câu cần chủ sản phẩm chốt
+1. **Google Maps còn không?** Đề xuất: chế độ chỉ đường trong app có thêm nút phụ "Mở Google Maps" (app không dẫn đường từng ngã rẽ). Sửa DECISIONS #20.
+2. **Tuyến theo phương tiện nào?** Đề xuất: xe máy (`motor_scooter`, giống Đặt xe, có sẵn). Đi bộ cần thêm costing `pedestrian`, để sau.
+3. **Avatar chạy bao lâu, mấy lần, tới nơi thì sao?** Đề xuất: chạy 1 lần mỗi khi vẽ tuyến mới, 2,4 s, chậm dần lúc đầu và cuối; tới nơi thì dừng ở điểm đích, có nút nhỏ "Xem lại" để chạy lại. Vượt luật tối đa 1,2 s vì yêu cầu "chạy từ từ". Giảm chuyển động: avatar đứng sẵn ở điểm xuất phát, không chạy.
+4. **Đặt xe chạy hiệu ứng ở đâu?** Đề xuất: Bản đồ chuyến (`ban-do.tsx`) và đầu So giá/Gắn voucher (`MapHeader`), mỗi tuyến mới chạy 1 lần; không chạy trên nền tĩnh quang-cao, mo-app. Ở Đặt xe avatar chạy từ điểm đón (không phải GPS).
+5. **Chưa cho quyền vị trí** (hoặc từ chối): đề xuất hiện thẻ xin quyền như Khám phá; vẫn từ chối thì mở Google Maps như cũ.
+6. **Khách chưa đăng nhập**: avatar là chấm tím có icon người (không có ảnh, chữ cái).
+7. **Vẽ canvas trước** (bảng mới `V32-KhamPhaChiDuong`: tấm chỉ đường có quãng đường, thời gian, nút Đặt xe + Mở Google Maps, nhãn "Đường ước tính" khi không tìm được đường) rồi mới code, như QT 14? Đề xuất: có.
+8. **Đường tuyến tự vẽ** (`.draw` 300 ms có sẵn trên canvas, chưa code) làm luôn trong khối này, chạy trước avatar? Đề xuất: có.
+
+## Phạm vi
+- Gồm: Chỉ đường trong app ở tấm chi tiết Khám phá (5b, 5c); avatar chạy theo tuyến ở Khám phá và Đặt xe (theo câu 4); đường tự vẽ; bảng canvas mới; quyết định mới thay #20.
+- Không gồm: dẫn đường từng ngã rẽ, theo dõi vị trí trong lúc đi, tuyến đi bộ, Chỉ đường ở Ví voucher và Rủ bạn (vẫn Google Maps), thư viện mới (không thêm reanimated).
+- Quyền riêng tư: toạ độ vị trí hiện tại gửi tới máy chủ tìm đường (như Đặt xe đang làm); không lưu tuyến (giữ cam kết "không lưu đường đi" của Khám phá).
+
+## Các bước
+1. **Core** (`packages/core`): `geo.ts` thêm `polylineLengthM(coords)` và `pointAlong(coords, t)` (t 0..1 theo quãng đường). Dịch vụ người dùng thêm `routeBetween(from, to, vehicle)` trả `{ coords, km, minutes, source }`, dùng chung bộ nhớ đệm `roadRoute`; lỗi thì đường thẳng `estimate` với số từ `estimateRoute`. Vitest cho cả hai (tuyến 1 điểm, 2 điểm trùng, t ngoài 0..1, đường dài).
+2. **Hiệu ứng dùng chung** (`components/map/useTravel.ts`): `Animated.Value` 0 tới 1 (JS driver, vì toạ độ bản đồ không chạy native), mỗi khung lấy `pointAlong`; `key` đổi thì chạy lại; giảm chuyển động thì không chạy. Thành phần `TravelerMarker` (Avatar 36 có `ring`, bóng nhẹ; khách là chấm tím icon người).
+3. **Khám phá, bản đồ**: `ExploreMapProps` thêm `route` (`TripRouteLine`) và `traveler`; handle thêm `fitRoute(coords, bottomInset)`. Web: `Polyline` Leaflet (cùng kiểu MapSurface) + `Placed` cho avatar. Native: `Polyline` + `Marker` avatar (`tracksViewChanges` khi ảnh đang tải và trong lúc chạy).
+4. **Khám phá, màn**: bấm Chỉ đường thì sang trạng thái chỉ đường (đang tải: nút quay; xong: vẽ tuyến, khớp khung trên phần bản đồ không bị tấm che, chạy hiệu ứng). Tấm đổi nội dung theo bảng canvas (câu 7): "Xe máy · 2,3 km · khoảng 9 phút" (có nhãn cho trình đọc màn hình), nút Đặt xe + Mở Google Maps (câu 1), nút Xem lại (câu 3). Quay lại, đổi ghim, đóng tấm thì bỏ tuyến. Chưa có quyền vị trí: câu 5.
+5. **Đặt xe**: `MapSurface` thêm `traveler` (bật ở các chỗ theo câu 4) và đường tự vẽ khi có tuyến mới. Không đổi hành vi khớp khung hiện có.
+6. **Tài liệu**: DECISIONS (thay phần Chỉ đường của #20; ghi luật chuyển động mới), canvas (câu 7), progress, gotcha nếu có.
+
+## Rủi ro
+- FOSSGIS công cộng 1 lượt/giây và có lúc chậm: bộ nhớ đệm theo cặp điểm + khoá nút khi đang tải; lỗi thì đường ước tính nét đứt có ghi rõ.
+- Native: đổi `coordinate` của `Marker` mỗi khung trên Android có thể giật (marker là ảnh chụp). Giảm còn khoảng 30 lần/giây, chỉ bật `tracksViewChanges` lúc chạy; cần thử máy thật. Web đã có lớp đặt ghim theo pixel nên mượt hơn.
+- Vị trí `me` có thể cũ (khi chưa đồng ý ghi khám phá chỉ lấy 1 lần): lấy lại vị trí ngay khi bấm Chỉ đường.
+- Hiệu ứng 2,4 s đi ngược luật tối đa 1,2 s: cần chủ sản phẩm chấp nhận (câu 3).
+
+## Tiêu chí xong
+- Vitest cho `pointAlong`, `polylineLengthM`, `routeBetween`; `pnpm test`, `typecheck`, `lint` đạt.
+- Thử `localhost:8081/kham-pha` (390×844): bấm Chỉ đường thấy tuyến, avatar chạy 1 lần tới đích, Xem lại chạy lại, đổi ghim bỏ tuyến, giảm chuyển động thì không chạy; Bản đồ chuyến Đặt xe có avatar chạy theo câu 4; console không lỗi.
+- Ghi rõ phần chưa kiểm: iPhone/Android thật (marker chạy), trình duyệt Zalo/Facebook.
+
+## Liên quan
+- `packages/core/src/routing.ts`, `services/user.ts` (`roadRoute`, `routeLine`), `geo.ts`.
+- `apps/mobile/src/components/map/*` (MapSurface, markers, `fitPoints`), `components/explore/*` (ExploreMap, mapTypes, PlaceDetail, ExploreSheet).
+- DECISIONS #20, #26, #42; GUIDE.md "Chuyển động"; khối v3.1 §5 và phụ lục chuyển động (đã thay thế, chỉ để tham khảo luật).
