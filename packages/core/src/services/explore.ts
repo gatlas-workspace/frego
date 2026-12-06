@@ -503,7 +503,7 @@ export function nearSummary(pins: Pick<ExplorePin, 'type' | 'liked' | 'lat' | 'l
 }
 
 /**
- * Khung nhìn quá rộng (nhiều quận) → app ẩn ghim và nhắc phóng gần (ngưỡng = 900 ô cạnh 150 m, khoảng 4×8 km; giữ đo
+ * Khung nhìn quá rộng (nhiều quận) → app chỉ hiện ghim nơi đã thích (DECISIONS #39) và nhắc phóng gần (ngưỡng = 900 ô cạnh 150 m, khoảng 4×8 km; giữ đo
  * bằng ô 150 m khi ô khám phá đổi sang 10 m). Lớp ô lục giác vẫn vẽ, gộp thành ô lớn hơn (`hexGridFor`, 06/12/2026).
  */
 export const EXPLORE_MAX_CELLS = 900;
@@ -671,7 +671,8 @@ export function createExploreService(db: Db, opts: ExploreServiceOptions = {}) {
     async pins(bounds: Bounds, filter: ExploreFilter = 'all'): Promise<ExplorePin[]> {
       const [shopMap, poiRows, favs, bizRows, visitsOf] = await Promise.all([
         shops(),
-        filter === 'deals'
+        // Phóng xa (app chỉ hiện nơi đã thích, DECISIONS #39): không tải địa điểm thường; vòng nơi đã thích bên dưới đủ.
+        filter === 'deals' || (filter === 'liked' && isZoomedOut(bounds))
           ? Promise.resolve([] as Poi[])
           : db.list('pois', { between: { lat: [bounds.south, bounds.north], lng: [bounds.west, bounds.east] }, limit: 400 }),
         myFavorites(),

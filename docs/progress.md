@@ -596,3 +596,10 @@ Luồng: B (front-end). Nhánh cục bộ `dong-bo-may`, commit 1da0eeb (canvas)
 - `pins.tsx` (`POI_NAME`), `mapPois.web.ts` (lớp tên nền `Noto Sans Regular` 10, lớp chắn cùng cỡ), `mapTypes.ts` (ước lượng bề rộng tên 5,5 px một ký tự).
 - Đã thử trên `localhost:8081/kham-pha` (375×812): tên ghim Frego 10 px nét 400 màu `#5F6368`, tên nền cùng kiểu, tự xuống dòng; console không lỗi. typecheck, lint đạt.
 - Chưa kiểm: bản app native (dùng chung `PoiPin`), máy thật.
+
+## 2026-12-06 · Khám phá: nơi đã lưu hiện cả khi phóng xa
+
+- Chủ sản phẩm yêu cầu nơi đã lưu vẫn hiện khi thu nhỏ tới cả nước. Ghi `DECISIONS.md` #39.
+- `kham-pha.tsx`: phóng xa thì tải `pins(bounds, 'liked')` thay vì ẩn ghim; `explore.ts`: lọc "liked" ở khung nhìn rộng không tải bảng `pois`. Test mới "phóng xa cả nước" (272 test).
+- Đã thử trên `localhost:8081/kham-pha` (390×844, tài khoản DEMO Minh Anh đặt tạm rồi trả lại phiên khách): mức 6 và 9 còn 3 nơi đã lưu (Bảo tàng Mỹ thuật, Công viên 23/9, Cà phê Mây); console không lỗi.
+- Còn: ghim chồng nhau khi phóng xa chưa gộp; bản app native chưa thử.

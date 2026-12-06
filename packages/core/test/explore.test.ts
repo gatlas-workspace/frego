@@ -24,6 +24,7 @@ import {
   hexGridFor,
   hexLevelSize,
   inHours,
+  isZoomedOut,
   LEGACY_HEX_SIZE_M,
   likeText,
   migrateLegacyCells,
@@ -242,6 +243,19 @@ describe('bản đồ Khám phá', () => {
     const cafe = await ex.pins(Q1, 'cafe');
     expect(cafe.some((p) => p.ref === 'poi:cc-42-nguyen-hue')).toBe(true);
     expect(cafe.some((p) => p.ref === 'poi:cv-23-9')).toBe(false);
+  });
+
+  it('phóng xa cả nước: vẫn có mọi nơi đã thích (kể cả ngoài TP.HCM), không có nơi chưa thích', async () => {
+    const { ex } = setup();
+    const VN = { north: 23.4, south: 8.4, west: 102.1, east: 109.5 };
+    expect(isZoomedOut(VN)).toBe(true);
+    const hn = await ex.like(null, { name: 'Nhà bạn ở Hà Nội', address: 'Phố Huế, Hà Nội', lat: 21.0151, lng: 105.8516 });
+    const pins = await ex.pins(VN, 'liked');
+    expect(pins.every((p) => p.liked)).toBe(true);
+    const refs = pins.map((p) => p.ref);
+    expect(refs).toEqual(expect.arrayContaining(['biz:biz-cafe-may', 'poi:bt-my-thuat', 'poi:cv-23-9', hn]));
+    expect(new Set(refs).size).toBe(refs.length);
+    expect(pins.find((p) => p.ref === 'poi:cv-23-9')).toMatchObject({ type: 'place', icon: 'tree' });
   });
 
   it('khách xem được bản đồ, chưa thích gì; thả tim cần đăng nhập', async () => {

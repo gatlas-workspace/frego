@@ -121,13 +121,19 @@ export default function KhamPhaScreen() {
   const opened = useOpenedCells();
 
   const zoomedOut = bounds ? isZoomedOut(bounds) : false;
+  // Phóng xa (nhiều quận tới cả nước): chỉ hiện nơi đã thích, ở mọi mức phóng (chủ sản phẩm 06/12/2026, DECISIONS #39).
+  const pinFilter: ExploreFilter = zoomedOut ? 'liked' : filter;
   const pins = useQuery({
-    queryKey: [EXPLORE_QK, 'pins', boundsKey(bounds), filter],
-    queryFn: () => ex.pins(bounds!, filter),
-    enabled: !!bounds && !zoomedOut,
+    queryKey: [EXPLORE_QK, 'pins', boundsKey(bounds), pinFilter],
+    queryFn: () => ex.pins(bounds!, pinFilter),
+    enabled: !!bounds,
     placeholderData: keepPreviousData,
   });
-  const pinList = useMemo(() => (zoomedOut ? [] : (pins.data ?? [])), [pins.data, zoomedOut]);
+  // Dữ liệu cũ (giữ trong lúc tải) có thể còn ghim chưa thích: lọc lại khi phóng xa.
+  const pinList = useMemo(() => {
+    const all = pins.data ?? [];
+    return zoomedOut ? all.filter((p) => p.liked) : all;
+  }, [pins.data, zoomedOut]);
   // Nơi đang mở vẽ bằng ghim đang chọn; ẩn ghim thường của nó. Nơi chạm trên nền bản đồ mở bằng mã dài "geo:…|tên",
   // lưu xong thì ghim yêu thích mang mã ngắn "geo:lat,lng" (phần trước dấu "|").
   const mapPins = useMemo(() => {
@@ -329,7 +335,6 @@ export default function KhamPhaScreen() {
         onBoundsChange={setBounds}
         fog={fogOn && !(needLocation && loc.status === 'denied') ? opened : null}
         fogHidden={nearOpen}
-        hidePins={zoomedOut}
       />
 
       {/* Thanh trên: thẻ trạng thái (mở tấm Quanh đây) + lớp ô + bản đồ của bạn + chip lọc. Ẩn khi tấm mở. */}
@@ -416,7 +421,7 @@ export default function KhamPhaScreen() {
               kind="peek"
               icon="zoomIn"
               title="Phóng gần hơn để xem quán và địa điểm"
-              sub="Frego chỉ tải nơi trong khu bạn đang xem."
+              sub="Đang phóng xa: chỉ hiện nơi bạn đã lưu."
               onPress={() => mapRef.current?.zoomIn()}
             />
           ) : empty ? (
