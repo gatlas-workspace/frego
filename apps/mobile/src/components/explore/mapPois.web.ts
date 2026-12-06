@@ -12,6 +12,7 @@ import type { LatLng } from '@frego/core';
 import { POI_KIND_ICON, POI_OSM_CLASS_KIND, basePoiDuplicates, icons, poiKindOfOsm, type PoiKind } from '@frego/core';
 import type { ExpressionSpecification, FilterSpecification, Map as GlMap } from 'maplibre-gl';
 import { colors } from '@/theme/tokens';
+import { VI_NAME } from '../map/BaseLayer.web';
 import { POI_DOT } from './pins';
 import type { MapPoi } from './mapTypes';
 
@@ -184,7 +185,7 @@ export function addMapPoiLayer(gl: GlMap, marks: FregoMark[]) {
       layout: {
         'icon-image': byKind(iconId),
         'icon-size': 1,
-        'text-field': ['coalesce', ['get', 'name'], ['get', 'name:latin']],
+        'text-field': VI_NAME,
         // Tên 10 px nét thường (DECISIONS #38), cùng cỡ và màu với tên ghim Frego chưa thích (`POI_NAME`).
         'text-font': ['Noto Sans Regular'],
         'text-size': POI_TEXT,
@@ -268,8 +269,9 @@ function dupMarks(gl: GlMap, marks: FregoMark[]): FregoMark[] {
   for (const f of gl.querySourceFeatures('openmaptiles', { sourceLayer: 'poi', filter: ['has', 'name'] })) {
     if (f.geometry.type !== 'Point') continue;
     const [lng, lat] = f.geometry.coordinates as [number, number];
-    const props = f.properties as { name?: string; 'name:latin'?: string };
-    pois.push({ name: props.name || props['name:latin'] || '', lat, lng });
+    const props = f.properties as { name?: string; 'name:vi'?: string; 'name:latin'?: string };
+    // Cùng thứ tự với chữ đang vẽ (`VI_NAME`).
+    pois.push({ name: props['name:vi'] || props['name:latin'] || props.name || '', lat, lng });
   }
   return basePoiDuplicates(pins, pois).map((p) => ({ lat: p.lat, lng: p.lng, kind: 'dup' as const, name: '' }));
 }
@@ -323,8 +325,9 @@ export function mapPoiAt(gl: GlMap, at: LatLng): MapPoi | null {
   for (const f of hits) {
     if (f.geometry.type !== 'Point') continue;
     const [lng, lat] = f.geometry.coordinates as [number, number];
-    const props = f.properties as { name?: string; 'name:latin'?: string; class?: string; subclass?: string };
-    const name = (props.name || props['name:latin'] || '').trim();
+    const props = f.properties as { name?: string; 'name:vi'?: string; 'name:latin'?: string; class?: string; subclass?: string };
+    // Tên trong tấm chi tiết giống chữ trên bản đồ (`VI_NAME`).
+    const name = (props['name:vi'] || props['name:latin'] || props.name || '').trim();
     if (!name) continue;
     const q = gl.project([lng, lat]);
     const d = (q.x - p.x) ** 2 + (q.y - p.y) ** 2;

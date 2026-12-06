@@ -603,3 +603,10 @@ Luồng: B (front-end). Nhánh cục bộ `dong-bo-may`, commit 1da0eeb (canvas)
 - `kham-pha.tsx`: phóng xa thì tải `pins(bounds, 'liked')` thay vì ẩn ghim; `explore.ts`: lọc "liked" ở khung nhìn rộng không tải bảng `pois`. Test mới "phóng xa cả nước" (272 test).
 - Đã thử trên `localhost:8081/kham-pha` (390×844, tài khoản DEMO Minh Anh đặt tạm rồi trả lại phiên khách): mức 6 và 9 còn 3 nơi đã lưu (Bảo tàng Mỹ thuật, Công viên 23/9, Cà phê Mây); console không lỗi.
 - Còn: ghim chồng nhau khi phóng xa chưa gộp; bản app native chưa thử.
+
+## 2026-12-06 · Bản đồ web: tên địa danh tiếng Việt
+
+- Chủ sản phẩm thấy tên nước khác không cùng ngôn ngữ (chữ Thái, Lào, Khmer). Ghi `DECISIONS.md` #40.
+- `BaseLayer.web.tsx`: `VI_NAME` = `name:vi` → `name:latin` → `name` cho mọi lớp chữ của nền; `mapPois.web.ts` dùng cùng thứ tự cho tên điểm nền, tên trong tấm chi tiết và dò điểm trùng ghim Frego.
+- Đã thử trên `localhost:8081/kham-pha`: mức 6 hiện "Thái Lan", "Lào", "Campuchia", "Viêng Chăn", "Phnôm Pênh", "Băng Cốc"; mức 16 tên đường Quận 1 vẫn tiếng Việt, không còn chữ ngoài Latin. typecheck, lint đạt.
+- Còn: vài tên `name:vi` của OSM là tên cũ ("Tân Gia Ba", "Ngưỡng Quang").

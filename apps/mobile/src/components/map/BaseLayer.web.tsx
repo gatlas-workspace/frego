@@ -4,7 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import './map.css';
 import L from 'leaflet';
 import { maplibreGL } from '@maplibre/maplibre-gl-leaflet';
-import { setWorkerUrl, type Map as GlMap } from 'maplibre-gl';
+import { setWorkerUrl, type ExpressionSpecification, type Map as GlMap } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
 import { TileLayer, useMap } from 'react-leaflet';
 import { colors, fontFamily, shadow } from '@/theme/tokens';
@@ -19,6 +19,12 @@ setWorkerUrl(`${window.location.origin}/vendor/maplibre-gl-worker.mjs`);
  */
 const POSITRON_STYLE = 'https://tiles.openfreemap.org/styles/positron';
 const POSITRON_ATTRIBUTION = '<a href="https://openfreemap.org">OpenFreeMap</a> &copy; OpenMapTiles &copy; OpenStreetMap';
+/**
+ * Tên trên nền bản đồ: tiếng Việt (`name:vi` của OSM, vd. "Thái Lan", "Phnôm Pênh", "Biển Đông"), không có thì tên chữ
+ * Latin ("Bangkok"), cuối cùng tên địa phương. Trước 06/12/2026 dùng tên địa phương nên nước khác hiện chữ Thái, Lào,
+ * Khmer, Hán (DECISIONS #40). Trong Việt Nam tên địa phương đã là tiếng Việt nên không đổi.
+ */
+export const VI_NAME = ['coalesce', ['get', 'name:vi'], ['get', 'name:latin'], ['get', 'name']] as ExpressionSpecification;
 /**
  * Dự phòng khi máy không có WebGL: tile raster OSM qua máy chủ cộng đồng OSM Đức (DNS VNPT không phân giải
  * `*.openstreetmap.org`), làm nhạt bằng CSS `.frego-tiles`.
@@ -68,11 +74,11 @@ export function BaseLayer({ attributionBottom = 0, onGl }: { attributionBottom?:
     const layer = maplibreGL({ style: POSITRON_STYLE, attributionControl: false });
     layer.addTo(map);
     const gl = layer.getMaplibreMap();
-    // Kiểu Positron ưu tiên tên tiếng Anh (`name_en`): đổi sang tên địa phương (tiếng Việt có dấu).
+    // Kiểu Positron ưu tiên tên tiếng Anh (`name_en`): đổi sang tên tiếng Việt (`VI_NAME`).
     const vietnamese = () => {
       for (const l of gl.getStyle()?.layers ?? []) {
         if (l.type === 'symbol' && gl.getLayoutProperty(l.id, 'text-field') != null) {
-          gl.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name'], ['get', 'name:latin']]);
+          gl.setLayoutProperty(l.id, 'text-field', VI_NAME);
         }
       }
     };
