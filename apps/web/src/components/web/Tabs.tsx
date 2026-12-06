@@ -52,7 +52,9 @@ export type TabsProps = {
 };
 
 const itemBase =
-  'relative flex h-[34px] items-center gap-1.5 whitespace-nowrap border-0 bg-transparent px-1.5 text-[14px] font-medium no-underline';
+  'relative flex h-[34px] items-center gap-1.5 whitespace-nowrap border-0 bg-transparent px-1.5 text-[14px] font-medium no-underline ' +
+  // Màn cảm ứng: vùng chạm cao thêm 10px phía trên (khung cuộn chừa sẵn chỗ) → 44px, mục nhìn thấy vẫn cao 34.
+  "pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-top-[10px] pointer-coarse:before:bottom-0 pointer-coarse:before:content-['']";
 
 function ItemInner({ item, on }: { item: TabItem; on: boolean }) {
   return (
@@ -85,7 +87,9 @@ export function TabsTool({
   active?: boolean;
 }) {
   const cls = cx(
-    'flex h-7 items-center gap-1 rounded-ctl border-0 bg-transparent px-1.5 text-[14px] no-underline hover:bg-hover',
+    'relative flex h-7 items-center gap-1 rounded-ctl border-0 bg-transparent px-1.5 text-[14px] no-underline hover:bg-hover',
+    // Vùng chạm 44px trên màn cảm ứng, cỡ nhìn thấy giữ 28 (như Button).
+    "pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2 pointer-coarse:before:content-['']",
     active ? 'text-blue-deep' : 'text-ink-2',
   );
   const inner = (
@@ -117,7 +121,12 @@ export function Tabs({ items, active, label, param = 'tab', query, pathname, onC
   const current = active ?? items[0]?.key;
   return (
     <div className={cx('flex w-full flex-none items-end shadow-line-b', className)}>
-      <div role="group" aria-label={label} className="flex min-w-0 items-end gap-0.5 overflow-x-auto pb-px [scrollbar-width:none]">
+      {/* pointer-coarse: chừa 10px phía trên (bù bằng lề âm) để vùng chạm của tab không bị khung cuộn cắt. */}
+      <div
+        role="group"
+        aria-label={label}
+        className="flex min-w-0 items-end gap-0.5 overflow-x-auto pb-px [scrollbar-width:none] pointer-coarse:-mt-[10px] pointer-coarse:pt-[10px]"
+      >
         {items.map((item) => {
           const on = item.key === current;
           const cls = cx(itemBase, on ? 'text-ink' : 'text-ink-2 hover:text-ink');

@@ -9,6 +9,13 @@ import { colors } from '@/theme/tokens';
 /** Chuẩn hóa mã: chữ in hoa, bỏ ký tự lạ, tối đa 10. */
 export const cleanReferralCode = (t: string) => t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
 
+/**
+ * Câu "không tìm thấy mã" của lệnh kiểm/áp dụng mã kết thúc bằng "Kiểm tra lại chữ và số." — mỗi màn ghép thêm gợi ý
+ * riêng của bảng (V32-ThongTin: "hoặc nhập sau ở Giới thiệu bạn bè…", V32-GioiThieu: "ví dụ LAN7QX"). Câu khác giữ nguyên.
+ */
+export const referralNotFoundMessage = (message: string, tail: string) =>
+  message.replace(/Kiểm tra lại chữ và số\.$/, `Kiểm tra lại chữ và số, ${tail}.`);
+
 export type ReferralCheck = { state: 'empty' | 'typing' | 'checking' } | { state: 'ok'; ownerName: string } | { state: 'bad'; message: string };
 
 /**
@@ -43,13 +50,15 @@ export interface ReferralCodeInputProps {
   check: ReferralCheck;
   /** Dòng gợi ý khi chưa gõ. */
   hint?: string;
+  /** Gợi ý ghép sau câu lỗi "không tìm thấy mã" (xem `referralNotFoundMessage`). */
+  notFoundTail?: string;
 }
 
 /**
  * Ô "Mã giới thiệu · nếu có" của V32-ThongTin: chữ mã in hoa giãn chữ; mã đúng thì dấu tích xanh và khối xanh có vật 3D
  * "Mã của … Bạn nhận 100 điểm…"; mã sai thì lỗi `.st-err` dưới ô.
  */
-export function ReferralCodeInput({ value, onChange, check, hint }: ReferralCodeInputProps) {
+export function ReferralCodeInput({ value, onChange, check, hint, notFoundTail }: ReferralCodeInputProps) {
   const ok = check.state === 'ok';
   return (
     <View style={{ gap: 8 }}>
@@ -66,7 +75,7 @@ export function ReferralCodeInput({ value, onChange, check, hint }: ReferralCode
         maxLength={10}
         trailingIcon={ok ? 'check' : undefined}
         trailingIconColor={colors.good}
-        error={check.state === 'bad' ? check.message : undefined}
+        error={check.state === 'bad' ? (notFoundTail ? referralNotFoundMessage(check.message, notFoundTail) : check.message) : undefined}
       />
       <View accessibilityLiveRegion="polite">
         {check.state === 'ok' ? (

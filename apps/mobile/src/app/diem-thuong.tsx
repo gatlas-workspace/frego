@@ -97,7 +97,7 @@ export default function PointsScreen() {
             <StatusRow text={confirmText} actionLabel="Mở Ví" onAction={() => router.dismissTo('/vi?tab=gift')} celebrate={confirmText} />
           ) : null}
 
-          <View style={{ gap: 12 }}>
+          <View style={{ gap: 12, marginTop: 8 }}>
             <T variant="sec" accessibilityRole="header" style={{ paddingHorizontal: 4 }}>
               Đổi điểm lấy voucher
             </T>
@@ -114,7 +114,7 @@ export default function PointsScreen() {
             </View>
           </View>
 
-          <View style={{ gap: 12 }}>
+          <View style={{ gap: 12, marginTop: 8 }}>
             <T variant="sec" accessibilityRole="header" style={{ paddingHorizontal: 4 }}>
               Cách kiếm điểm
             </T>

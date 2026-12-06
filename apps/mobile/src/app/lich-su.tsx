@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import type { TripHistoryItem } from '@frego/core';
-import { FilterChip, StateView, T } from '@/components/ui';
+import { FilterChip, Object3D, StateView, T } from '@/components/ui';
 import { TripCard } from '@/components/screens/wallet/TripCard';
 import { WalletHeader } from '@/components/screens/wallet/WalletHeader';
 import { useApi } from '@/lib/api';
@@ -65,9 +65,10 @@ export default function HistoryScreen() {
                 size="sm"
                 card
                 live
-                object="check"
-                title="Bạn đã báo giá mọi chuyến."
-                text="Chuyến mới dùng mã sẽ hiện ở đây."
+                art={<Object3D name="check" size="card" tile="good" />}
+                text="Bạn đã báo giá mọi chuyến. Chuyến mới dùng mã sẽ hiện ở đây."
+                textVariant="body"
+                style={{ gap: 12 }}
               />
             ) : (
               <StateView kind="empty" size="sm" card object="compass" title="Chưa có chuyến nào." text="Mỗi lần so giá sẽ được lưu ở đây." />

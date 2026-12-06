@@ -215,6 +215,9 @@ function UsedTab({ data }: { data: WalletView }) {
   );
 }
 
+/** Hàng gợi ý `.vt-row` của V32-ViTrong: cao ≥ 68, đệm 12×14. */
+const VT_ROW = { minHeight: 68, paddingVertical: 12 };
+
 /** Tab trống của ví lần đầu (V32-ViTrong): vật phiếu 112, tiêu đề theo tab, ba gợi ý và nút chính "So giá chuyến đầu tiên". */
 function EmptyTab({ tab, publicCount, onPublic }: { tab: Exclude<WalletTab, 'public'>; publicCount: number; onPublic: () => void }) {
   return (
@@ -227,12 +230,12 @@ function EmptyTab({ tab, publicCount, onPublic }: { tab: Exclude<WalletTab, 'pub
         titleVariant="screen"
         textVariant="body"
         text="Khi nơi bạn hay đến nằm gần quán tài trợ, mã sẽ hiện ở đây. Trong lúc chờ, bạn vẫn có thể:"
-        style={{ paddingTop: 4, paddingBottom: 0 }}
+        style={{ paddingTop: 4, paddingBottom: 0, paddingHorizontal: 12 }}
       />
       <ListCard accessibilityLabel="Gợi ý" style={{ borderWidth: 1, borderColor: colors.line }}>
-        <ListRow icon="ticket" title={`Xem ${publicCount} mã công khai`} sub="Mã ngân hàng, ví đang chạy, có ghi nguồn" trail="chev" onPress={onPublic} />
-        <ListRow icon="link" title="Liên kết thẻ, ví" sub="Frego tự gắn mã hợp thẻ của bạn khi so giá" trail="chev" onPress={() => router.push('/lien-ket')} />
-        <ListRow icon="gift" title="Mời bạn bè" sub={`Bạn +${POINTS_RULES.referral.referrer} điểm khi bạn ấy báo giá chuyến đầu`} trail="chev" onPress={() => router.push('/gioi-thieu')} />
+        <ListRow icon="ticket" title={`Xem ${publicCount} mã công khai`} sub="Mã ngân hàng, ví đang chạy, có ghi nguồn" trail="chev" onPress={onPublic} subTone="ink2" style={VT_ROW} />
+        <ListRow icon="link" title="Liên kết thẻ, ví" sub="Frego tự gắn mã hợp thẻ của bạn khi so giá" trail="chev" onPress={() => router.push('/lien-ket')} subTone="ink2" style={VT_ROW} />
+        <ListRow icon="gift" title="Mời bạn bè" sub={`Bạn +${POINTS_RULES.referral.referrer} điểm khi bạn ấy báo giá chuyến đầu`} trail="chev" onPress={() => router.push('/gioi-thieu')} subTone="ink2" style={VT_ROW} />
       </ListCard>
       <Button label="So giá chuyến đầu tiên" onPress={() => router.push('/tim-kiem')} />
     </>
@@ -243,7 +246,14 @@ function EmptyTab({ tab, publicCount, onPublic }: { tab: Exclude<WalletTab, 'pub
 function GuestLocked() {
   return (
     <>
-      <StateView kind="empty" object="gift" title="Đăng nhập để nhận quà riêng" style={{ paddingTop: 4, paddingBottom: 0 }} />
+      <StateView
+        kind="empty"
+        object="gift"
+        halo
+        title="Đăng nhập để nhận quà riêng"
+        titleVariant="screen"
+        style={{ paddingTop: 4, paddingBottom: 0, paddingHorizontal: 12 }}
+      />
       <Panel>
         <CheckList
           items={[

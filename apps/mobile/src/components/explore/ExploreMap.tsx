@@ -4,7 +4,7 @@ import MapView, { Circle, Marker, Polygon, type Region } from 'react-native-maps
 import type { Bounds, ExplorePin, LatLng } from '@frego/core';
 import { colors } from '@/theme/tokens';
 import { RingLabel } from './RingLabel';
-import { fogCells, ringTop, type ExploreMapProps } from './mapTypes';
+import { fogCells, RING_LABEL, ringCorner, type ExploreMapProps } from './mapTypes';
 import { MeDot, PIN_ANCHOR, PinContent, pinKind, SelectedPlacePin, SelectedShopPin } from './pins';
 
 /** Bản app: số ô lục giác tối đa vẽ cùng lúc (mỗi ô là một Polygon gốc). Quá số này thì ẩn lớp ô. */
@@ -27,6 +27,7 @@ export function ExploreMap({
   ref,
   initialCenter,
   me,
+  heading = null,
   ringRadiusM,
   pins,
   selected,
@@ -108,14 +109,19 @@ export function ExploreMap({
             {ringRadiusM > 0 ? (
               <>
                 <Circle center={coord(me)} radius={ringRadiusM} strokeColor={colors.mapNearbyStroke} strokeWidth={1.5} lineDashPattern={[6, 6]} fillColor={colors.mapNearbyFill} />
-                <Marker coordinate={coord(ringTop(me, ringRadiusM))} anchor={{ x: 0.5, y: 0.5 }} tappable={false} tracksViewChanges={false}>
+                {/* Nhãn "1 km" ở góc 45° dưới phải của vòng (`.kp-km`); nhãn đọc của cả vòng đặt ở đây. */}
+                <Marker
+                  coordinate={coord(ringCorner(me, ringRadiusM))}
+                  anchor={{ x: 0.5, y: 0.5 }}
+                  tappable={false}
+                  tracksViewChanges={false}
+                  accessibilityLabel={RING_LABEL}
+                >
                   <RingLabel />
                 </Marker>
               </>
             ) : null}
-            <Marker coordinate={coord(me)} anchor={PIN_ANCHOR.me} tappable={false} tracksViewChanges={false} accessibilityLabel="Vị trí của bạn">
-              <MeDot />
-            </Marker>
+            <MeMarker me={me} heading={heading} />
           </>
         ) : null}
         {hidePins
@@ -123,7 +129,7 @@ export function ExploreMap({
           : pins.filter((p) => p.ref !== selected?.ref).map((p) => <PinMarker key={`${p.ref}:${p.liked}:${p.offeringNow}`} pin={p} onSelect={onSelect} />)}
         {selected ? (
           <Marker
-            key={`sel:${selected.ref}:${selected.liked}`}
+            key={`sel:${selected.ref}:${selected.liked}:${selected.dealFrom ?? ''}`}
             coordinate={coord(selected)}
             anchor={PIN_ANCHOR[selected.kind]}
             zIndex={10}
@@ -132,7 +138,7 @@ export function ExploreMap({
             importantForAccessibility="no-hide-descendants"
           >
             {selected.kind === 'shop' ? (
-              <SelectedShopPin obj3d={selected.obj3d} liked={selected.liked} dim={selected.dim} />
+              <SelectedShopPin obj3d={selected.obj3d} liked={selected.liked} dim={selected.dim} name={selected.name} sub={selected.sub} dealFrom={selected.dealFrom} />
             ) : (
               <SelectedPlacePin obj3d={selected.obj3d} name={selected.name} sub={selected.sub} liked={selected.liked} />
             )}
@@ -163,7 +169,24 @@ function PinMarker({ pin, onSelect }: { pin: ExplorePin; onSelect: (ref: string)
         onSelect(pin.ref);
       }}
     >
+      {/* Lệch bảng có chủ ý: bản app để tên dưới chấm (`.kp-stack`), bảng mặc định tên bên phải (`.kp-poi`, bản web theo bảng).
+          Marker chụp theo khung, Android cắt phần tràn; khung đối xứng sẽ nới vùng chạm sang hai bên. Chờ ghi vào DECISIONS.md. */}
       <PinContent pin={pin} />
+    </Marker>
+  );
+}
+
+/** Chấm vị trí; có hướng la bàn thì thêm nón (`.kp-me`). Google Maps chụp view: đổi hướng thì chụp lại ngắn rồi tắt. */
+function MeMarker({ me, heading }: { me: LatLng; heading: number | null }) {
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    setSettled(false);
+    const t = setTimeout(() => setSettled(true), 300);
+    return () => clearTimeout(t);
+  }, [heading]);
+  return (
+    <Marker coordinate={coord(me)} anchor={PIN_ANCHOR.me} tappable={false} tracksViewChanges={!settled} accessibilityLabel="Vị trí của bạn">
+      <MeDot heading={heading} />
     </Marker>
   );
 }

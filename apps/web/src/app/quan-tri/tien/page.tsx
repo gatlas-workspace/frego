@@ -43,8 +43,8 @@ const recCols: TableColumn[] = [
   { label: 'Hãng xe', w: 'minmax(0,1fr)' },
   { label: 'Frego ghi nhận', align: 'right', w: '140px' },
   { label: 'Hãng xác nhận', align: 'right', w: '140px' },
-  { label: 'Chênh lệch', align: 'right', w: '120px' },
-  { label: 'Tiền giảm phải trả hãng', align: 'right', w: '210px', type: 'money' },
+  { label: 'Chênh lệch', align: 'right', w: '110px' },
+  { label: 'Tiền giảm phải trả hãng', align: 'right', w: '190px', type: 'money' },
   { label: 'Trạng thái', w: '170px' },
 ];
 const invCols: TableColumn[] = [
@@ -190,7 +190,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
                   </span>
                 </div>
                 {run?.errorNotes.length ? (
-                  <Callout tone="red" icon="wallet" text={`${run.errorNotes.join('; ')}. Quán nạp thêm rồi chạy lại dòng lỗi.`} />
+                  <Callout tone="red" icon="wallet" text={`${run.errorNotes.join('; ')}. Quán nạp thêm rồi bấm Chạy lại.`} />
                 ) : null}
               </div>
               <Table cols={dedCols} rows={dedRows} caption="Trừ ví" flush emptyText="Chưa có lần trừ ví nào." />

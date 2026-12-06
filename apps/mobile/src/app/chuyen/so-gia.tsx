@@ -3,12 +3,13 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Redirect, router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { formatDiscount, formatTime, formatVnd, selectedOffers, VEHICLE_TABS, type PriceRow, type Selection } from '@frego/core';
+import Svg, { Path } from 'react-native-svg';
+import { autoPromoLabel, formatDiscount, formatTime, formatVnd, selectedOffers, VEHICLE_TABS, type PriceRow, type Selection } from '@frego/core';
 import {
   Button,
   Chip,
+  Icon,
   ListRow,
-  Object3D,
   Price,
   Selectable,
   Sheet,
@@ -28,7 +29,8 @@ import { TripMeta } from '@/components/screens/flow/TripMeta';
 import { useOpenProvider } from '@/components/screens/flow/useOpenProvider';
 import { useApi } from '@/lib/api';
 import { useTripFlow } from '@/lib/trip-flow';
-import { colors, elevation, radius, space } from '@/theme/tokens';
+import { svgHidden } from '@/components/ui/a11y';
+import { colors, elevation, iconSize, radius, space } from '@/theme/tokens';
 
 const NO_CODES: Selection = {};
 
@@ -140,7 +142,7 @@ export default function CompareScreen() {
             <View style={[elevation.e0, { minHeight: 56, borderRadius: radius.row, paddingVertical: 6, paddingLeft: space[2], paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: space[2] }]}>
               {chosen.length > 0 ? (
                 <ListRow
-                  leading={<Object3D name="coupon" size={24} tile="deal" />}
+                  leading={<CodeTile />}
                   title={`Dùng ${chosen.length} mã đã gắn`}
                   sub={chosenNames.join(', ')}
                   trail="toggle"
@@ -151,7 +153,7 @@ export default function CompareScreen() {
                 />
               ) : (
                 <ListRow
-                  leading={<Object3D name="coupon" size={24} tile="deal" />}
+                  leading={<CodeTile />}
                   title="Chưa gắn mã nào"
                   sub="Vẫn so giá được"
                   style={{ flex: 1, minWidth: 0, paddingHorizontal: 0, paddingVertical: 0, minHeight: 44 }}
@@ -186,16 +188,19 @@ export default function CompareScreen() {
         }
       >
         {comparison.isError ? (
-          <StateView
-            kind="empty"
-            card
-            object="coupon"
-            title="Chưa tải được bảng giá"
-            text="Kiểm tra kết nối rồi thử lại. Voucher bạn đã gắn vẫn được giữ."
-            actionLabel="Thử lại"
-            onAction={() => comparison.refetch()}
-            live
-          />
+          // Bảng (trạng thái `loi`): `<div role="alert" class="e0 st-empty">` bo 16, đệm dưới 20.
+          <View role="alert" accessibilityLiveRegion="assertive" style={{ ...elevation.e0, borderRadius: radius.row }}>
+            <StateView
+              kind="empty"
+              card={false}
+              art={<OfflineArt />}
+              title="Chưa tải được bảng giá"
+              text="Kiểm tra kết nối rồi thử lại. Voucher bạn đã gắn vẫn được giữ."
+              actionLabel="Thử lại"
+              onAction={() => comparison.refetch()}
+              style={{ paddingBottom: space[5] }}
+            />
+          </View>
         ) : !c || (switching && showSkel) ? (
           showSkel ? (
             <StateView kind="loading" delay={0} card={false} label="Đang tính giá sau voucher">
@@ -230,6 +235,7 @@ export default function CompareScreen() {
                 hadCode={!useCodes && !!selection[r.service]}
                 selected={sel?.service === r.service}
                 cheapest={cheapest === r.service}
+                promo={r.autoNote ? autoPromoLabel(r.providerId, plan.at) : null}
                 onPress={onPick}
               />
             ))}
@@ -252,6 +258,7 @@ function PriceRowItem({
   hadCode,
   selected,
   cheapest,
+  promo,
   onPress,
 }: {
   row: PriceRow;
@@ -259,6 +266,8 @@ function PriceRowItem({
   hadCode: boolean;
   selected: boolean;
   cheapest: boolean;
+  /** Câu ngắn hãng tự giảm "Tự giảm 25%, không cần mã" (`autoPromoLabel`), null khi không có. */
+  promo: string | null;
   onPress: (r: PriceRow) => void;
 }) {
   const a = row.priced ? row.attached : null;
@@ -268,13 +277,13 @@ function PriceRowItem({
     : hadCode
       ? 'Giá gốc, chưa trừ mã'
       : row.priced
-        ? (row.autoNote ?? 'Chưa có mã hợp')
-        : row.autoNote
-          ? `${row.autoNote} · chưa có giá khu này`
+        ? (promo ?? 'Chưa có mã hợp')
+        : promo
+          ? `${promo} · chưa có giá khu này`
           : 'Chưa có bảng giá khu này';
   const label = row.priced
     ? `${row.name}, ${row.approxLabel ?? row.finalText}${a ? `, đã trừ ${formatVnd(a.discount)}, mã ${codeName}` : ''}${cheapest ? ', rẻ nhất' : ''}`
-    : `${row.name}, chưa có giá khu này${row.autoNote ? `, ${row.autoNote.split(',')[0]!.toLowerCase()}` : ''}, báo giá được ×2 điểm`;
+    : `${row.name}, chưa có giá khu này${promo ? `, ${promo.split(',')[0]!.toLowerCase()}` : ''}, báo giá được ×2 điểm`;
   return (
     <Selectable
       wide
@@ -307,5 +316,27 @@ function PriceRowItem({
         {a ? <Chip text={formatDiscount(a.discount)} tone="deal" size="sm" /> : null}
       </View>
     </Selectable>
+  );
+}
+
+/** Ô 32 bo 10 nền `deal`, icon vé nét 16 màu `dealInk` (bảng V32-SoGia, hàng "Dùng N mã đã gắn"). */
+function CodeTile() {
+  return (
+    <View aria-hidden style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: colors.deal, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name="ticket" size={iconSize.sm} color={colors.dealInk} />
+    </View>
+  );
+}
+
+/** Lỗi tải bảng giá (bảng V32-SoGia `loi`): vòng 56 nền `surfaceAlt`, icon nét "mây gạch chéo" 28 màu `ink2`. */
+function OfflineArt() {
+  return (
+    <View aria-hidden style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg {...svgHidden} width={28} height={28} viewBox="0 0 24 24" fill="none" stroke={colors.ink2} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+        <Path d="M7 18h10.5a4 4 0 0 0 1.2-7.8A6 6 0 0 0 8.4 7.6" />
+        <Path d="M5.6 9.9A4.2 4.2 0 0 0 7 18" />
+        <Path d="M3 3l18 18" />
+      </Svg>
+    </View>
   );
 }

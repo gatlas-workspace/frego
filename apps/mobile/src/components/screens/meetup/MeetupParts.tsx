@@ -278,7 +278,7 @@ export function CalendarAddedLine({ text, onPress }: { text: string; onPress: ()
   );
 }
 
-/** Hàng trạng thái lịch ở 5j5 (`.e0 .rb-cal`): icon lịch trong vòng xanh 36, "Đã tự thêm vào lịch", nút "Đổi" mở 4j. */
+/** Hàng trạng thái lịch ở 5j5 (`.e0 .rb-cal`): icon lịch có tích trong vòng xanh 36, "Đã tự thêm vào lịch", nút "Đổi" mở 4j. */
 export function CalendarStatusRow({ title, sub, onChange }: { title: string; sub: string; onChange?: () => void }) {
   return (
     <View
@@ -301,7 +301,7 @@ export function CalendarStatusRow({ title, sub, onChange }: { title: string; sub
         importantForAccessibility="no-hide-descendants"
         style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.goodBg, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Icon name="calendar" size={iconSize.md} color={colors.goodInk} />
+        <Icon name="calendarCheck" size={iconSize.md} color={colors.goodInk} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }} accessible accessibilityLabel={`${title}. ${sub}`}>
         <T variant="card">{title}</T>

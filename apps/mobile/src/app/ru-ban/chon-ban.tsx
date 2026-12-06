@@ -9,7 +9,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { formatDate, stripDiacritics, weekdayName } from '@frego/core';
 import { Button, Card, CheckRow, Field, FilterChip, ListCard, Object3D, SearchField, StateView, T } from '@/components/ui';
-import { DevicePermissionNote, MeetupFrame, MeetupSection, PrivacyNote } from '@/components/screens/meetup/MeetupParts';
+import { DevicePermissionNote, MeetupFrame, MeetupSection } from '@/components/screens/meetup/MeetupParts';
 import { useMeetupFriends, useMeetupPlaces, useMeetupService } from '@/components/screens/meetup/useMeetup';
 import { useContactsAccess } from '@/lib/device/useDeviceAccess';
 import { useApi } from '@/lib/api';
@@ -180,7 +180,10 @@ export default function RuBanChonBanScreen() {
         maxLength={160}
       />
 
-      <PrivacyNote text="Bạn bè chỉ thấy nơi, giờ hẹn và lời nhắn. Frego không chia sẻ vị trí của bạn." />
+      {/* Bảng: dòng t-sub không icon (đệm ngang 4). */}
+      <T variant="sub" style={{ paddingHorizontal: space[1] }}>
+        Bạn bè chỉ thấy nơi, giờ hẹn và lời nhắn. Frego không chia sẻ vị trí của bạn.
+      </T>
     </MeetupFrame>
   );
 }

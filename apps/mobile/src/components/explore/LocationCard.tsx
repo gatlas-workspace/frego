@@ -3,7 +3,7 @@
  * Hiện vào 260 ms (FadeIn). Chỉ xin quyền khi dùng app.
  */
 import { View } from 'react-native';
-import { Button, Card, Icon, Object3D, T } from '@/components/ui';
+import { Button, Card, Halo, Icon, Object3D, T } from '@/components/ui';
 import { FadeIn } from '@/components/motion';
 import { colors, iconSize, radius } from '@/theme/tokens';
 
@@ -17,10 +17,20 @@ export interface LocationCardProps {
 /** Thẻ nổi bo 20 (`.vt-card`). */
 const CARD = { borderRadius: radius.panel } as const;
 
+/** Điểm lợi ích (`.vt-li`): ô 36 bo 12. Ghim tông cam (`deal`/`dealInk`), lục giác tông tím (`primarySoft`/`primary`). */
 const Point = ({ icon, text }: { icon: 'pin' | 'hexagon'; text: string }) => (
   <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-    <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={icon} size={iconSize.md} color={colors.primary} />
+    <View
+      style={{
+        width: 36,
+        height: 36,
+        borderRadius: 12,
+        backgroundColor: icon === 'pin' ? colors.deal : colors.primarySoft,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Icon name={icon} size={iconSize.md} color={icon === 'pin' ? colors.dealInk : colors.primary} />
     </View>
     <T variant="sub" style={{ flex: 1, paddingTop: 8 }}>
       {text}
@@ -33,9 +43,10 @@ export function LocationCard({ denied, onEnable, onOpenSettings, onSkip }: Locat
     <FadeIn duration={260}>
       {denied ? (
         <Card padding={20} gap={16} style={CARD}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ width: 48, height: 48, borderRadius: radius.chip, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="locate" size={iconSize.lg} color={colors.primary} />
+          {/* Ô 48 nền xám, ghim gạch chéo `ink2`: chưa có quyền vị trí. */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ width: 48, height: 48, borderRadius: radius.chip, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="pinOff" size={iconSize.lg} color={colors.ink2} />
             </View>
             <T variant="sec" accessibilityRole="header" style={{ flex: 1 }}>
               Frego chưa có quyền vị trí
@@ -53,7 +64,10 @@ export function LocationCard({ denied, onEnable, onOpenSettings, onSkip }: Locat
             <T variant="screen" accessibilityRole="header" style={{ flex: 1 }}>
               Bật vị trí để khám phá quanh bạn
             </T>
-            <Object3D name="compass" size={112} />
+            {/* `.vt-hero`: quầng tròn 120 (trắng → primarySoft 60%), vật ghim 112. */}
+            <Halo width={120} height={120} centerY={0.5} mid={0.6} style={{ borderRadius: 60, overflow: 'hidden' }}>
+              <Object3D name="pin" size={112} />
+            </Halo>
           </View>
           <View style={{ gap: 12 }}>
             <Point icon="pin" text="Thấy quán đang tặng mã và nơi bạn thích ở gần." />

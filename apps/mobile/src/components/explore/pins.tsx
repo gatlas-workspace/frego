@@ -2,10 +2,14 @@
  * Ghim bản đồ Khám phá (V32-KhamPha `.kp-*`, V32-KhamPhaQuan `.kq-pin`, V32-KhamPhaDiaDiem `.kd-sel`).
  * Chỉ là hình: nút bấm (vai trò, nhãn đọc) do ExploreMap bọc ngoài. Dùng chung cho bản app (Marker) và bản web (lớp phủ).
  */
+import { useId } from 'react';
 import { View } from 'react-native';
+import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { exploreObject3D, type ExplorePin, type Object3DKey } from '@frego/core';
-import { GradientFill, Icon, Object3D, T } from '@/components/ui';
+import { Chip, GradientFill, Icon, Object3D, T } from '@/components/ui';
+import { svgHidden } from '@/components/ui/a11y';
 import { colors, gradient, radius, shadow } from '@/theme/tokens';
+import type { PinNameSide } from './mapTypes';
 
 /** Chữ có viền trắng để đọc được trên nền bản đồ (`.kp-halo`). */
 const HALO = { textShadowColor: colors.white, textShadowRadius: 3, textShadowOffset: { width: 0, height: 0 } } as const;
@@ -43,25 +47,54 @@ export const PIN_ANCHOR = {
   place: { x: 0.5, y: 1 },
 } as const;
 
-/** Địa điểm thường: chấm trắng 26 có vật 3D 22, tên dưới chấm (kiểu `.kp-stack`). */
-export function PoiPin({ obj3d, name }: { obj3d: Object3DKey; name: string }) {
+/** Neo của ghim theo chỗ đặt tên: tên bên phải hoặc ẩn tên thì ghim là ô 44 có chấm/ô ở giữa. */
+export function pinAnchor(kind: keyof typeof PIN_ANCHOR, side: PinNameSide = 'below') {
+  return (kind === 'poi' || kind === 'fav') && side !== 'below' ? { x: 0.5, y: 0.5 } : PIN_ANCHOR[kind];
+}
+
+/** Bề rộng tối đa của tên đặt bên phải chấm (`.kp-poi-name` không xuống dòng). */
+const SIDE_NAME_W = 240;
+
+/**
+ * Địa điểm thường (`.kp-poi`): chấm trắng 26 có vật 3D 22. Tên 12/16 · 700:
+ * `right` cạnh chấm (mặc định của bảng), `below` dưới chấm (`.kp-stack`, gần mép phải), `none` ẩn tên (chồng ghim khác).
+ */
+export function PoiPin({ obj3d, name, side = 'below' }: { obj3d: Object3DKey; name: string; side?: PinNameSide }) {
+  const dot = (
+    <View
+      style={{
+        width: 26,
+        height: 26,
+        borderRadius: 13,
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.line,
+        boxShadow: shadow.float,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Object3D name={obj3d} size={22} />
+    </View>
+  );
+  if (side !== 'below') {
+    // Ô 44 có chấm ở giữa (neo giữa); tên nằm ngoài ô, cách mép chấm 4, không đổi neo.
+    return (
+      <View style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+        {dot}
+        {side === 'right' ? (
+          <View pointerEvents="box-none" style={{ position: 'absolute', left: 39, top: 14, width: SIDE_NAME_W, flexDirection: 'row' }}>
+            <T variant="label" weight={700} color={colors.ink2} numberOfLines={1} style={HALO}>
+              {name}
+            </T>
+          </View>
+        ) : null}
+      </View>
+    );
+  }
   return (
     <View style={{ alignItems: 'center', gap: 2, minWidth: 44 }}>
-      <View
-        style={{
-          width: 26,
-          height: 26,
-          borderRadius: 13,
-          backgroundColor: colors.surface,
-          borderWidth: 1,
-          borderColor: colors.line,
-          boxShadow: shadow.float,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Object3D name={obj3d} size={22} />
-      </View>
+      {dot}
       <T variant="label" weight={700} color={colors.ink2} numberOfLines={1} style={HALO}>
         {name}
       </T>
@@ -69,8 +102,8 @@ export function PoiPin({ obj3d, name }: { obj3d: Object3DKey; name: string }) {
   );
 }
 
-/** Nơi bạn thích: ô trắng 44 nổi, ô tím nhạt 32 có vật 28, tim đỏ; tên tím dưới (`.kp-fav`). */
-export function FavPin({ obj3d, name }: { obj3d: Object3DKey; name: string }) {
+/** Nơi bạn thích: ô trắng 44 nổi, ô tím nhạt 32 có vật 28, tim đỏ; tên tím dưới (`.kp-fav`). `showName` false: ẩn tên. */
+export function FavPin({ obj3d, name, showName = true }: { obj3d: Object3DKey; name: string; showName?: boolean }) {
   return (
     <View style={{ alignItems: 'center', gap: 4, minWidth: 44 }}>
       <View
@@ -91,9 +124,11 @@ export function FavPin({ obj3d, name }: { obj3d: Object3DKey; name: string }) {
         </View>
         <HeartBadge />
       </View>
-      <T variant="label" weight={800} color={colors.primary} numberOfLines={1} style={HALO}>
-        {name}
-      </T>
+      {showName ? (
+        <T variant="label" weight={800} color={colors.primary} numberOfLines={1} style={HALO}>
+          {name}
+        </T>
+      ) : null}
     </View>
   );
 }
@@ -150,17 +185,87 @@ export function DealPin({ obj3d, amountText, liked, dim }: { obj3d: Object3DKey;
   );
 }
 
-/** Chấm "Vị trí của bạn": tím viền trắng 3, không nhấp nháy (`.kp-me`). */
-export function MeDot() {
-  return (
+/** Khung vuông của chấm có nón hướng: nón (80×90, mũi ở tâm chấm) xoay quanh tâm vẫn nằm trong khung (bản app chụp Marker theo khung). */
+const ME_CONE_FRAME = 182;
+
+/**
+ * Chấm "Vị trí của bạn": tím viền trắng 3, không nhấp nháy (`.kp-me`).
+ * `heading` (độ, 0 = bắc): nón hướng nhìn `kp-non` (tím 0,4 → trong suốt) xoay theo la bàn. Chỉ vẽ khi máy báo hướng thật;
+ * null (bản web, chưa có quyền, la bàn chưa hiệu chỉnh) thì chỉ có chấm. Có nón thì khung 182×182, chấm ở giữa (neo 0,5/0,5).
+ */
+export function MeDot({ heading = null }: { heading?: number | null }) {
+  const id = `frego-me-cone-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const dot = (
     <View
       style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: colors.primary, borderWidth: 3, borderColor: colors.white, boxShadow: shadow.float }}
     />
   );
+  if (heading == null) return dot;
+  const c = ME_CONE_FRAME / 2;
+  return (
+    <View pointerEvents="none" style={{ width: ME_CONE_FRAME, height: ME_CONE_FRAME, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ position: 'absolute', left: 0, top: 0, width: ME_CONE_FRAME, height: ME_CONE_FRAME, transform: [{ rotate: `${heading}deg` }] }}>
+        {/* Bảng: svg đặt left −31, top −82 so với chấm 18 → mũi (40,90) ở tâm chấm, cao hơn 1 px. */}
+        <Svg width={80} height={90} viewBox="0 0 80 90" style={{ position: 'absolute', left: c - 40, top: c - 91 }} {...svgHidden}>
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="1" x2="0" y2="0">
+              <Stop offset="0" stopColor={colors.primary} stopOpacity={0.4} />
+              <Stop offset="1" stopColor={colors.primary} stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          <Path d="M40 90 22 8Q40 0 58 8Z" fill={`url(#${id})`} />
+        </Svg>
+      </View>
+      {dot}
+    </View>
+  );
 }
 
-/** Quán đang chọn (5b): ghim cuống vé 64×60 dải cam, viền trắng 3, vật 3D 40, đuôi (`.kq-pin`). Ngoài giờ: vật mờ. */
-export function SelectedShopPin({ obj3d, liked, dim }: { obj3d: Object3DKey; liked: boolean; dim: boolean }) {
+/** Bề rộng nhãn cạnh ghim quán đang chọn (`.kq-tag`). */
+const SHOP_TAG_W = 150;
+
+/**
+ * Quán đang chọn (5b): ghim cuống vé 64×60 dải cam, viền trắng 3, vật 3D 40, đuôi (`.kq-pin`). Ngoài giờ: vật mờ.
+ * Có `name`: nhãn bên phải ghim cách 6 (`.kq-tag`): chip "Tặng từ 13:00" (ngoài giờ), tên 13/18 tím, dòng lượt đến.
+ * Khung rộng đối xứng hai bên để neo giữa vẫn đúng mũi ghim (bản app chụp Marker theo khung).
+ */
+export function SelectedShopPin({
+  obj3d,
+  liked,
+  dim,
+  name,
+  sub,
+  dealFrom,
+}: {
+  obj3d: Object3DKey;
+  liked: boolean;
+  dim: boolean;
+  name?: string;
+  sub?: string;
+  dealFrom?: string | null;
+}) {
+  const pin = <ShopPinBody obj3d={obj3d} liked={liked} dim={dim} />;
+  if (!name) return pin;
+  const side = 6 + SHOP_TAG_W;
+  return (
+    <View style={{ width: 64 + 2 * side, alignItems: 'center' }}>
+      {pin}
+      <View style={{ position: 'absolute', left: side + 64 + 6, top: 7, width: SHOP_TAG_W, alignItems: 'flex-start', gap: 2 }}>
+        {dealFrom ? <Chip text={dealFrom} tone="deal" size="sm" style={{ marginBottom: 2 }} /> : null}
+        <T size={13} lineHeight={18} weight={800} color={colors.primary} numberOfLines={1} style={HALO}>
+          {name}
+        </T>
+        {sub ? (
+          <T variant="label" color={colors.ink2} numberOfLines={1} style={HALO}>
+            {sub}
+          </T>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+function ShopPinBody({ obj3d, liked, dim }: { obj3d: Object3DKey; liked: boolean; dim: boolean }) {
   return (
     <View style={{ alignItems: 'center', width: 64 }}>
       <View
@@ -208,10 +313,10 @@ export function SelectedPlacePin({ obj3d, name, sub, liked }: { obj3d: Object3DK
       >
         <Object3D name={obj3d} size={32} tile="brand" />
         <View>
-          <T variant="card" numberOfLines={1}>
+          <T variant="card" color={colors.primary} numberOfLines={1}>
             {name}
           </T>
-          <T variant="label" color={colors.ink2}>
+          <T variant="label" color={colors.muted}>
             {sub}
           </T>
         </View>
@@ -243,11 +348,11 @@ export function pinKind(p: ExplorePin): 'deal' | 'fav' | 'poi' {
   return p.type === 'deal' ? 'deal' : p.liked ? 'fav' : 'poi';
 }
 
-/** Hình của một ghim (bản app và bản web dùng chung). */
-export function PinContent({ pin }: { pin: ExplorePin }) {
+/** Hình của một ghim (bản app và bản web dùng chung). `nameSide`: chỗ đặt tên (bản web xếp tránh chồng, xem `layoutPinNames`). */
+export function PinContent({ pin, nameSide = 'below' }: { pin: ExplorePin; nameSide?: PinNameSide }) {
   const obj = exploreObject3D(pin.tone);
   const k = pinKind(pin);
   if (k === 'deal') return <DealPin obj3d={obj} amountText={pin.amountText ?? ''} liked={pin.liked} dim={!pin.offeringNow} />;
-  if (k === 'fav') return <FavPin obj3d={obj} name={pin.name} />;
-  return <PoiPin obj3d={obj} name={pin.name} />;
+  if (k === 'fav') return <FavPin obj3d={obj} name={pin.name} showName={nameSide !== 'none'} />;
+  return <PoiPin obj3d={obj} name={pin.name} side={nameSide} />;
 }

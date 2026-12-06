@@ -27,7 +27,8 @@ export interface PickupLineProps {
  * nhãn t-label `muted`, địa chỉ t-card tối đa 2 dòng, "Đổi" t-meta 700 màu chính, vùng chạm 44.
  */
 export function PickupLine({ label, value, mode = 'link', style }: PickupLineProps) {
-  const open = () => router.push('/diem-don');
+  // `tu`: màn Điểm đón đặt nhãn nút quay lại theo màn trước (V32-DiemDon: "Quay lại tìm điểm đến").
+  const open = () => router.push({ pathname: '/diem-don', params: { tu: mode === 'row' ? 'tim-kiem' : 'trang-chu' } });
   const dot = (
     <View
       aria-hidden

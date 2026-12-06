@@ -2,6 +2,7 @@
 // mã vừa thêm được tô xám (?moi=<id>) ở trạng thái "Chờ kiểm tra". Cột Thao tác: "Kiểm tra" mở khung kiểm (?kiem=<id>),
 // "Mở lại" mã tự ẩn. Cho hiện / Cho hết hạn / Mở lại cần lệnh tin cậy mới (G03): nút khoá (PendingAction).
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { brand } from '@frego/core';
 import {
   Button,
@@ -34,7 +35,7 @@ const cols: TableColumn[] = [
   { label: 'Lượt dùng', align: 'right', w: '104px' },
   { label: 'Báo lỗi 24h', align: 'right', w: '118px' },
   { label: 'Trạng thái', w: '146px' },
-  { label: 'Thao tác', w: '140px' },
+  { label: 'Thao tác', w: '116px' },
 ];
 
 export default async function PublicCodesPage({ searchParams }: { searchParams: Promise<Search> }) {
@@ -49,9 +50,18 @@ export default async function PublicCodesPage({ searchParams }: { searchParams: 
 
   const rows: TableRow[] = v.rows.map((r) => ({
     key: r.id,
-    highlight: r.id === fresh,
+    // WebQtKhoMa: dòng đang mở khung kiểm (?kiem=) tô xám như mã vừa thêm.
+    highlight: r.id === fresh || r.id === checking?.id,
     cells: [
-      { text: r.code, sub: r.sourceText, code: true },
+      // Dòng chờ kiểm tra bấm được (WebQtKhoMa rowClick): ô Mã là liên kết mở khung kiểm.
+      r.status === 'checking' ? (
+        <Link key="ma" href={checkHref(r.id)} className="flex min-h-11 min-w-0 flex-col justify-center text-inherit no-underline">
+          <code className="self-start rounded-tag bg-code-bg px-1 font-mono text-[13px] leading-[1.6] text-code">{r.code}</code>
+          <span className="text-[12px] leading-[1.4] text-ink-2">{r.sourceText}</span>
+        </Link>
+      ) : (
+        { text: r.code, sub: r.sourceText, code: true }
+      ),
       { text: r.offerText, logo: r.providerId, sub: r.conditionText },
       { text: r.checkedText, muted: true },
       r.usedText,

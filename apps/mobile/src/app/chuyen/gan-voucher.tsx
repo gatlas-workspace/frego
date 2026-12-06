@@ -2,9 +2,10 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import {
   OFFER_PRIORITIES,
+  autoPromoChip,
   formatDiscount,
   formatVnd,
   serviceFullLabel,
@@ -23,9 +24,8 @@ import {
   FilterChip,
   Icon,
   InfoNote,
-  ListCard,
-  ListRow,
   Price,
+  RadioMark,
   Selectable,
   Sheet,
   StateView,
@@ -33,6 +33,7 @@ import {
   Ticket,
   Toast,
   VehicleTile,
+  pressFeedback,
   useLoadingGate,
   useToast,
 } from '@/components/ui';
@@ -44,7 +45,7 @@ import { TripMeta, tripMetaItems } from '@/components/screens/flow/TripMeta';
 import { useOpenProvider } from '@/components/screens/flow/useOpenProvider';
 import { useApi } from '@/lib/api';
 import { useTripFlow } from '@/lib/trip-flow';
-import { colors, iconSize, radius, space } from '@/theme/tokens';
+import { colors, elevation, iconSize, radius, space } from '@/theme/tokens';
 
 /** Thanh đáy (tóm tắt + nút 56) cao khoảng 116; toast nổi ngay trên (bảng: `bottom:132px`). */
 const TOAST_BOTTOM = 132;
@@ -245,26 +246,72 @@ function AttachScreen() {
           </T>
         </View>
 
-        {/* Mã không hợp chuyến này (gập) */}
+        {/* Mã không hợp chuyến này (gập): nút `.e0` có aria-expanded, chevron xuống/lên; mỗi dòng mã bên trái, lý do bên phải. */}
         {plan.evaluation.ineligible.length > 0 ? (
-          <ListCard accessibilityLabel="Mã không hợp chuyến này">
-            <ListRow
-              title={`${plan.evaluation.ineligible.length} mã không hợp chuyến này`}
-              trail="chev"
+          <View>
+            <Pressable
               onPress={() => setShowIneligible((o) => !o)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: showIneligible }}
               accessibilityHint={showIneligible ? 'Bấm để thu gọn' : 'Bấm để xem lý do từng mã'}
-            />
-            {showIneligible
-              ? plan.evaluation.ineligible.map((e) => (
-                  <ListRow
-                    key={e.offer.refId}
-                    title={e.offer.code || e.offer.label}
-                    sub={e.line.split(' · ').slice(1).join(' · ') || e.line}
-                    subWrap
-                  />
-                ))
-              : null}
-          </ListCard>
+              style={({ pressed }) => [
+                elevation.e0,
+                {
+                  minHeight: 52,
+                  paddingHorizontal: space[4],
+                  borderRadius: radius.row,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 10,
+                },
+                showIneligible ? { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 } : null,
+                pressed ? { backgroundColor: colors.surfaceAlt } : null,
+                pressFeedback(pressed, 'row'),
+              ]}
+            >
+              <T variant="buttonSm" color={colors.ink2} style={{ flex: 1, minWidth: 0 }}>
+                {`${plan.evaluation.ineligible.length} mã không hợp chuyến này`}
+              </T>
+              <View style={{ transform: [{ rotate: showIneligible ? '-90deg' : '90deg' }] }}>
+                <Icon name="chev" size={iconSize.md} color={colors.ink2} />
+              </View>
+            </Pressable>
+            {showIneligible ? (
+              <View
+                accessibilityRole="list"
+                style={[elevation.e0, { borderTopWidth: 0, borderBottomLeftRadius: radius.row, borderBottomRightRadius: radius.row }]}
+              >
+                {plan.evaluation.ineligible.map((e, i) => {
+                  const codeName = e.offer.code || e.offer.label;
+                  const reason = e.line.split(' · ').slice(1).join(' · ') || e.line;
+                  return (
+                    <View
+                      key={e.offer.refId}
+                      role="listitem"
+                      accessible
+                      accessibilityLabel={`${codeName}: ${reason}`}
+                      style={{
+                        paddingVertical: space[3],
+                        paddingHorizontal: space[4],
+                        borderTopWidth: i === 0 ? 0 : 1,
+                        borderTopColor: colors.lineSoft,
+                        flexDirection: 'row',
+                        justifyContent: 'space-between',
+                        gap: space[3],
+                      }}
+                    >
+                      <T variant="sub" weight={700} color={colors.ink2}>
+                        {codeName}
+                      </T>
+                      <T variant="sub" color={colors.muted} align="right" style={{ flexShrink: 1 }}>
+                        {reason}
+                      </T>
+                    </View>
+                  );
+                })}
+              </View>
+            ) : null}
+          </View>
         ) : null}
       </Sheet>
       <Toast {...toast.props} bottom={TOAST_BOTTOM} />
@@ -275,13 +322,14 @@ function AttachScreen() {
 /** Một nhóm hãng + loại xe: ô xe, tên hãng, giá sau mã đang gắn (gạch giá cũ), rồi các vé Gắn / Đã gắn. */
 function AttachGroup({ g, onToggle }: { g: AttachGroupView; onToggle: (g: AttachGroupView, it: AttachPricedItemView) => void }) {
   return (
-    <View accessibilityLabel={g.title} style={{ gap: space[3] }}>
+    <View role="region" aria-label={g.title} style={{ gap: space[3] }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
         <VehicleTile brand={g.providerId} kind={g.vehicleClass} />
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space[2] }}>
-            <T variant="card" accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1 }}>
-              {g.title}
+            {/* Bảng: chỉ tên hãng; ô xe đã cho biết loại xe. Trình đọc màn hình đọc tên đầy đủ (bảng: `<section aria-label>`). */}
+            <T variant="card" accessibilityRole="header" accessibilityLabel={g.title} numberOfLines={1} style={{ flexShrink: 1 }}>
+              {g.brand}
             </T>
             <T variant="label" color={colors.muted}>
               1 mã mỗi chuyến
@@ -426,6 +474,7 @@ function AttachByVehicle({ vehicleClass }: { vehicleClass: VehicleClass }) {
                 row={r}
                 selected={sel?.service === r.service}
                 cheapest={cheapest === r.service}
+                promo={r.autoNote ? autoPromoChip(r.providerId, plan.at) : null}
                 onPress={() => setPicked(r.service)}
               />
             ))}
@@ -449,14 +498,27 @@ function AttachByVehicle({ vehicleClass }: { vehicleClass: VehicleClass }) {
   );
 }
 
-/** Hàng hãng ở V32-GanVoucherXe: ô xe, tên (+ Rẻ nhất), giá sau mã gạch giá cũ; dải cam mã đã gắn và nút "Đổi mã". */
-function VehicleRow({ row, selected, cheapest, onPress }: { row: PriceRow; selected: boolean; cheapest: boolean; onPress: () => void }) {
+/** Hàng hãng ở V32-GanVoucherXe: ô xe, tên (+ Rẻ nhất), giá sau mã gạch giá cũ, chấm radio; dải cam mã đã gắn và nút "Đổi mã". */
+function VehicleRow({
+  row,
+  selected,
+  cheapest,
+  promo,
+  onPress,
+}: {
+  row: PriceRow;
+  selected: boolean;
+  cheapest: boolean;
+  /** Chip hãng tự giảm "Tự giảm 25%" (`autoPromoChip`), null khi không có. */
+  promo: string | null;
+  onPress: () => void;
+}) {
   const a = row.attached;
   const label = row.priced
     ? a
       ? `${row.name}, giá cũ ${row.baseApproxText?.replace('~', 'khoảng ')}, sau giảm ${row.approxLabel}, đã trừ ${formatVnd(a.discount)}, mã ${codeLineOf(row)}${cheapest ? ', rẻ nhất' : ''}`
-      : `${row.name}, ${row.approxLabel}${row.autoNote ? `, ${row.autoNote.toLowerCase()}` : ''}, chưa có mã${cheapest ? ', rẻ nhất' : ''}`
-    : `${row.name}, xem giá trong app${row.autoNote ? `, ${row.autoNote.toLowerCase()}` : ''}, chưa có mã`;
+      : `${row.name}, ${row.approxLabel}${promo ? `, ${promo.toLowerCase()}` : ''}, chưa có mã${cheapest ? ', rẻ nhất' : ''}`
+    : `${row.name}, xem giá trong app${promo ? `, ${promo.toLowerCase()}` : ''}, chưa có mã`;
   return (
     <View style={{ position: 'relative' }}>
       <Selectable
@@ -494,10 +556,12 @@ function VehicleRow({ row, selected, cheapest, onPress }: { row: PriceRow; selec
                 ) : (
                   <T variant="meta">Xem giá trong app</T>
                 )}
-                {row.autoNote ? <Chip text={row.autoNote.split(',')[0]!} tone="good" size="sm" /> : null}
+                {promo ? <Chip text={promo} tone="good" size="sm" /> : null}
               </View>
             )}
           </View>
+          {/* Chấm radio `.gx-dot` 22 ở góc phải hàng trên (hàng xếp dọc nên không dùng prop `radio` của Selectable). */}
+          <RadioMark selected={selected} size={22} style={{ alignSelf: 'flex-start', marginTop: 4 }} />
         </View>
         {a ? (
           <View

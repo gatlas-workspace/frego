@@ -23,17 +23,18 @@ function BannerRow({
   views?: BizStatView;
 }) {
   return (
-    <li className="flex flex-wrap items-start gap-3.5 border-b border-line-soft py-3 last:border-b-0">
-      <span className="block aspect-[16/9] w-[168px] flex-none overflow-hidden rounded-tile bg-grey max-[480px]:w-full">
+    <li className="flex flex-wrap items-center gap-5 border-b border-line-soft py-3 last:border-b-0">
+      {/* Bảng WebDnQuangCao: ô ảnh 272 × 104, bo 12; cột phải: tiêu đề, nhãn trạng thái, lượt xem. */}
+      <span className="block h-[104px] w-[272px] flex-none overflow-hidden rounded-xl bg-grey max-[480px]:w-full">
         {/* eslint-disable-next-line @next/next/no-img-element -- ảnh banner (data URL ở DEMO, URL có hạn ở Supabase) */}
         <img src={banner.imageUrl} alt={`Ảnh banner: ${banner.title}`} className="block size-full object-cover" />
       </span>
-      <span className="flex min-w-0 flex-1 basis-[220px] flex-col gap-1">
+      <span className="flex min-w-0 flex-1 basis-[220px] flex-col items-start gap-2">
+        <span className="break-words text-[14px] font-semibold leading-[1.4]">{banner.title}</span>
         <span className="flex flex-wrap items-center gap-2">
           <Status text={chip} tone={tone} />
           <span className="text-[13px] text-ink-2">{banner.statusText}</span>
         </span>
-        <span className="break-words text-[15px] font-semibold leading-[1.35]">{banner.title}</span>
         {banner.body ? <span className="break-words text-[14px] leading-normal text-ink-2">{banner.body}</span> : null}
         {views ? (
           <span className="text-[13px] text-ink-2">
@@ -67,7 +68,7 @@ export default async function Page() {
   );
   return (
     <>
-      <Topbar crumbs={`${bizName} / Quảng cáo, ưu đãi`} />
+      <Topbar crumbs={`${bizName} / Quảng cáo`} />
       <PageBody>
         <PageHeader
           title="Quảng cáo và ưu đãi tại quầy"

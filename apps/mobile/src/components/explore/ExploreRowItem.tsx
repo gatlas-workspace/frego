@@ -8,7 +8,7 @@ import { Pressable, View } from 'react-native';
 import type { ExploreRow } from '@frego/core';
 import { Chip, focusRingStyle, Icon, IconButton, Object3D, T, useFocusRing } from '@/components/ui';
 import { pressScale } from '@/components/motion';
-import { colors, iconSize, radius } from '@/theme/tokens';
+import { colors, iconSize, price, priceWeight, radius } from '@/theme/tokens';
 import { HeartBadge } from './pins';
 
 export type ExploreRowVariant = 'suggest' | 'recent' | 'frequent' | 'list';
@@ -121,7 +121,15 @@ export function ExploreRowItem({ row, variant, onPress, onToggleLike, isNew }: E
       </Pressable>
       {isNew ? <Chip text="Mới" tone="brand" /> : null}
       {variant === 'frequent' ? (
-        <T variant="sec" weight={800} tabular align="right" style={{ minWidth: 52, paddingRight: 8 }}>
+        // `.p-row kp-count`: 17/22 · 800, số đều độ rộng.
+        <T
+          size={price.row.fontSize}
+          lineHeight={price.row.lineHeight}
+          weight={priceWeight.amount}
+          tabular
+          align="right"
+          style={{ minWidth: 52, paddingRight: 8, letterSpacing: price.row.letterSpacing }}
+        >
           {row.countText}
         </T>
       ) : onToggleLike ? (

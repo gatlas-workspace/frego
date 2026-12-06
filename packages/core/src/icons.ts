@@ -188,6 +188,36 @@ export const icons = {
   share: [p('M12 3.5v11M8 7.5l4-4 4 4M8.5 10.5H7A2.5 2.5 0 0 0 4.5 13v5A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5v-5a2.5 2.5 0 0 0-2.5-2.5h-1.5')],
   /** Mũi tên sang phải (V32-ChiTietMa) */
   arrow: [p('M5 12h14M13 6l6 6-6 6')],
+
+  /* ── Thanh điều hướng v3.2 (V32-ThanhDieuHuong, nav trên TrangChu, ViVoucher, ThongBao, TaiKhoan), nét 2.
+     Riêng cho NavBar; `home`, `ticket`, `bell`, `user` ở trên giữ nguyên cho các chỗ khác. ── */
+  /** Trang chủ: nhà có cửa */
+  navHome: [p('M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4Z')],
+  /** Ví voucher: vé một nét, không có đường xé */
+  navTicket: [p('M4 7h16v3.2a1.8 1.8 0 0 0 0 3.6V17H4v-3.2a1.8 1.8 0 0 0 0-3.6Z')],
+  /** Thông báo */
+  navBell: [p('M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z'), p('M10 20.5a2 2 0 0 0 4 0')],
+  /** Tài khoản */
+  navUser: [c(12, 8.5, 3.5), p('M5 20c1.2-3.6 3.8-5.5 7-5.5s5.8 1.9 7 5.5')],
+
+  /* ── Bổ sung cho các nhóm màn v3.2, chép đúng path trên bảng ── */
+  /** Chưa có quyền vị trí: ghim gạch chéo (V32-KhamPhaViTri) */
+  pinOff: [p('M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11Z'), p('M4 4l16 16')],
+  /** Phóng to: kính lúp có dấu cộng (V32-KhamPha, thẻ xem nhanh) */
+  zoomIn: [c(10.5, 10.5, 6.5), p('m15.5 15.5 5 5M10.5 7.5v6M7.5 10.5h6')],
+  /** Tải lại (V32-SuaThongTin, lỗi mạng) */
+  refresh: [p('M19.5 12a7.5 7.5 0 1 1-2.2-5.3'), p('M19.5 4.5v4.2h-4.2')],
+  /** Mặt tiền cửa hàng (V32-MaKhongConDung) */
+  store: [
+    p('M4 9.5 5.5 5h13L20 9.5a2.7 2.7 0 0 1-5.3.6 2.7 2.7 0 0 1-5.4 0 2.7 2.7 0 0 1-5.3-.6Z'),
+    p('M5.5 12v7h13v-7M10 19v-4h4v4'),
+  ],
+  /** Lịch đã nhận lời (V32-RuBanDongY) */
+  calendarCheck: [r(4, 5, 16, 15, 3), p('M8 3v4'), p('M16 3v4'), p('M4 10h16'), p('m9.5 15 2 2 3.5-3.5')],
+  /** Lịch đã từ chối (V32-RuBanDongY) */
+  calendarX: [r(4, 5, 16, 15, 3), p('M8 3v4'), p('M16 3v4'), p('M4 10h16'), p('m10 13.5 4 4M14 13.5l-4 4')],
+  /** Thùng rác nắp liền (V32-KhamPhaHanhTrinh "Xóa dữ liệu khám phá") */
+  trashBin: [p('M4.5 7h15M10 4h4M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12M10 11v6M14 11v6')],
 } satisfies Record<string, IconShape[]>;
 
 export type IconName = keyof typeof icons;

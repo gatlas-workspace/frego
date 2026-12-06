@@ -5,14 +5,14 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Share, View } from 'react-native';
 import { brand, type ReferralFriendView } from '@frego/core';
-import { Avatar, BottomBar, Button, Chip, Code, Field, Hero, Object3D, ObjectNote, ScreenHeader, Sheet, StateView, T, type ChipTone } from '@/components/ui';
+import { Avatar, BottomBar, Button, Chip, Code, Field, Hero, Icon, Object3D, ObjectNote, ScreenHeader, Sheet, StateView, T, type ChipTone } from '@/components/ui';
 import { Pop, Shake } from '@/components/motion';
-import { cleanReferralCode } from '@/components/screens/account/ReferralCodeInput';
+import { cleanReferralCode, referralNotFoundMessage } from '@/components/screens/account/ReferralCodeInput';
 import { panel } from '@/components/screens/account/styles';
 import { copyText } from '@/components/screens/flow/openProviderApp';
 import { refreshAll, useApi } from '@/lib/api';
 import { haptics } from '@/lib/haptics';
-import { colors, elevation, radius, space } from '@/theme/tokens';
+import { colors, elevation, iconSize, radius, space } from '@/theme/tokens';
 
 const STATUS: Record<ReferralFriendView['status'], { text: (f: ReferralFriendView) => string; tone: ChipTone }> = {
   rewarded: { text: (f) => `+${f.points} điểm`, tone: 'good' },
@@ -64,7 +64,8 @@ export default function GioiThieuScreen() {
       q.refetch();
     },
     onError: (e) => {
-      setEntryError(e instanceof Error && e.message ? e.message : 'Chưa áp dụng được mã. Thử lại sau ít phút.');
+      // Bảng V32-GioiThieu: mã không tìm thấy thì gợi ý dạng mã ("ví dụ LAN7QX").
+      setEntryError(e instanceof Error && e.message ? referralNotFoundMessage(e.message, 'ví dụ LAN7QX') : 'Chưa áp dụng được mã. Thử lại sau ít phút.');
       setShakes((n) => n + 1);
     },
   });
@@ -154,8 +155,24 @@ export default function GioiThieuScreen() {
               <View accessibilityLiveRegion="polite" style={{ minWidth: 108 }}>
                 {copied ? (
                   <Pop>
-                    <View role="status" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
-                      <Chip text="Đã chép" tone="good" icon="check" />
+                    <View
+                      role="status"
+                      style={{
+                        minWidth: 108,
+                        minHeight: 44,
+                        paddingHorizontal: 14,
+                        borderRadius: radius.buttonSm,
+                        backgroundColor: colors.goodBg,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 6,
+                      }}
+                    >
+                      <Icon name="check" size={iconSize.md} color={colors.goodInk} />
+                      <T variant="meta" weight={700} color={colors.goodInk}>
+                        Đã chép
+                      </T>
                     </View>
                   </Pop>
                 ) : (
@@ -196,7 +213,7 @@ export default function GioiThieuScreen() {
               ].map((t, i) => (
                 <View key={i} role="listitem" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
                   <View aria-hidden style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                    <T variant="meta" weight={800} color={colors.primaryDeep}>
+                    <T variant="meta" size={13} lineHeight={20} weight={700} color={colors.primary}>
                       {i + 1}
                     </T>
                   </View>
@@ -265,7 +282,7 @@ export default function GioiThieuScreen() {
                         borderTopColor: colors.lineSoft,
                       }}
                     >
-                      <Avatar size={40} name={f.name} initials={f.initial} />
+                      <Avatar size={40} tone="deep" name={f.name} initials={f.initial} />
                       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                         <T variant="card">{f.name}</T>
                         <T variant="sub">{f.sub}</T>
@@ -339,7 +356,7 @@ export default function GioiThieuScreen() {
       <BottomBar flat>
         <Button
           label="Chia sẻ mã cho bạn bè"
-          icon="external"
+          icon="share"
           iconPosition="start"
           disabled={!r}
           onPress={() => {

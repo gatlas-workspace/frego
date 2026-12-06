@@ -23,6 +23,12 @@ export type ChecklistProps = {
   error?: ReactNode;
   /** Cấp tiêu đề. Mặc định h3 (trong khung chi tiết của Duyệt). */
   headingLevel?: 'h2' | 'h3' | 'h4';
+  /**
+   * Kiểu mục. 'box' (mặc định): dòng nền xám nhạt, ô đánh dấu 18px (WebQtDuyet).
+   * 'check' (WebQtKhoMa "Danh sách kiểm"): tiêu đề 14px đậm, mỗi mục viền 1px nền trắng, icon WebCheck
+   * (vàng khi chưa kiểm, xanh khi đạt) và chữ "Chưa kiểm" / "Đạt" bên phải. Vẫn là checkbox thật.
+   */
+  variant?: 'box' | 'check';
   className?: string;
 };
 
@@ -42,6 +48,7 @@ export function Checklist({
   defaultValue = [],
   error,
   headingLevel = 'h3',
+  variant = 'box',
   className,
 }: ChecklistProps) {
   const [inner, setInner] = useState<string[]>(() => [...defaultValue]);
@@ -61,7 +68,7 @@ export function Checklist({
   return (
     <div className={cx('flex flex-col gap-2', className)}>
       <div className="flex items-baseline justify-between gap-3">
-        <H id={titleId} className="m-0 text-[13px] font-semibold text-ink-2">
+        <H id={titleId} className={cx('m-0 font-semibold', variant === 'check' ? 'text-[14px] text-ink' : 'text-[13px] text-ink-2')}>
           {title}
         </H>
         <span role="status" className="text-[13px] text-ink-2 tabular-nums">
@@ -71,6 +78,35 @@ export function Checklist({
       <div role="group" id={id} aria-labelledby={titleId} aria-describedby={error ? errorId : undefined} className="flex flex-col gap-1.5">
         {items.map((it) => {
           const on = checked.includes(it.key);
+          if (variant === 'check') {
+            return (
+              <label
+                key={it.key}
+                className="relative flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-frame border border-line bg-white px-2.5 py-2 text-ink hover:bg-hover"
+              >
+                <input
+                  type="checkbox"
+                  name={name}
+                  value={it.key}
+                  checked={on}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => toggle(it.key, e.currentTarget.checked)}
+                  className="peer absolute size-px opacity-0"
+                />
+                <span className="flex min-w-0 flex-1 items-start gap-2 rounded-ctl peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue">
+                  <span aria-hidden="true" className={cx('mt-0.5 flex size-[18px] flex-none items-center justify-center', on ? 'text-good' : 'text-warn')}>
+                    <WebIcon name={on ? 'check' : 'info'} size={17} strokeWidth={2.4} />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-px">
+                    <span className="text-[14px] leading-normal">{it.title}</span>
+                    {it.text ? <span className="text-[13px] leading-normal text-ink-2">{it.text}</span> : null}
+                  </span>
+                </span>
+                <span aria-hidden="true" className={cx('flex-none text-[13px] font-medium', on ? 'text-good' : 'text-ink-2')}>
+                  {on ? 'Đạt' : 'Chưa kiểm'}
+                </span>
+              </label>
+            );
+          }
           return (
             <label
               key={it.key}

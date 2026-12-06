@@ -46,7 +46,7 @@ export default async function MeetupInvitePage({ params }: { params: Params }) {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-[480px] flex-col gap-3 bg-app-bg px-4 pt-4 pb-8 font-sans text-app-ink">
       <header className="flex items-baseline justify-between gap-3 px-1">
-        <p className="m-0 text-[22px] font-extrabold tracking-[-0.5px] text-app-primary">
+        <p className="m-0 text-[24px] font-extrabold leading-[30px] tracking-[-0.03em] text-app-primary">
           <Link href="/" className="text-app-primary no-underline">
             {brand.name}
           </Link>
@@ -58,7 +58,7 @@ export default async function MeetupInvitePage({ params }: { params: Params }) {
         <>
           <AppCard as="article" aria-labelledby="loi-moi" className="flex flex-col gap-3">
             <div className="flex items-center gap-3">
-              <span aria-hidden="true" className="flex size-10 flex-none items-center justify-center rounded-full bg-app-primary-soft text-[16px] font-bold text-app-primary">
+              <span aria-hidden="true" className="flex size-12 flex-none items-center justify-center rounded-full bg-app-primary-soft text-[18px] font-bold leading-6 text-app-primary">
                 {invite.hostInitial}
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -69,14 +69,14 @@ export default async function MeetupInvitePage({ params }: { params: Params }) {
               </div>
             </div>
             {invite.note ? (
-              <p className="m-0 rounded-app-block bg-app-bg px-3.5 py-2.5 text-[15px] leading-[22px]">
+              <p className="m-0 max-w-full self-start rounded-app-block rounded-tl-[4px] bg-app-bg px-3.5 py-2.5 text-[15px] leading-[22px]">
                 <span className="sr-only">Lời nhắn: </span>
                 {invite.note}
               </p>
             ) : null}
             <div aria-hidden="true" className="h-px bg-app-line" />
             <div className="flex items-center gap-3">
-              <span aria-hidden="true" className="flex size-[72px] flex-none items-center justify-center rounded-[20px] bg-app-deal text-app-deal-ink">
+              <span aria-hidden="true" className="flex size-16 flex-none items-center justify-center rounded-[18px] bg-app-deal text-app-deal-ink">
                 {hasObject3DImg(invite.object3d) ? (
                   <Object3DImg name={invite.object3d} size={56} />
                 ) : (
@@ -88,7 +88,7 @@ export default async function MeetupInvitePage({ params }: { params: Params }) {
                 <p className="m-0 text-[13px] leading-5 text-app-ink-2">{invite.placeMeta}</p>
               </div>
             </div>
-            <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+            <div className="flex flex-wrap items-center gap-2 rounded-app-block bg-app-bg py-2 pr-2 pl-3">
               <p className="m-0 flex min-w-0 flex-1 basis-40 items-start gap-2 text-[15px] leading-[22px]">
                 <span aria-hidden="true" className="mt-0.5 flex-none text-app-ink-2">
                   <WebIcon name="pin" size={20} strokeWidth={2} />
@@ -131,7 +131,7 @@ export default async function MeetupInvitePage({ params }: { params: Params }) {
           </AppButton>
 
           <AppCard aria-labelledby="tai-frego" className="mt-1 flex items-center gap-3">
-            <span aria-hidden="true" className="flex size-12 flex-none items-center justify-center rounded-[14px] bg-app-primary-soft">
+            <span aria-hidden="true" className="flex size-14 flex-none items-center justify-center rounded-app-block bg-app-primary-soft">
               <Object3DImg name="gift" size={40} />
             </span>
             <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">

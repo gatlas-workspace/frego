@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { brand, formatDiscount, formatVnd, serviceShortLabel, type CategoryKey, type PriceRow } from '@frego/core';
-import { Button, Icon, Object3D, Sheet, T, Ticket } from '@/components/ui';
+import { Button, Halo, Icon, Object3D, Sheet, T, Ticket } from '@/components/ui';
 import { colors, iconSize, radius, space } from '@/theme/tokens';
 
 export interface LoginAskSheetProps {
@@ -21,7 +21,9 @@ export function LoginAskSheet({ row, onClose, onLogin }: LoginAskSheetProps) {
   return (
     <Sheet kind="dialog" visible={!!row} onClose={onClose} closeLabel="Đóng" gap={14}>
       <View style={{ alignItems: 'center' }}>
-        <Object3D name="lock" size="hero" />
+        <Halo style={{ borderRadius: 68, overflow: 'hidden' }}>
+          <Object3D name="lock" size="hero" />
+        </Halo>
       </View>
       <View style={{ gap: 6 }}>
         <T variant="screen" align="center" accessibilityRole="header">
@@ -51,16 +53,28 @@ export function LoginAskSheet({ row, onClose, onLogin }: LoginAskSheetProps) {
         accessibilityRole="list"
         style={{ paddingVertical: space[3], paddingHorizontal: 14, borderRadius: radius.row, backgroundColor: colors.bg, gap: space[2] }}
       >
-        {[`Nhận thêm quà chào mừng ${brand.welcomeCode} ${formatDiscount(brand.welcomeAmount)}`, 'Báo giá thật để tích điểm đổi voucher'].map(
-          (t) => (
-            <View key={t} style={{ flexDirection: 'row', gap: space[2] }}>
-              <Icon name="check" size={iconSize.md} color={colors.primary} strokeWidth={iconSize.stroke} />
-              <T variant="sub" color={colors.ink} style={{ flex: 1, minWidth: 0 }}>
-                {t}
-              </T>
-            </View>
-          ),
-        )}
+        {[
+          {
+            key: 'welcome',
+            text: (
+              <>
+                Nhận thêm quà chào mừng{' '}
+                {/* Bảng: mã và số tiền đậm 700, không ngắt dòng giữa hai phần. */}
+                <T variant="sub" weight={700} color={colors.ink}>
+                  {`${brand.welcomeCode} ${formatDiscount(brand.welcomeAmount)}`}
+                </T>
+              </>
+            ),
+          },
+          { key: 'points', text: 'Báo giá thật để tích điểm đổi voucher' },
+        ].map((item) => (
+          <View key={item.key} style={{ flexDirection: 'row', gap: space[2] }}>
+            <Icon name="check" size={iconSize.md} color={colors.primary} strokeWidth={iconSize.stroke} />
+            <T variant="sub" color={colors.ink} style={{ flex: 1, minWidth: 0 }}>
+              {item.text}
+            </T>
+          </View>
+        ))}
       </View>
       <View style={{ gap: space[2] }}>
         <Button label="Đăng nhập" onPress={onLogin} />

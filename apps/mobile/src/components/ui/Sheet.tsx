@@ -172,6 +172,11 @@ export interface ScreenSheetProps extends SheetCommon {
   closeLabel?: string;
   /** Hiện nút X khi có `onClose` (mặc định có). */
   showClose?: boolean;
+  /**
+   * Nhãn đọc của tay nắm. Có (cùng `onClose`) thì tay nắm thành nút 96×44 bấm để đóng
+   * (V32-RuBanChonNoi `.rb-grip` "Kéo xuống để đóng"). Không có: tay nắm chỉ trang trí như cũ.
+   */
+  gripLabel?: string;
   alert?: boolean;
   gap?: number;
 }
@@ -338,6 +343,7 @@ interface PanelProps extends SheetCommon {
   onClose?: () => void;
   closeLabel: string;
   showClose: boolean;
+  gripLabel?: string;
   alert?: boolean;
   gap: number;
 }
@@ -350,6 +356,7 @@ function SheetPanel({
   onClose,
   closeLabel,
   showClose,
+  gripLabel,
   alert,
   gap,
   title,
@@ -395,8 +402,30 @@ function SheetPanel({
         },
       ]}
     >
-      <View {...pan.panHandlers} style={{ paddingHorizontal: space[5], gap }}>
-        <SheetHandle />
+      {/* Nút tay nắm tràn xuống thân cuộn: nâng cả khối đầu lên trên ScrollView để vùng chạm 44 nhận chạm trên máy thật (`.rb-grip` z-index:1). */}
+      <View {...pan.panHandlers} style={{ paddingHorizontal: space[5], gap, zIndex: gripLabel && onClose ? 1 : undefined }}>
+        {gripLabel && onClose ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={gripLabel}
+            onPress={onClose}
+            style={{
+              zIndex: 1,
+              alignSelf: 'center',
+              width: GRIP_WIDTH,
+              height: HIT,
+              paddingTop: HANDLE.top,
+              alignItems: 'center',
+              // Vùng chạm 44 tính từ mép trên tấm; trong bố cục chỉ chiếm như tay nắm tĩnh (4), phần còn lại đè lên tiêu đề hoặc hàng nội dung đầu của thân cuộn.
+              marginTop: -HANDLE.top,
+              marginBottom: HANDLE.top + HANDLE.height - HIT,
+            }}
+          >
+            <SheetHandle />
+          </Pressable>
+        ) : (
+          <SheetHandle />
+        )}
         {hasHead ? (
           <SheetHeader
             eyebrow={eyebrow}
@@ -489,6 +518,7 @@ function ScreenSheet({
   onClose,
   closeLabel = 'Đóng',
   showClose = true,
+  gripLabel,
   alert,
   gap = space[3],
   scroll = false,
@@ -526,6 +556,7 @@ function ScreenSheet({
         onClose={onClose}
         closeLabel={closeLabel}
         showClose={showClose}
+        gripLabel={gripLabel}
         alert={alert}
         gap={gap}
         scroll={scroll}

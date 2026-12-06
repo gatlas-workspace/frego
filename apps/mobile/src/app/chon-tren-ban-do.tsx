@@ -89,7 +89,12 @@ export default function PickOnMapScreen() {
   const head = (
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
       <View style={{ width: HIT, height: HIT, borderRadius: radius.chip, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={forPickup ? 'locate' : 'pin'} size={iconSize.lg} color={colors.primary} />
+        {forPickup ? (
+          // Bảng V32-ChonDiemDonBanDo: vòng r=7 nét 2 xanh điểm đón (khác icon tâm ngắm của nút "Về vị trí của tôi").
+          <View aria-hidden style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: colors.pickupDot }} />
+        ) : (
+          <Icon name="pin" size={iconSize.lg} color={colors.primary} />
+        )}
       </View>
       <View role="status" accessibilityLiveRegion="polite" style={{ flex: 1, minWidth: 0, minHeight: HIT, justifyContent: failed ? 'center' : 'flex-start', gap: 2 }}>
         {moving && forPickup ? null : (

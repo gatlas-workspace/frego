@@ -38,12 +38,21 @@ export function CheckCodeDrawer({ row, closeHref, role }: { row: PublicCodeRow |
       closeHref={closeHref}
       footer={
         row ? (
-          <RoleGate role={role} allow={CHECK_ROLES} id="km-kt-vai" showNote="locked" notePlacement="below" lockedLabel="Cho hiện trên app">
-            <span className="inline-flex flex-wrap items-start justify-end gap-2">
-              <PendingAction label="Cho hết hạn" id="km-kt-het-han" notePlacement="below" note="Chờ nối hệ thống" />
-              <PendingAction label="Cho hiện trên app" id="km-kt-cho-hien" variant="primary" notePlacement="below" note="Chờ nối hệ thống" />
-            </span>
-          </RoleGate>
+          // WebQtKhoMa: dòng khoá vai nằm ở chân khung, trên cụm nút.
+          <div className="flex w-full flex-col gap-2">
+            <p className="m-0 flex items-center gap-1.5 text-[13px] text-ink-2">
+              <WebIcon name="lock" size={15} strokeWidth={2} />
+              Chỉ vai trò Vận hành được cho hiện hoặc cho hết hạn. Mỗi lần bấm đều ghi nhật ký.
+            </p>
+            <div className="flex justify-end">
+              <RoleGate role={role} allow={CHECK_ROLES} id="km-kt-vai" showNote="locked" notePlacement="below" lockedLabel="Cho hiện trên app">
+                <span className="inline-flex flex-wrap items-start justify-end gap-2">
+                  <PendingAction label="Cho hết hạn" id="km-kt-het-han" notePlacement="below" note="Chờ nối hệ thống" />
+                  <PendingAction label="Cho hiện trên app" id="km-kt-cho-hien" variant="primary" notePlacement="below" note="Chờ nối hệ thống" />
+                </span>
+              </RoleGate>
+            </div>
+          </div>
         ) : null
       }
     >
@@ -81,15 +90,11 @@ export function CheckCodeDrawer({ row, closeHref, role }: { row: PublicCodeRow |
               </a>
             ) : null}
           </div>
-          <Checklist key={row.id} items={items} title="Danh sách kiểm" id={`km-kt-${row.id}`} headingLevel="h3" />
+          <Checklist key={row.id} items={items} title="Danh sách kiểm" id={`km-kt-${row.id}`} headingLevel="h3" variant="check" />
           <Callout
             tone="grey"
             text="Cho hiện: mã lên app ngay, kèm nguồn và giờ kiểm tra. Cho hết hạn: mã không lên app, vẫn giữ trong kho để tra lại."
           />
-          <p className="m-0 flex items-start gap-1.5 text-[13px] text-ink-2">
-            <WebIcon name="lock" size={14} strokeWidth={2} className="mt-0.5" />
-            Chỉ vai trò Vận hành được cho hiện hoặc cho hết hạn. Mỗi lần bấm đều ghi nhật ký.
-          </p>
         </div>
       ) : null}
     </Drawer>

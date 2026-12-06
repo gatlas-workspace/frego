@@ -38,6 +38,36 @@ export const PROVIDERS: Record<ProviderId, Provider> = {
 };
 
 export const PROVIDER_ORDER: ProviderId[] = ['grab', 'be', 'gsm'];
+
+/**
+ * Ưu đãi tự giảm của hãng còn hiệu lực tại `at` (mặc định bây giờ), hoặc `null`.
+ * Hết hạn khi `at` đã qua `autoPromo.until`.
+ */
+function activeAutoPromo(provider: ProviderId | Provider, at?: string | Date): NonNullable<Provider['autoPromo']> | null {
+  const p = typeof provider === 'string' ? PROVIDERS[provider] : provider;
+  const promo = p?.autoPromo;
+  if (!promo) return null;
+  const t = at === undefined ? Date.now() : new Date(at).getTime();
+  return new Date(promo.until).getTime() > t ? promo : null;
+}
+
+/**
+ * Chip ngắn cho hãng tự giảm (V32-GanVoucherXe `promo`): "Tự giảm 25%". Hãng không có hoặc đã hết ưu đãi: `null`.
+ * Số phần trăm lấy từ `autoPromo.percent`.
+ */
+export function autoPromoChip(provider: ProviderId | Provider, at?: string | Date): string | null {
+  const promo = activeAutoPromo(provider, at);
+  return promo ? `Tự giảm ${Math.round(promo.percent * 100)}%` : null;
+}
+
+/**
+ * Câu ngắn cho hãng tự giảm (V32-SoGia, V32-Landing): "Tự giảm 25%, không cần mã". Hãng không có hoặc đã hết ưu đãi: `null`.
+ * Khác `autoPromo.note` (câu dài có tên hãng, giữ nguyên cho chỗ đang dùng).
+ */
+export function autoPromoLabel(provider: ProviderId | Provider, at?: string | Date): string | null {
+  const chip = autoPromoChip(provider, at);
+  return chip ? `${chip}, không cần mã` : null;
+}
 export const VEHICLE_ORDER: VehicleClass[] = ['bike', 'car4', 'car7'];
 
 /** Nhãn tab loại xe ở màn So giá. */

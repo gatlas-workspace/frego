@@ -15,13 +15,14 @@ const rideCols: TableColumn[] = [
   { label: 'Biết khi mã được dùng', w: 'minmax(0,1.2fr)', type: 'text' },
   { label: 'Hợp đồng', w: '160px', type: 'status' },
 ];
+// WebQtDoiTac: 0.9fr / 1.3fr / 150 / 150 / 140 / 128px.
 const promoCols: TableColumn[] = [
-  { label: 'Hãng', w: 'minmax(0,0.8fr)' },
-  { label: 'Ưu đãi', w: 'minmax(0,1.2fr)', type: 'text' },
+  { label: 'Hãng', w: 'minmax(0,0.9fr)' },
+  { label: 'Ưu đãi', w: 'minmax(0,1.3fr)', type: 'text' },
   { label: 'Hạn', w: '150px', type: 'date' },
-  { label: 'Nguồn', w: 'minmax(0,0.8fr)', type: 'text' },
-  { label: 'Trạng thái', w: '130px', type: 'status' },
-  { label: 'Thao tác', w: '220px', type: 'none' },
+  { label: 'Nguồn', w: '150px', type: 'text' },
+  { label: 'Trạng thái', w: '140px', type: 'status' },
+  { label: 'Thao tác', w: '128px', type: 'none' },
 ];
 /** Vai được thêm đối tác, thêm hay kết thúc ưu đãi chung (vận hành). */
 const OPS: readonly AdminRole[] = ['ops'];
@@ -70,8 +71,17 @@ export default async function PartnersPage() {
         p.sourceText
       ),
       { text: p.status.text, status: p.status.tone },
-      <RoleGate key="tt" role={role} allow={OPS} id={`dt-ud-vai-${p.providerId}`} showNote="locked" lockedLabel="Kết thúc" lockedSize="sm">
-        <PendingAction label="Kết thúc" id={`dt-ud-ket-thuc-${p.providerId}`} size="sm" />
+      <RoleGate
+        key="tt"
+        role={role}
+        allow={OPS}
+        id={`dt-ud-vai-${p.providerId}`}
+        showNote="locked"
+        notePlacement="below"
+        lockedLabel="Kết thúc"
+        lockedSize="sm"
+      >
+        <PendingAction label="Kết thúc" id={`dt-ud-ket-thuc-${p.providerId}`} size="sm" notePlacement="below" note="Chờ nối hệ thống" />
       </RoleGate>,
     ],
   }));
@@ -107,7 +117,19 @@ export default async function PartnersPage() {
             </RoleGate>
           }
         >
-          <Table cols={promoCols} rows={promoRows} caption="Ưu đãi chung của hãng" emptyText="Chưa có ưu đãi chung nào đang chạy." />
+          <div className="flex min-w-0 flex-col">
+            <Table cols={promoCols} rows={promoRows} caption="Ưu đãi chung của hãng" emptyText="Chưa có ưu đãi chung nào đang chạy." />
+            {/* Dòng "+ Thêm ưu đãi" dưới bảng (WebQtDoiTac): khoá như nút ở đầu mục vì chưa có lệnh thêm ưu đãi (G12/M7). */}
+            <button
+              type="button"
+              aria-disabled="true"
+              aria-describedby="dt-ud-them dt-ud-them-vai"
+              className="flex h-[33px] w-full cursor-not-allowed items-center gap-1.5 border-0 bg-transparent px-2 text-left text-[14px] text-ink-2 shadow-line-b pointer-coarse:h-11"
+            >
+              <WebIcon name="lock" size={16} strokeWidth={2} />
+              Thêm ưu đãi
+            </button>
+          </div>
         </Section>
         <Section
           title="Ngân hàng, ví và email"

@@ -1,7 +1,7 @@
 'use client';
 
 import { startTransition, useActionState, useRef, useState } from 'react';
-import { formatDayMonth, formatTime, parseSendAt, shiftOutOfQuietHours } from '@frego/core';
+import { broadcastWeekHelp, formatDayMonth, formatTime, parseSendAt, shiftOutOfQuietHours } from '@frego/core';
 import { PushNotif } from '@/components/app';
 import { Button, Callout, Input, PreviewBox, Textarea } from '@/components/web';
 import { broadcastAction } from '../actions';
@@ -13,6 +13,8 @@ export type ComposerProps = {
   audience: { label: string; countText: string };
   /** Thời điểm hiện tại của server (ISO) để kiểm tra giờ yên lặng ngay khi gõ. */
   now: string;
+  /** Giờ gửi (ISO) của tin ưu đãi chung đã hẹn hoặc đã gửi: tính "Tuần sau, còn 2 tin" dưới ô "Gửi lúc". */
+  sendTimes: string[];
 };
 
 /** Khung soạn tin ưu đãi chung: tiêu đề, nội dung, giờ gửi, xem trước thông báo đẩy, "Lưu nháp" / "Hẹn gửi". */
@@ -22,7 +24,7 @@ export function Composer(props: ComposerProps) {
   return <ComposerForm key={round} {...props} draft={round === 0 ? props.draft : null} onNew={() => setRound((r) => r + 1)} />;
 }
 
-function ComposerForm({ draft, audience, now, onNew }: ComposerProps & { onNew: () => void }) {
+function ComposerForm({ draft, audience, now, sendTimes, onNew }: ComposerProps & { onNew: () => void }) {
   const [state, action, pending] = useActionState(broadcastAction, null);
   const [title, setTitle] = useState(draft?.title ?? '');
   const [body, setBody] = useState(draft?.body ?? '');
@@ -32,7 +34,7 @@ function ComposerForm({ draft, audience, now, onNew }: ComposerProps & { onNew: 
   const scheduled = state?.ok && state.intent === 'schedule';
   const id = state?.id ?? draft?.id ?? '';
 
-  // Giờ trên thông báo xem trước, và cảnh báo nếu rơi vào giờ yên lặng.
+  // Giờ trên thông báo xem trước, cảnh báo nếu rơi vào giờ yên lặng; giờ hợp lệ thì báo số tin còn lại của tuần đó.
   const picked = sendAt.trim() ? parseSendAt(sendAt, new Date(now)) : null;
   const shifted = picked ? shiftOutOfQuietHours(picked) : null;
   const sendHelp = !sendAt.trim()
@@ -41,7 +43,7 @@ function ComposerForm({ draft, audience, now, onNew }: ComposerProps & { onNew: 
       ? 'Chưa đúng dạng, VD 28/11 17:30'
       : shifted?.shifted
         ? `Giờ yên lặng, sẽ gửi lúc ${formatTime(shifted.at)} ngày ${formatDayMonth(shifted.at)}`
-        : undefined;
+        : broadcastWeekHelp(picked, new Date(now), sendTimes);
   const previewTime = shifted ? formatTime(shifted.at) : 'bây giờ';
 
   const saveDraft = () => {

@@ -69,7 +69,7 @@ export default async function BusinessesPage({ searchParams }: { searchParams: P
     highlight: v.selected?.id === r.id,
     cells: [
       { text: r.name, sub: r.sub, strong: true, href: href({ tab: v.tab, id: r.id, all }) },
-      { text: r.campaignsText, sub: r.campaignsSub || undefined, muted: r.campaignsMuted },
+      { text: r.campaignsText, muted: r.campaignsMuted },
       r.usedText,
       { text: r.wallet.text, status: r.wallet.tone },
       { text: r.chip.text, status: r.chip.tone },

@@ -93,7 +93,7 @@ describe('Ví › Tại quán', () => {
     const offers = await svc.shopOffers();
     expect(offers).toHaveLength(1);
     expect(offers[0]).toMatchObject({ name: 'Cà phê Mây', title: ad!.banner!.title });
-    expect(offers[0].whenText).toMatch(/^Xem lúc \d{2}:\d{2} hôm nay/);
+    expect(offers[0].whenText).toMatch(/^Đi Grab tới quán lúc \d{2}:\d{2} với mã của quán\.$/);
   });
 });
 

@@ -8,7 +8,6 @@ import {
   Callout,
   Columns,
   FileRow,
-  Hint,
   Input,
   OpenHoursEditor,
   PageHeader,
@@ -225,7 +224,8 @@ export function ProfileForm({ view, members }: { view: BizProfileView; members: 
               </>
             }
           >
-            {!pinEdit && (pinResult?.rereview ?? 0) === 0 && addrChanged ? (
+            {/* Bảng WebDnHoSo: needReview = !pinEdit && (pinMoved || addrChanged); ở đây pinMoved chỉ tính khi có chiến dịch phải duyệt lại. */}
+            {!pinEdit && ((pinMoved && pinResult.rereview > 0) || addrChanged) ? (
               <div role="status">
                 <Callout tone="amber" text="Chiến dịch đang chạy sẽ cần Frego duyệt lại vị trí mới." />
               </div>
@@ -240,12 +240,8 @@ export function ProfileForm({ view, members }: { view: BizProfileView; members: 
                 ariaLabel="Bản đồ sửa ghim cửa hàng. Kéo bản đồ hoặc dùng phím mũi tên để ghim giữa khung nằm đúng cửa quán; phím + và − để phóng to, thu nhỏ."
               />
             ) : (
-              <>
-                <PinMap readOnly initial={{ lat: view.lat, lng: view.lng }} ariaLabel="Bản đồ vị trí ghim hiện tại của cửa hàng" />
-                <Hint className="mt-0! tabular-nums">
-                  Ghim: {view.lat.toFixed(5)}, {view.lng.toFixed(5)}
-                </Hint>
-              </>
+              // Bảng WebDnHoSo (chế độ xem): chỉ bản đồ và dòng ghi chú, không có dòng toạ độ.
+              <PinMap readOnly initial={{ lat: view.lat, lng: view.lng }} ariaLabel="Bản đồ vị trí ghim hiện tại của cửa hàng" />
             )}
             {pinResult && !pinResult.ok ? <Callout tone="red" icon="x" role="alert" text={pinResult.text} /> : null}
             <p role="status" className="m-0 text-[13px] text-ink-2">
@@ -254,7 +250,7 @@ export function ProfileForm({ view, members }: { view: BizProfileView; members: 
           </Panel>
           <Panel title="Xuất hóa đơn" id="hs-hd">
             <Input label="Tên trên hóa đơn" id="hs-phap-nhan" name="invoiceName" form={FORM} defaultValue={view.invoiceName} disabled={locked} />
-            <div className="grid grid-cols-1 gap-3 @min-[420px]:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+            <div className="grid grid-cols-1 gap-3 @min-[420px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
               <Input label="Mã số thuế" id="hs-mst" defaultValue={view.taxCodeMasked} readOnly />
               <Input
                 label="Email nhận hóa đơn"

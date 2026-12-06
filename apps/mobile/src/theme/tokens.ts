@@ -499,7 +499,8 @@ export const st = {
     paddingHorizontal: 14,
     gap: 10,
   },
-  empty: { gap: 8, paddingVertical: space[7], paddingHorizontal: space[4], objectSize: 56 },
+  /** `gapCard`: khối trống nhỏ trong thẻ `.e1` (V32-ThanhPhan, V32-DiemDon, V32-ThemDiaDiem, V32-TimKiem, `.kp-empty`: gap 6). */
+  empty: { gap: 8, gapCard: 6, paddingVertical: space[7], paddingHorizontal: space[4], objectSize: 56 },
 } as const;
 
 /**

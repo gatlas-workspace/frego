@@ -48,6 +48,8 @@ export const webIcons = {
   menu: [p('M4.5 7h15M4.5 12h15M4.5 17h15')],
   /** Khoá (thao tác không đủ quyền, RoleGate) */
   lock: [r(5, 10.5, 14, 9.5, 2), p('M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5')],
+  /** Ảnh: khung, mặt trời, dãy núi (WebSidebar, mục "Ảnh bìa app") */
+  image: [r(3.5, 5, 17, 14, 2), c(9, 10, 1.6), p('m4.5 17 5-4.5 3.5 3 2.5-2 4 3.5')],
   /** Đăng xuất */
   logout: [p('M10 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H10'), p('M14.5 8l4 4-4 4'), p('M18.5 12H9.5')],
 } satisfies Record<string, IconShape[]>;

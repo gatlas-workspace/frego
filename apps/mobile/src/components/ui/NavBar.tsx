@@ -10,12 +10,13 @@ import { colors, iconSize, shadow } from '@/theme/tokens';
 /** Khoá 5 ô theo thứ tự bảng V32-ThanhDieuHuong: Trang chủ, Ví voucher, Khám phá (nút nổi giữa), Thông báo, Tài khoản. */
 export type NavKey = 'home' | 'voucher' | 'explore' | 'notif' | 'account';
 
+/** Icon riêng của thanh (`navHome`, `navTicket`, `navBell`, `navUser`): đúng path trên bảng V32-ThanhDieuHuong. */
 const ITEMS: { key: NavKey; label: string; icon?: IconName }[] = [
-  { key: 'home', label: 'Trang chủ', icon: 'home' },
-  { key: 'voucher', label: 'Ví voucher', icon: 'ticket' },
+  { key: 'home', label: 'Trang chủ', icon: 'navHome' },
+  { key: 'voucher', label: 'Ví voucher', icon: 'navTicket' },
   { key: 'explore', label: 'Khám phá' },
-  { key: 'notif', label: 'Thông báo', icon: 'bell' },
-  { key: 'account', label: 'Tài khoản', icon: 'user' },
+  { key: 'notif', label: 'Thông báo', icon: 'navBell' },
+  { key: 'account', label: 'Tài khoản', icon: 'navUser' },
 ];
 
 /**

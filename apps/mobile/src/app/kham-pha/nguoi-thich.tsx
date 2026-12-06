@@ -47,7 +47,7 @@ export default function ExploreLikersScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ExploreHeader title={d?.title ?? 'Người thích'} sub={placeName} backLabel={placeName ? `Quay lại ${placeName}` : 'Quay lại'} />
+      <ExploreHeader title={d?.title ?? 'Người thích'} sub={placeName} backLabel={placeName ? `Quay lại ${placeName}` : 'Quay lại'} wrapTitle />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 16, paddingBottom: 28, gap: 14 }}>
         {!ref || likers.isError ? (
           <StateView kind="error" message="Chưa tải được danh sách người thích. Kiểm tra kết nối rồi thử lại." onRetry={ref ? () => likers.refetch() : undefined} retrying={likers.isFetching} />
@@ -57,7 +57,7 @@ export default function ExploreLikersScreen() {
           <StateView kind="empty" size="sm" card object="pin" textVariant="body" text="Chưa ai thích nơi này. Thêm vào bản đồ của bạn để là người đầu tiên." />
         ) : hasRows ? (
           <View style={{ gap: 8 }} accessibilityLabel={`Người thích ${placeName}, mới nhất trước`}>
-            <T variant="label" color={colors.ink2} accessibilityRole="header" style={{ paddingHorizontal: 4 }}>
+            <T variant="label" color={colors.muted} accessibilityRole="header" style={{ paddingHorizontal: 4 }}>
               Mới nhất trước
             </T>
             <ListCard>
@@ -78,8 +78,10 @@ export default function ExploreLikersScreen() {
                     borderTopColor: colors.lineSoft,
                   }}
                 >
-                  <Avatar icon="users" size={40} tone="brand" />
-                  <T style={{ flex: 1 }}>{d.othersText}</T>
+                  <Avatar icon="users" size={40} tone="neu" />
+                  <T weight={600} color={colors.ink2} style={{ flex: 1 }}>
+                    {d.othersText}
+                  </T>
                 </View>
               ) : null}
             </ListCard>

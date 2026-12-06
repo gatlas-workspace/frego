@@ -1,10 +1,12 @@
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { CategoryKey, IconName, Obj3DKey, ProviderId, VehicleClass } from '@frego/core';
 import { BrandLogo, type CategoryTileKey } from './BrandLogo';
+import { focusRingStyle, pressFeedback, useFocusRing } from './Button';
 import { Icon } from './Icon';
 import { Object3D } from './Object3D';
 import { T } from './Text';
 import { Vehicle3D } from './VehicleTile';
+import { useReducedMotion } from '@/components/motion';
 import { colors, elevation, iconSize, radius, shadow } from '@/theme/tokens';
 
 export interface NotifItemProps {
@@ -92,6 +94,8 @@ export function NotifItem({
   style,
 }: NotifItemProps) {
   const ctaText = cta.replace(/\s*›$/, '');
+  const reduced = useReducedMotion();
+  const ring = useFocusRing();
   const lead = obj3d ? (
     <Lead3D obj3d={obj3d} providerId={providerId} />
   ) : logo ? (
@@ -116,6 +120,8 @@ export function NotifItem({
     <Pressable
       onPress={onPress}
       disabled={!onPress}
+      onFocus={ring.onFocus}
+      onBlur={ring.onBlur}
       accessibilityRole="button"
       accessibilityLabel={[unread ? 'Chưa đọc' : '', title, body, metaText, ctaText].filter(Boolean).join('. ')}
       style={({ pressed }) => [
@@ -130,8 +136,10 @@ export function NotifItem({
           borderRadius: radius.panel,
         },
         unread ? { borderColor: colors.lineUnread } : null,
-        pressed ? { backgroundColor: colors.surfaceAlt } : null,
         style,
+        // `.row-press` (V32-ThongBao): co .985 khi nhấn, vòng focus hai lớp giữ bóng `e1` của tin chưa đọc.
+        pressFeedback(pressed, 'row', reduced),
+        focusRingStyle(ring.visible, false, unread ? shadow.e1 : undefined),
       ]}
     >
       {lead}

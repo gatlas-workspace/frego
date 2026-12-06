@@ -76,6 +76,8 @@ export function pressFeedback(pressed: boolean, kind: 'button' | 'row', _reduced
  * - `onHero` nút trắng chữ tím trên thẻ tím `.hero`.
  * - `surface` `.btn.e0` nền trắng viền 1 `line`, chữ `ink` (VD "Đăng xuất").
  * - `surfaceBrand` như `surface` nhưng chữ và icon `primary` (V32-LienKet "Thêm thẻ ngân hàng khác").
+ * - `surfaceDanger` như `surface` nhưng chữ và icon `errInk` (6,6:1 trên trắng): hành động xoá phụ, mở hộp xác nhận
+ *   (V32-KhamPhaHanhTrinh "Xóa dữ liệu khám phá"). Không phải nút tím đặc.
  * - `danger` nền `bad` chữ trắng (4,6:1), chỉ cho xác nhận xoá vĩnh viễn.
  * - `good` nền `goodBg` chữ `goodInk` (6,8:1): trạng thái đã xong trên nút (V32-MoApp "Đã chép").
  * - `deal` nền `dealInk` chữ trắng: nút trong thẻ cảnh báo cam (V32-CaiDatThongBao `tatTrenMay` "Mở Cài đặt điện thoại").
@@ -92,6 +94,7 @@ export type ButtonVariant =
   | 'onHero'
   | 'surface'
   | 'surfaceBrand'
+  | 'surfaceDanger'
   | 'danger'
   | 'good'
   | 'deal'
@@ -223,6 +226,13 @@ function look(variant: ButtonVariant, pressed: boolean, disabled: boolean): Look
         fg: colors.primary,
         badgeBg: colors.primarySoft,
         badgeFg: colors.primary,
+      };
+    case 'surfaceDanger':
+      return {
+        box: { backgroundColor: pressed ? colors.surfaceAlt : colors.surface, borderWidth: 1, borderColor: colors.line },
+        fg: colors.errInk,
+        badgeBg: colors.badSoft,
+        badgeFg: colors.errInk,
       };
     case 'surface':
     case 'white':

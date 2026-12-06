@@ -9,7 +9,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Linking, ScrollView, Share, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -44,6 +44,10 @@ import { colors, layout } from '@/theme/tokens';
 const ASKED_KEY = 'frego.explore.consentAsked.v1';
 /** Tấm "Quanh đây" cao 500 trên bảng 390×844. */
 const NEAR_SHEET_H = 500;
+/** Hộp hỏi đồng ý (5g): bảng dịch bản đồ để chấm vị trí nằm cách đỉnh khoảng 85 px, trên hộp. */
+const CONSENT_DOT_TOP = 85;
+/** Đầu tiêu đề phần mã của quán ngoài giờ (`dealHeading` của services: "Quán tặng mã từ 13:00"). */
+const DEAL_FROM = 'Quán tặng mã từ ';
 
 type SheetTab = Extract<ExploreRowTab, 'suggest' | 'recent' | 'frequent'>;
 const TABS: { key: SheetTab; label: string; caption: string; empty: string }[] = [
@@ -93,7 +97,9 @@ export default function KhamPhaScreen() {
 
   const settings = useQuery({ queryKey: [EXPLORE_QK, 'settings'], queryFn: () => ex.settings() });
   const tracking = !!settings.data?.tracking;
-  const loc = useExploreLocation(tracking);
+  // Nón hướng của chấm vị trí: chỉ đọc la bàn khi tab đang hiện.
+  const focused = useIsFocused();
+  const loc = useExploreLocation(tracking, { heading: focused });
   const me = loc.me;
   const opened = useOpenedCells();
 
@@ -135,13 +141,14 @@ export default function KhamPhaScreen() {
     if (loc.status === 'granted') void maybeAskConsent();
   }, [loc.status, maybeAskConsent]);
 
-  // Có vị trí lần đầu: đưa bản đồ về quanh bạn.
+  // Có vị trí lần đầu: đưa bản đồ về quanh bạn. Hộp hỏi đồng ý (5g) đang mở thì để effect của hộp đặt chấm lên trên hộp.
   const centered = useRef(false);
   useEffect(() => {
     if (me && !centered.current) {
       centered.current = true;
-      mapRef.current?.focus(me);
+      if (!(askConsent && !guest)) mapRef.current?.focus(me);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me]);
 
   const consent = useMutation({
@@ -213,6 +220,7 @@ export default function KhamPhaScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d?.ref, detailH]);
 
+  const dim = !!d && d.isDeal && !d.dealTickets.some((t) => t.offeringNow);
   const selected: ExploreSelected | null = d
     ? {
         ref: d.ref,
@@ -221,7 +229,9 @@ export default function KhamPhaScreen() {
         name: d.name,
         sub: d.visits > 0 ? `Đã đến ${formatNumber(d.visits)} lần` : 'Chưa đến',
         liked: d.liked,
-        dim: d.isDeal && !d.dealTickets.some((t) => t.offeringNow),
+        dim,
+        // `.kq-tag` (V32-KhamPhaQuan): ngoài giờ có chip "Tặng từ 13:00", lấy giờ từ tiêu đề "Quán tặng mã từ 13:00" của services.
+        dealFrom: dim && d.dealHeading.startsWith(DEAL_FROM) && d.dealHeading.length > DEAL_FROM.length ? `Tặng từ ${d.dealHeading.slice(DEAL_FROM.length)}` : null,
         lat: d.lat,
         lng: d.lng,
       }
@@ -248,7 +258,24 @@ export default function KhamPhaScreen() {
   const filterLabel = EXPLORE_FILTERS.find((f) => f.key === filter)?.label ?? '';
   const empty = !zoomedOut && pins.isSuccess && !pins.isPlaceholderData && pinList.length === 0;
   const needLocation = (loc.status === 'undetermined' || loc.status === 'denied') && !skipLocation;
-  const showChrome = !nearOpen && !selectedRef && !needLocation;
+  const consentOpen = askConsent && !guest;
+  // 5g: bảng không vẽ thanh trên/dưới khi hộp hỏi đồng ý mở (chấm vị trí dời lên vùng đó).
+  const showChrome = !nearOpen && !selectedRef && !needLocation && !consentOpen;
+  // 5g: hộp mở thì dời chấm vị trí lên trên hộp (bảng dịch bản đồ lên 370 px); đóng hộp thì đưa về giữa.
+  // Chạy lại khi có vị trí lần đầu: hộp thường mở trước khi `getCurrentPositionAsync` trả vị trí.
+  const consentShown = useRef(false);
+  const hasMe = !!me;
+  useEffect(() => {
+    if (!me) return;
+    if (consentOpen && !consentShown.current) {
+      consentShown.current = true;
+      mapRef.current?.focus(me, Math.max(0, winH - 2 * CONSENT_DOT_TOP));
+    } else if (!consentOpen && consentShown.current) {
+      consentShown.current = false;
+      mapRef.current?.focus(me);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [consentOpen, hasMe]);
   const cur = TABS.find((t) => t.key === tab)!;
 
   return (
@@ -257,6 +284,7 @@ export default function KhamPhaScreen() {
         ref={mapRef}
         initialCenter={Q1_CENTER}
         me={me}
+        heading={loc.heading}
         ringRadiusM={NEARBY_RADIUS_M}
         pins={mapPins}
         selected={selected}
@@ -266,7 +294,7 @@ export default function KhamPhaScreen() {
         }}
         onPoiPress={(p) => openPlace(mapPoiRef(p))}
         onBoundsChange={setBounds}
-        fog={fogOn && !zoomedOut && !needLocation ? opened : null}
+        fog={fogOn && !zoomedOut && !(needLocation && loc.status === 'denied') ? opened : null}
         fogHidden={nearOpen}
         hidePins={zoomedOut}
       />
@@ -277,7 +305,7 @@ export default function KhamPhaScreen() {
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <MapCard
               kind="status"
-              object="compass"
+              object="gift"
               title="Khám phá"
               sub={statusText}
               live
@@ -327,7 +355,7 @@ export default function KhamPhaScreen() {
           {zoomedOut ? (
             <MapCard
               kind="peek"
-              icon="search"
+              icon="zoomIn"
               title="Phóng gần hơn để xem quán và địa điểm"
               sub="Frego chỉ tải nơi trong khu bạn đang xem."
               onPress={() => mapRef.current?.zoomIn()}
@@ -378,6 +406,7 @@ export default function KhamPhaScreen() {
               icon="list"
               role="link"
               raised={false}
+              style={{ backgroundColor: colors.primarySoft }}
               label="Địa điểm của bạn: quanh đây, yêu thích, đã đến"
               onPress={() =>
                 router.push({
@@ -403,7 +432,7 @@ export default function KhamPhaScreen() {
             ) : rows.isPending ? (
               <StateView kind="loading" rows={3} />
             ) : rows.data.length === 0 ? (
-              <T align="center" style={{ paddingVertical: 28, paddingHorizontal: 16 }}>
+              <T align="center" color={colors.ink2} style={{ paddingVertical: 16, paddingHorizontal: 12 }}>
                 {cur.empty}
               </T>
             ) : (
@@ -483,7 +512,7 @@ export default function KhamPhaScreen() {
       ) : null}
 
       <ConsentDialog
-        visible={askConsent && !guest}
+        visible={consentOpen}
         busy={consent.isPending}
         onAgree={() => consent.mutate(true)}
         onDecline={() => {
@@ -491,7 +520,7 @@ export default function KhamPhaScreen() {
           setAskConsent(false);
         }}
       />
-      <Toast {...toast.props} bottom={16} />
+      <Toast {...toast.props} bottom={40} />
     </View>
   );
 }

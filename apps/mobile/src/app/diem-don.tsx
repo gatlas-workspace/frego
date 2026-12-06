@@ -1,6 +1,6 @@
 // Đổi điểm đón (bảng V32-DiemDon): vị trí hiện tại (GPS / trình duyệt), tìm địa chỉ, địa điểm đã lưu, hoặc ghim trên bản đồ (chốt 27/11/2026).
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import type { PlaceView } from '@frego/core';
@@ -24,8 +24,12 @@ function useDebounced<T>(value: T, ms: number): T {
   return v;
 }
 
+/** Nhãn nút quay lại theo màn trước (`tu`); bảng V32-DiemDon vẽ khi mở từ Tìm kiếm: "Quay lại tìm điểm đến". */
+const BACK_LABEL: Record<string, string> = { 'tim-kiem': 'Quay lại tìm điểm đến', 'trang-chu': 'Quay lại Trang chủ' };
+
 export default function PickupScreen() {
   const { svc } = useApi();
+  const { tu } = useLocalSearchParams<{ tu?: string }>();
   const { pickup, locating, locate, setManual } = usePickup();
   const [query, setQuery] = useState('');
   const q = useDebounced(query.trim(), 300);
@@ -34,6 +38,8 @@ export default function PickupScreen() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const home = useQuery({ queryKey: ['home'], queryFn: () => svc.getHome() });
+  // Tên điểm đón mặc định lấy từ service như Trang chủ (`originLabel`), không ghi cứng dữ liệu mẫu.
+  const originLabel = useQuery({ queryKey: ['originLabel'], queryFn: () => svc.currentOriginLabel(), enabled: !pickup });
   const results = useQuery({
     queryKey: ['searchPlaces', q],
     queryFn: () => svc.searchPlaces(q),
@@ -88,7 +94,7 @@ export default function PickupScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <TopBar title="Điểm đón" backLabel="Quay lại" />
+      <TopBar title="Điểm đón" backLabel={(tu && BACK_LABEL[tu]) || 'Quay lại'} />
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 16, paddingBottom: 28, gap: 12 }}
@@ -105,7 +111,7 @@ export default function PickupScreen() {
             <T variant="label" color={colors.muted}>
               Đang đón ở
             </T>
-            <T variant="sec">{pickup ? pickup.name : 'Landmark 81 · điểm mặc định'}</T>
+            <T variant="sec">{pickup ? pickup.name : (originLabel.data ?? ' ')}</T>
             {pickup?.address ? <T variant="sub">{pickup.address}</T> : null}
           </View>
         </View>

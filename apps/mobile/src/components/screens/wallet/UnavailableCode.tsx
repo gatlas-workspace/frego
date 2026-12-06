@@ -24,6 +24,8 @@ type Source =
 export type UnavailableCodeProps = Source;
 
 const ORB: Record<UnavailableKind, Object3DKey> = { used: 'check', expired: 'hourglass', hidden: 'lock' };
+/** Màu quầng `.mk-orb` theo trường hợp: đã dùng xanh, hết hạn cam, tạm ẩn tím. */
+const ORB_TONE: Record<UnavailableKind, 'good' | 'deal' | 'brand'> = { used: 'good', expired: 'deal', hidden: 'brand' };
 
 const backToWallet = () => router.dismissTo('/vi');
 
@@ -109,7 +111,17 @@ export function UnavailableCode(props: UnavailableCodeProps) {
   return (
     <>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 8, paddingHorizontal: layout.gutter, paddingBottom: 24, gap: 12 }}>
-        <StateView kind="empty" size="lg" object={ORB[props.kind]} title={title} text={text} style={{ paddingTop: 4, paddingBottom: 4 }} />
+        <StateView
+          kind="empty"
+          size="lg"
+          object={ORB[props.kind]}
+          halo
+          haloTone={ORB_TONE[props.kind]}
+          title={title}
+          titleVariant="screen"
+          text={text}
+          style={{ paddingVertical: 4, paddingHorizontal: 12, gap: 6 }}
+        />
         {ticket}
         {reportTripId ? (
           <Panel padding={14} style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 16 }}>
@@ -129,7 +141,7 @@ export function UnavailableCode(props: UnavailableCodeProps) {
           </Panel>
         ) : null}
         <ListCard style={{ borderWidth: 1, borderColor: colors.line }}>
-          <ListRow icon="compass" title="Quán gần đây đang tặng mã" trail="chev" onPress={() => router.push('/kham-pha')} />
+          <ListRow icon="store" title="Quán gần đây đang tặng mã" trail="chev" onPress={() => router.push('/kham-pha')} />
         </ListCard>
       </ScrollView>
       <BottomBar flat gap={4}>

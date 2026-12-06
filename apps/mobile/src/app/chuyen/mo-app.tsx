@@ -2,7 +2,7 @@
 import { Redirect, router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { formatVnd, PROVIDERS, SERVICES, serviceKey } from '@frego/core';
+import { autoPromoChip, formatVnd, PROVIDERS, SERVICES, serviceKey } from '@frego/core';
 import {
   Button,
   Code,
@@ -50,7 +50,8 @@ export default function OpenAppScreen() {
   const name = provider.name;
   const kindName = SERVICES[serviceKey(view.providerId, view.vehicleClass)].name;
   const close = () => (router.canGoBack() ? router.back() : router.replace('/chuyen/so-gia'));
-  const promo = provider.autoPromo && new Date(provider.autoPromo.until).getTime() > Date.now() ? provider.autoPromo.note : null;
+  /** "Tự giảm 25%" khi hãng đang tự giảm (bảng V32-MoAppKhongMa: "Green SM tự giảm 25% trong app, không cần mã."). */
+  const promo = autoPromoChip(provider);
 
   const copyCode = async () => {
     if (!view.code) return;
@@ -222,10 +223,10 @@ export default function OpenAppScreen() {
           role="note"
           style={[elevation.e0, { paddingVertical: space[3], paddingLeft: space[3], paddingRight: 14, borderRadius: radius.row, flexDirection: 'row', alignItems: 'center', gap: space[3] }]}
         >
-          <Object3D name="coupon" size="row" />
+          <Object3D name="coupon" size="row" tile="brand" />
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <T variant="card">{`Chuyến này chưa gắn mã ${name}.`}</T>
-            <T variant="sub">{promo ? `${name} ${promo.charAt(0).toLowerCase()}${promo.slice(1)} trong app.` : 'Giá trong app là giá chưa giảm.'}</T>
+            <T variant="sub">{promo ? `${name} ${promo.toLowerCase()} trong app, không cần mã.` : 'Giá trong app là giá chưa giảm.'}</T>
           </View>
         </View>
       )}

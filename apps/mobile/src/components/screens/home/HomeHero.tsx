@@ -1,9 +1,9 @@
 // Dải đầu Trang chủ v3: ảnh bìa (do quản trị đặt ở QT 13, hoặc tranh mặc định "Sài Gòn tím") + lời chào + nút mã/điểm.
-import { memo, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Pressable, View, type LayoutChangeEvent } from 'react-native';
+import { memo, useState } from 'react';
+import { Image, Pressable, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Icon, T } from '@/components/ui';
-import { pressScale, useReducedMotion } from '@/components/motion';
+import { pressScale } from '@/components/motion';
 import { colors, HIT, iconSize, radius, shadow } from '@/theme/tokens';
 
 const VB_W = 390;
@@ -96,29 +96,12 @@ function Car({ s }: { s: number }) {
   );
 }
 
-/** Xe chạy ngang theo đường; giảm chuyển động thì đứng yên ở `restX`. */
-function Driving({ width, top, duration, offset, restX, children }: { width: number; top: number; duration: number; offset: number; restX: number; children: React.ReactNode }) {
-  const off = useReducedMotion();
-  const v = useRef(new Animated.Value(offset)).current;
-  useEffect(() => {
-    if (off || width <= 0) return;
-    let loop: Animated.CompositeAnimation | null = null;
-    // Vòng đầu chạy tiếp từ `offset` (hai xe lệch nhau), các vòng sau chạy đủ đường.
-    v.setValue(offset);
-    const first = Animated.timing(v, { toValue: 1, duration: duration * (1 - offset), easing: Easing.linear, useNativeDriver: true });
-    first.start(({ finished }) => {
-      if (!finished) return;
-      v.setValue(0);
-      loop = Animated.loop(Animated.timing(v, { toValue: 1, duration, easing: Easing.linear, useNativeDriver: true }));
-      loop.start();
-    });
-    return () => {
-      first.stop();
-      loop?.stop();
-    };
-  }, [off, v, width, duration, offset]);
-  const x = off ? restX : v.interpolate({ inputRange: [0, 1], outputRange: [-70, width + 10] });
-  return <Animated.View style={{ position: 'absolute', top, left: 0, transform: [{ translateX: x }] }}>{children}</Animated.View>;
+/**
+ * Xe đứng yên ở `restX` trên đường. Trước đây chạy lặp vô hạn; GUIDE.md và V32-DeXuat mục 6 cấm vòng lặp vô hạn,
+ * plan.md v3.2 chốt "Xe chạy lặp ở HomeHero: thành hình tĩnh".
+ */
+function Parked({ top, restX, children }: { top: number; restX: number; children: React.ReactNode }) {
+  return <View style={{ position: 'absolute', top, left: 0, transform: [{ translateX: restX }] }}>{children}</View>;
 }
 
 export interface HomeCover {
@@ -127,7 +110,7 @@ export interface HomeCover {
   overlay: number;
 }
 
-/** Ảnh bìa: ảnh của quản trị (có lớp phủ) hoặc tranh mặc định có xe chạy, vé trôi. */
+/** Ảnh bìa: ảnh của quản trị (có lớp phủ) hoặc tranh mặc định (xe và vé đứng yên). */
 export function HomeCoverArt({ cover }: { cover?: HomeCover | null }) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [failed, setFailed] = useState(false);
@@ -157,12 +140,12 @@ export function HomeCoverArt({ cover }: { cover?: HomeCover | null }) {
               <View style={{ position: 'absolute', left: ox + 298 * s, top: oy + 118 * s, transform: [{ rotate: '-10deg' }] }}>
                 <Ticket s={s} />
               </View>
-              <Driving width={size.w} top={oy + 149 * s} duration={9000} offset={0.15} restX={ox + 70 * s}>
+              <Parked top={oy + 149 * s} restX={ox + 70 * s}>
                 <Bike s={s} />
-              </Driving>
-              <Driving width={size.w} top={oy + 155 * s} duration={13000} offset={0.55} restX={ox + 270 * s}>
+              </Parked>
+              <Parked top={oy + 155 * s} restX={ox + 270 * s}>
                 <Car s={s} />
-              </Driving>
+              </Parked>
             </>
           ) : null}
         </>

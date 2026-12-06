@@ -57,10 +57,11 @@ export default async function FarePage({ searchParams }: { searchParams: Promise
     key: r.id,
     cells: [
       { text: r.label, logo: r.providerId, strong: true, href: hrefFor(r.id) },
+      // Bảng chưa bật: "chưa có" xám, các cột số ghi "—" (WebQtBangGia).
       { text: r.openText, muted: r.muted },
-      { text: r.perKmText, muted: r.muted },
-      { text: r.perMinText, muted: r.muted },
-      { text: r.peakText, muted: r.muted },
+      r.perKmText,
+      r.perMinText,
+      r.peakText,
       r.accuracyText,
       { text: r.status.text, status: r.status.tone },
     ],

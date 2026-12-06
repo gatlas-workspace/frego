@@ -21,6 +21,8 @@ export type ReviewPanelProps = {
   approveConfirm?: string | null;
   /** Chữ nút duyệt: "Duyệt" (mặc định), "Duyệt vị trí mới" (đổi địa chỉ). */
   approveLabel?: string;
+  /** Gợi ý ô lý do (WebQtDuyet): đổi địa chỉ "VD: Cần ảnh mặt tiền ở địa chỉ mới", banner "VD: Ưu đãi chưa ghi rõ món". */
+  reasonPlaceholder?: string;
   /** Vai quản trị trong phiên; rỗng hay lạ = khoá nút (fail-closed). */
   role: AdminRole | null;
   /** Vai được duyệt / từ chối (chờ chốt ma trận quyền P15). */
@@ -42,6 +44,7 @@ export function ReviewPanel({
   checks,
   approveConfirm,
   approveLabel = 'Duyệt',
+  reasonPlaceholder = 'VD: Ảnh có số điện thoại',
   role,
   allow,
 }: ReviewPanelProps) {
@@ -111,7 +114,7 @@ export function ReviewPanel({
                   label="Lý do gửi doanh nghiệp nếu từ chối"
                   id={reasonId}
                   name="reason"
-                  placeholder="VD: Ảnh có số điện thoại"
+                  placeholder={reasonPlaceholder}
                   maxLength={300}
                   error={state?.field === 'reason' ? state.error : undefined}
                 />

@@ -1,5 +1,5 @@
 import { Linking, View } from 'react-native';
-import { placeObject3D, shortAddress, type ShopOfferView } from '@frego/core';
+import { brand, placeObject3D, shortAddress, type ShopOfferView } from '@frego/core';
 import { Button, Chip, Code, Icon, Object3D, T } from '@/components/ui';
 import { chip as chipTokens, colors, iconSize, radius } from '@/theme/tokens';
 import { Panel } from './Panel';
@@ -79,9 +79,12 @@ export function ShopOfferCard({ offer: o, counter }: ShopOfferCardProps) {
           <Chip text={counter.statusText} tone="good" size="sm" />
         </View>
       ) : null}
-      <T variant="sub">{o.whenText}</T>
-      {/* Câu hướng dẫn nhập mã (V32-ViVoucher, cập nhật 06/12/2026): chỉ khi có mã tại quầy. */}
-      {counter ? <T variant="sub">Nhân viên nhập mã này trên Frego để xác nhận. Mỗi mã dùng một lần, hết hạn cuối ngày.</T> : null}
+      {/* Một đoạn như V32-ViVoucher: "Đi <hãng> tới quán lúc …" + câu hướng dẫn nhập mã (cập nhật 06/12/2026, chỉ khi có mã tại quầy). */}
+      <T variant="sub">
+        {counter
+          ? `${o.whenText} Nhân viên nhập mã này trên ${brand.name} để xác nhận. Mỗi mã dùng một lần, hết hạn cuối ngày.`
+          : o.whenText}
+      </T>
       <Button
         label="Chỉ đường tới quán"
         variant="secondary"

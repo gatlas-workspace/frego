@@ -2,7 +2,10 @@ import { View } from 'react-native';
 import { T } from '@/components/ui';
 import { colors, radius, shadow } from '@/theme/tokens';
 
-/** Nhãn "1 km" trên vòng bán kính quanh vị trí của bạn (`.kp-km`, thẻ `.e1`). Trang trí: vòng đã có nhãn đọc riêng. */
+/**
+ * Nhãn "1 km" ở góc dưới phải vòng bán kính quanh vị trí của bạn (`.kp-km`, thẻ `.e1`). Ẩn với trình đọc màn hình:
+ * khối bọc ngoài (Marker / lớp phủ web) mang nhãn đọc `RING_LABEL` của cả vòng.
+ */
 export function RingLabel() {
   return (
     <View

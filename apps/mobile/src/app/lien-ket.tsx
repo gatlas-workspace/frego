@@ -77,7 +77,7 @@ export default function LienKetScreen() {
     );
 
   const rows = (title: string, list: LinkRowView[]) => (
-    <ListCard divider="lead" accessibilityLabel={title} tone="e0">
+    <ListCard divider="full" accessibilityLabel={title} tone="e0">
       {list.map((r) => (
         <ListRow
           key={r.partnerId}
@@ -463,7 +463,7 @@ function BankSheet({
         </>
       ) : (
         <InfoNote
-          tone="neutral"
+          tone="good"
           icon="check"
           text={`Bạn đã liên kết mọi ngân hàng ${brand.name} đang hỗ trợ. Ngân hàng mới sẽ có ở đây khi có mã đặt xe đi kèm.`}
         />

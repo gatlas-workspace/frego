@@ -6,7 +6,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { brand, type Consents } from '@frego/core';
-import { BackButton, BottomBar, Button, Object3D, StateView, T } from '@/components/ui';
+import { BackButton, BottomBar, Button, Halo, Icon, Object3D, StateView, T } from '@/components/ui';
 import { ConsentList, consentPatch } from '@/components/screens/account/ConsentList';
 import { DataRightsScreen } from '@/components/screens/account/DataRightsScreen';
 import { POLICY_URL, openUrl } from '@/components/screens/account/links';
@@ -15,7 +15,7 @@ import { safeReturnTo } from '@/components/screens/account/styles';
 import { useSettings } from '@/components/screens/account/useSettings';
 import { TextWordmark } from '@/components/screens/account/WelcomeArt';
 import { useApi } from '@/lib/api';
-import { colors, layout, space } from '@/theme/tokens';
+import { colors, iconSize, layout, space } from '@/theme/tokens';
 
 export default function QuyenRiengTuScreen() {
   const { tu } = useLocalSearchParams<{ tu?: string }>();
@@ -56,9 +56,9 @@ function ConsentOnboarding() {
           <T variant="display" accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>
             Bạn chọn chia sẻ gì với {brand.name}
           </T>
-          <View aria-hidden style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+          <Halo width={120} height={120} centerY={0.5} mid={0.6} style={{ borderRadius: 60, overflow: 'hidden' }}>
             <Object3D name="lock" size="hero" />
-          </View>
+          </Halo>
         </View>
         <T variant="body" color={colors.ink2} style={{ marginTop: -4 }}>
           Mỗi mục bật, tắt riêng và đổi lại được bất cứ lúc nào trong Tài khoản.
@@ -71,9 +71,14 @@ function ConsentOnboarding() {
           <StateView kind="loading" label="Đang tải quyền dữ liệu" />
         )}
         {saveError ? <StateView kind="error" message="Chưa lưu được thay đổi. Kiểm tra kết nối rồi bấm lại." /> : null}
-        <T variant="sub" style={{ paddingHorizontal: 4 }}>
-          Tắt hết, bạn vẫn so giá được bằng cách gõ điểm đón. Mục nào chưa bật, {brand.name} chỉ hỏi lại khi bạn dùng tới.
-        </T>
+        <View style={{ paddingHorizontal: 4, flexDirection: 'row', alignItems: 'flex-start', gap: space[2] }}>
+          <View style={{ marginTop: 2 }}>
+            <Icon name="info" size={iconSize.sm} color={colors.ink2} />
+          </View>
+          <T variant="sub" style={{ flex: 1, minWidth: 0 }}>
+            Tắt hết, bạn vẫn so giá được bằng cách gõ điểm đón. Mục nào chưa bật, {brand.name} chỉ hỏi lại khi bạn dùng tới.
+          </T>
+        </View>
         <Button
           label="Đọc chính sách dữ liệu"
           variant="text"

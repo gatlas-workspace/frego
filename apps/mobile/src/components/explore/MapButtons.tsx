@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { IconName } from '@frego/core';
 import { focusRingStyle, IconButton, Object3D, pressFeedback, T, useFocusRing } from '@/components/ui';
-import { colors, radius, shadow } from '@/theme/tokens';
+import { colors, price, priceWeight, radius, shadow } from '@/theme/tokens';
 
 const E1 = { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.lineSoft, boxShadow: shadow.e1 } as const;
 
@@ -81,12 +81,16 @@ export function DistanceBadge({ text, children }: { text: string; children?: Rea
       accessibilityLabel={`Cách bạn ${text}`}
       style={[E1, { paddingVertical: 6, paddingHorizontal: 14, borderRadius: radius.button }]}
     >
-      <T variant="sec" weight={800} tabular>
+      {/* Số `.p-row` 17/22 · 800; "từ bạn" có chấm tím 8 phía trước. */}
+      <T size={price.row.fontSize} lineHeight={price.row.lineHeight} weight={priceWeight.amount} tabular style={{ letterSpacing: price.row.letterSpacing }}>
         {text}
       </T>
-      <T variant="label" color={colors.ink2}>
-        từ bạn
-      </T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+        <View aria-hidden style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary }} />
+        <T variant="label" color={colors.ink2}>
+          từ bạn
+        </T>
+      </View>
       {children}
     </View>
   );

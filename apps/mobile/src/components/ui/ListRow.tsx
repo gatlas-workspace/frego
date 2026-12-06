@@ -46,8 +46,11 @@ export interface ListRowProps {
   hl?: string;
   /** Dòng phụ (`.t-sub`). */
   sub?: string;
-  /** Màu dòng phụ: muted (mặc định) | deal (cam, đậm 600, VD "2 chuyến chưa báo giá"). */
-  subTone?: 'muted' | 'deal';
+  /**
+   * Màu dòng phụ: muted (mặc định) | deal (cam, đậm 600, VD "2 chuyến chưa báo giá") |
+   * ink2 (`.t-sub` mặc định của canvas, V32-ViTrong `.vt-row`, V32-ChiTietMa mục Nguồn).
+   */
+  subTone?: 'muted' | 'deal' | 'ink2';
   /** Cho dòng phụ xuống dòng; mặc định cắt 1 dòng. */
   subWrap?: boolean;
   /** Chữ nhỏ bên phải, VD "5,8 km". */
@@ -58,8 +61,8 @@ export interface ListRowProps {
   chipTone?: 'deal' | 'brand' | 'tint';
   /** Icon 16 trong chip bên phải (VD `ticket`). */
   chipIcon?: IconName;
-  /** Cỡ ô phần đầu: 40 (mặc định, bo 12) · 48 (bo 14, V32-ThemDiaDiem, V32-TrangChuKhach). */
-  leadSize?: 40 | 48;
+  /** Cỡ ô phần đầu: 40 (mặc định, bo 12) · 44 (bo 14, V32-ChiTietMa mục Nguồn) · 48 (bo 14, V32-ThemDiaDiem, V32-TrangChuKhach). */
+  leadSize?: 40 | 44 | 48;
   /** Phần cuối (xem `ListRowTrail`). */
   trail?: ListRowTrail;
   /** Trạng thái công tắc khi trail = toggle. */
@@ -139,7 +142,7 @@ export function ListRow(props: ListRowProps) {
   const lead: ListRowLead =
     props.lead ?? (icon ? 'icon' : mono ? 'mono' : logo ? 'logo' : avatarName ? 'avatar' : 'none');
   const leadNeu = leadTone === 'neu' || leadTone === 'neutral';
-  const leadRadius = leadSize >= 48 ? radius.chip : radius.small;
+  const leadRadius = leadSize >= 44 ? radius.chip : radius.small;
 
   const leadEl = leading ? (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -180,7 +183,8 @@ export function ListRow(props: ListRowProps) {
   ) : lead === 'logo' && logo ? (
     <BrandLogo kind={logo} size={leadSize} radius={leadRadius} />
   ) : lead === 'avatar' && avatarName ? (
-    <Avatar name={avatarName} size={leadSize} />
+    // Ảnh đại diện chỉ có cỡ 40/48: ô 44 (chỉ dùng cho icon) quy về 40.
+    <Avatar name={avatarName} size={leadSize === 48 ? 48 : 40} />
   ) : null;
 
   const body = (
@@ -207,7 +211,7 @@ export function ListRow(props: ListRowProps) {
         <T
           variant="sub"
           weight={subTone === 'deal' ? 600 : undefined}
-          color={subTone === 'deal' ? colors.dealInk : colors.muted}
+          color={subTone === 'deal' ? colors.dealInk : subTone === 'ink2' ? colors.ink2 : colors.muted}
           numberOfLines={subWrap ? undefined : 1}
         >
           {sub}

@@ -17,6 +17,8 @@ export type LocateResult = 'ok' | 'denied' | 'unavailable';
 interface PickupValue {
   pickup: PickupPoint | null;
   locating: boolean;
+  /** Lần lấy vị trí gần nhất không thành (bị từ chối quyền / lỗi GPS); null khi chưa thử, đã lấy được hoặc đã sửa tay. */
+  locateError: Exclude<LocateResult, 'ok'> | null;
   /** Hỏi quyền (nếu chưa) rồi lấy vị trí thật làm điểm đón. */
   locate(): Promise<LocateResult>;
   setManual(p: PickupPoint): void;
@@ -37,6 +39,7 @@ export function PickupProvider({ children }: { children: ReactNode }) {
   const { svc, status } = useApi();
   const [pickup, setPickupState] = useState<PickupPoint | null>(null);
   const [locating, setLocating] = useState(false);
+  const [locateError, setLocateError] = useState<Exclude<LocateResult, 'ok'> | null>(null);
   const tried = useRef(false);
 
   const apply = useCallback(
@@ -54,7 +57,7 @@ export function PickupProvider({ children }: { children: ReactNode }) {
     [svc],
   );
 
-  const locate = useCallback(async (): Promise<LocateResult> => {
+  const locateOnce = useCallback(async (): Promise<LocateResult> => {
     const Location = await loadLocation();
     if (!Location) return 'unavailable';
     setLocating(true);
@@ -83,6 +86,13 @@ export function PickupProvider({ children }: { children: ReactNode }) {
     }
   }, [svc, apply]);
 
+  /** Như `locateOnce`, và nhớ lỗi để Trang chủ hiện "Chưa lấy được vị trí" (bảng V32-TrangChu `loiViTri`). */
+  const locate = useCallback(async (): Promise<LocateResult> => {
+    const r = await locateOnce();
+    setLocateError(r === 'ok' ? null : r);
+    return r;
+  }, [locateOnce]);
+
   // Đã đăng nhập (kể cả khách): điểm đón sửa tay lần trước, không có thì lấy vị trí thật nếu người dùng cho phép ở màn Quyền dữ liệu.
   useEffect(() => {
     if (status !== 'signedIn' || tried.current) return;
@@ -103,7 +113,20 @@ export function PickupProvider({ children }: { children: ReactNode }) {
   }, [status, svc, apply, locate]);
 
   return (
-    <Ctx.Provider value={{ pickup, locating, locate, setManual: (p) => apply({ ...p, source: 'manual' }) }}>{children}</Ctx.Provider>
+    <Ctx.Provider
+      value={{
+        pickup,
+        locating,
+        locateError,
+        locate,
+        setManual: (p) => {
+          setLocateError(null);
+          apply({ ...p, source: 'manual' });
+        },
+      }}
+    >
+      {children}
+    </Ctx.Provider>
   );
 }
 

@@ -86,7 +86,7 @@ export default function AddPlaceScreen() {
             Địa chỉ
           </T>
           <SearchField
-            tone="surface"
+            tone="outline"
             accessibilityLabel="Tìm địa chỉ"
             placeholder="Tìm địa chỉ, tên đường, toà nhà"
             value={query}
@@ -94,7 +94,7 @@ export default function AddPlaceScreen() {
             onClear={() => setQuery('')}
             clearLabel="Xóa ô tìm địa chỉ"
             autoCorrect={false}
-            style={{ borderRadius: radius.row, borderWidth: 1.5, borderColor: colors.handle }}
+            style={{ borderRadius: radius.row }}
           />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingLeft: 4 }}>
             <T variant="sub" numberOfLines={1} style={{ flexShrink: 1, minWidth: 0 }}>

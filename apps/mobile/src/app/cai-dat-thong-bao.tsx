@@ -52,8 +52,8 @@ function DeviceNotificationStatus({ access, onAsk }: { access: DeviceAccess | un
   const neverAsked = access === 'undetermined';
   const title = neverAsked ? 'Thông báo chưa bật trên điện thoại này' : 'Thông báo đang tắt trên điện thoại này';
   const text = neverAsked
-    ? 'Frego chưa gửi được tin nhắc báo giá và voucher mới. Bật thông báo để nhận tin.'
-    : 'Frego chưa gửi được tin nhắc báo giá và voucher mới. Bật lại trong Cài đặt điện thoại › Frego › Thông báo.';
+    ? `${brand.name} chưa gửi được tin nhắc báo giá và voucher mới. Bật thông báo để nhận tin.`
+    : `${brand.name} chưa gửi được tin nhắc báo giá và voucher mới. Bật lại trong Cài đặt điện thoại › ${brand.name} › Thông báo.`;
   // `denied` trên Android còn hỏi lại được: hộp thoại của hệ điều hành thay vì mở Cài đặt.
   const ask = access !== 'blocked';
   return (

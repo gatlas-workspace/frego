@@ -1,5 +1,6 @@
 'use server';
 import { revalidatePath } from 'next/cache';
+import { formatTime } from '@frego/core';
 import { bizService } from '@/lib/server/data';
 import { failState, okState } from '@/app/doanh-nghiep/_lib/fail';
 import type { FormState } from '@/app/doanh-nghiep/_lib/form-state';
@@ -27,7 +28,8 @@ export async function submitAdAction(_prev: FormState, fd: FormData): Promise<Fo
       };
     }
     revalidatePath('/doanh-nghiep/quang-cao');
-    return okState('Đã gửi banner. Frego duyệt trong 1 ngày làm việc, banner đang chạy (nếu có) vẫn hiện tới lúc đó.');
+    // Bảng WebDnQuangCao (đã gửi): giờ gửi theo Asia/Ho_Chi_Minh.
+    return okState(`Đã gửi Frego duyệt lúc ${formatTime(new Date())}. Bản đang chạy vẫn hiện tới khi bản mới được duyệt.`);
   } catch (e) {
     return failState(e, 'Chưa gửi được banner. Thử lại sau ít phút.');
   }

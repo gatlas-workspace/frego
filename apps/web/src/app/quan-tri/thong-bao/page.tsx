@@ -103,7 +103,7 @@ export default async function NotificationsPage() {
             id="tb-soan"
             action={<Status text={weekly.text} tone={weekly.tone} />}
           >
-            <Composer draft={v.draft} audience={audience} now={now} />
+            <Composer draft={v.draft} audience={audience} now={now} sendTimes={v.promoSendTimes} />
           </Panel>
         </Columns>
       </PageBody>

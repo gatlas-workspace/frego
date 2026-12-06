@@ -11,8 +11,8 @@ import { BaseLayer, MapCleanup } from '../map/BaseLayer.web';
 import { colors } from '@/theme/tokens';
 import { addMapPoiLayer, mapPoiAt, setMapPoiFrego, type FregoMark } from './mapPois.web';
 import { RingLabel } from './RingLabel';
-import { fogCells, ringTop, type ExploreMapProps } from './mapTypes';
-import { MeDot, PIN_ANCHOR, PinContent, pinKind, SelectedPlacePin, SelectedShopPin } from './pins';
+import { fogCells, layoutPinNames, RING_LABEL, ringCorner, type Box, type ExploreMapProps, type PinNameSide } from './mapTypes';
+import { MeDot, PIN_ANCHOR, pinAnchor, PinContent, pinKind, SelectedPlacePin, SelectedShopPin } from './pins';
 
 const ll = (p: LatLng): [number, number] => [p.lat, p.lng];
 /** Bản web: số ô lục giác tối đa (vẽ gộp thành 2 lớp SVG). */
@@ -61,7 +61,41 @@ export function ExploreMap({
   const [bounds, setBounds] = useState<Bounds | null>(null);
   const [gl, setGl] = useState<GlMap | null>(null);
 
-  // Ghim Frego đang vẽ: tên trùng thì lớp nền bỏ, chữ của nền tránh chỗ ghim.
+  const at = (p: LatLng) => (map ? map.latLngToContainerPoint(ll(p)) : null);
+  void tick;
+
+  // Tên ghim Frego tránh chồng nhau (SS-01): xếp lại mỗi lần kéo/phóng; thân ghim luôn vẽ.
+  const shown = hidePins ? [] : pins.filter((p) => p.ref !== selected?.ref);
+  const width = map ? map.getSize().x : 0;
+  const blocked: Box[] = [];
+  const mePt = me ? at(me) : null;
+  if (mePt) blocked.push({ l: mePt.x - 12, r: mePt.x + 12, t: mePt.y - 12, b: mePt.y + 12 });
+  const ringPt = me && ringRadiusM > 0 ? at(ringCorner(me, ringRadiusM)) : null;
+  if (ringPt) blocked.push({ l: ringPt.x - 26, r: ringPt.x + 26, t: ringPt.y - 11, b: ringPt.y + 11 });
+  const selPt = selected ? at(selected) : null;
+  if (selected && selPt) {
+    // Quán: ghim 64×72 + nhãn 150 bên phải (`.kq-tag`); địa điểm: bong bóng tên ~220 + chấm, cao ~120.
+    blocked.push(
+      selected.kind === 'shop'
+        ? { l: selPt.x - 32, r: selPt.x + 32 + 6 + 150, t: selPt.y - 72, b: selPt.y }
+        : { l: selPt.x - 110, r: selPt.x + 110, t: selPt.y - 120, b: selPt.y },
+    );
+  }
+  const sides = map
+    ? layoutPinNames(
+        shown.flatMap((p) => {
+          const pt = at(p);
+          return pt ? [{ ref: p.ref, x: pt.x, y: pt.y, kind: pinKind(p), name: p.name, amountText: p.amountText ?? undefined }] : [];
+        }),
+        width,
+        blocked,
+      )
+    : new Map<string, PinNameSide>();
+  const sideOf = (ref: string): PinNameSide => sides.get(ref) ?? 'below';
+  // Một ký tự mỗi ghim (r/b/n): đổi chỗ tên thì mới nạp lại lớp chắn của nền.
+  const sidesKey = shown.map((p) => sideOf(p.ref)[0]).join('');
+
+  // Ghim Frego đang vẽ: tên trùng thì lớp nền bỏ, chữ của nền tránh chỗ ghim và tên ghim.
   // Khoá bằng giá trị (không bằng object `selected` mới mỗi lần màn vẽ lại) để khỏi nạp lại lớp chắn thừa.
   const selRef = selected?.ref;
   const selLat = selected?.lat;
@@ -69,10 +103,15 @@ export function ExploreMap({
   const selName = selected?.name;
   const marks = useMemo<FregoMark[]>(
     () => [
-      ...(hidePins ? [] : pins.filter((p) => p.ref !== selRef).map((p) => ({ lat: p.lat, lng: p.lng, kind: pinKind(p), name: p.name }))),
+      ...(hidePins
+        ? []
+        : pins
+            .filter((p) => p.ref !== selRef)
+            .map((p, i) => ({ lat: p.lat, lng: p.lng, kind: pinKind(p), name: p.name, side: (sidesKey[i] === 'r' ? 'right' : sidesKey[i] === 'n' ? 'none' : 'below') as PinNameSide }))),
       ...(selRef && selLat !== undefined && selLng !== undefined ? [{ lat: selLat, lng: selLng, kind: 'sel' as const, name: selName ?? '' }] : []),
     ],
-    [pins, selRef, selLat, selLng, selName, hidePins],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pins, selRef, selLat, selLng, selName, hidePins, sidesKey],
   );
   useEffect(() => {
     if (gl && onPoiPress) setMapPoiFrego(gl, marks);
@@ -113,9 +152,6 @@ export function ExploreMap({
   }, [map]);
 
   const cells = useMemo(() => (fog && bounds ? fogCells(bounds, fog, WEB_MAX_CELLS) : null), [fog, bounds]);
-
-  const at = (p: LatLng) => (map ? map.latLngToContainerPoint(ll(p)) : null);
-  void tick;
 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.mapBg }]}>
@@ -191,28 +227,30 @@ export function ExploreMap({
       </MapContainer>
       {/* Lớp phủ ghim: không chặn kéo bản đồ ở chỗ trống (box-none). */}
       <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 500, overflow: 'hidden' }]}>
-        {me && ringRadiusM > 0 && at(ringTop(me, ringRadiusM)) ? <Placed p={at(ringTop(me, ringRadiusM))!} anchor={{ x: 0.5, y: 0.5 }} decorative><RingLabel /></Placed> : null}
-        {hidePins
-          ? null
-          : pins
-              .filter((p) => p.ref !== selected?.ref)
-              .sort((a, b) => zOf(a) - zOf(b))
-              .map((p) => {
-                const pt = at(p);
-                if (!pt) return null;
-                return (
-                  <Placed key={p.ref} p={pt} anchor={PIN_ANCHOR[pinKind(p)]}>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={p.a11yLabel}
-                      onPress={() => onSelect(p.ref)}
-                      style={{ minWidth: 44, minHeight: 44, justifyContent: 'flex-end' }}
-                    >
-                      <PinContent pin={p} />
-                    </Pressable>
-                  </Placed>
-                );
-              })}
+        {/* Nhãn "1 km" ở góc 45° dưới phải của vòng (`.kp-km`); cả vòng đọc là một hình có nhãn như bảng. */}
+        {ringPt ? (
+          <Placed p={ringPt} anchor={{ x: 0.5, y: 0.5 }} label={RING_LABEL}>
+            <RingLabel />
+          </Placed>
+        ) : null}
+        {[...shown]
+          .sort((a, b) => zOf(a) - zOf(b))
+          .map((p) => {
+            const pt = at(p);
+            if (!pt) return null;
+            return (
+              <Placed key={p.ref} p={pt} anchor={pinAnchor(pinKind(p), sideOf(p.ref))}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={p.a11yLabel}
+                  onPress={() => onSelect(p.ref)}
+                  style={{ minWidth: 44, minHeight: 44, justifyContent: 'flex-end' }}
+                >
+                  <PinContent pin={p} nameSide={sideOf(p.ref)} />
+                </Pressable>
+              </Placed>
+            );
+          })}
         {me && at(me) ? (
           <Placed p={at(me)!} anchor={PIN_ANCHOR.me} decorative={false} label="Vị trí của bạn">
             <MeDot />
@@ -221,7 +259,7 @@ export function ExploreMap({
         {selected && at(selected) ? (
           <Placed p={at(selected)!} anchor={PIN_ANCHOR[selected.kind]} decorative>
             {selected.kind === 'shop' ? (
-              <SelectedShopPin obj3d={selected.obj3d} liked={selected.liked} dim={selected.dim} />
+              <SelectedShopPin obj3d={selected.obj3d} liked={selected.liked} dim={selected.dim} name={selected.name} sub={selected.sub} dealFrom={selected.dealFrom} />
             ) : (
               <SelectedPlacePin obj3d={selected.obj3d} name={selected.name} sub={selected.sub} liked={selected.liked} />
             )}

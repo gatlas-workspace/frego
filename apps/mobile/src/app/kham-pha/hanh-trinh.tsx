@@ -168,9 +168,9 @@ export default function ExploreJourneyScreen() {
           </View>
           <Button
             label="Xóa dữ liệu khám phá"
-            variant="surface"
+            variant="surfaceDanger"
             size="md"
-            icon="trash"
+            icon="trashBin"
             disabled={cells === 0}
             accessibilityHint="Mở hộp xác nhận"
             onPress={() => setAsk(true)}
@@ -191,12 +191,12 @@ export default function ExploreJourneyScreen() {
         gap={12}
         footer={
           <View style={{ gap: 8 }}>
-            <Button label="Xóa" loading={deleting} onPress={doDelete} />
+            <Button label="Xóa" variant="danger" loading={deleting} onPress={doDelete} />
             <Button label="Giữ lại" variant="secondary" disabled={deleting} onPress={() => setAsk(false)} />
           </View>
         }
       >
-        <T>{`Xóa ${formatNumber(cells)} ô đã mở trên máy này. Không khôi phục được. Nơi bạn thích và lượt đến từ chuyến đặt qua Frego vẫn giữ.`}</T>
+        <T color={colors.ink2}>{`Xóa ${formatNumber(cells)} ô đã mở trên máy này. Không khôi phục được. Nơi bạn thích và lượt đến từ chuyến đặt qua Frego vẫn giữ.`}</T>
       </Sheet>
     </View>
   );

@@ -5,7 +5,7 @@
 import { Linking, View } from 'react-native';
 import { brand } from '@frego/core';
 import { Button, Icon, Object3D, Sheet, T } from '@/components/ui';
-import { colors, iconSize } from '@/theme/tokens';
+import { colors, iconSize, radius } from '@/theme/tokens';
 
 const POINTS = [
   'Ô khám phá chỉ lưu mã ô khoảng 150 m, không lưu đường đi hay giờ giấc',
@@ -28,12 +28,18 @@ export function ConsentDialog({ visible, busy, onAgree, onDecline }: ConsentDial
       onClose={onDecline}
       closeLabel="Đóng, không ghi khám phá"
       dismissOnScrim={!busy}
-      header={<Object3D name="compass" size="card" />}
+      header={
+        // Ô vật 64 bo 20 nền tím nhạt, la bàn 56 (V32-KhamPhaDongY).
+        <View aria-hidden style={{ width: 64, height: 64, borderRadius: radius.panel, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+          <Object3D name="compass" size={56} />
+        </View>
+      }
       title="Bật ghi khám phá?"
       subtitle="Frego dùng vị trí để mở dần các ô trên bản đồ khám phá của bạn."
       gap={16}
     >
-      <View style={{ gap: 12 }}>
+      {/* Ba cam kết trong khối nền `bg`, bo 16, đệm 16, cách 10. */}
+      <View style={{ gap: 10, padding: 16, borderRadius: 16, backgroundColor: colors.bg }}>
         {POINTS.map((p) => (
           <View key={p} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
             <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: colors.goodBg, alignItems: 'center', justifyContent: 'center' }}>
@@ -45,7 +51,7 @@ export function ConsentDialog({ visible, busy, onAgree, onDecline }: ConsentDial
       </View>
       <View style={{ gap: 8 }}>
         <Button label="Đồng ý, ghi khi mở app" onPress={onAgree} loading={busy} />
-        <Button label="Không ghi, chỉ xem bản đồ" variant="secondary" onPress={onDecline} disabled={busy} />
+        <Button label="Không ghi, chỉ xem bản đồ" variant="secondary" size="md" onPress={onDecline} disabled={busy} />
       </View>
       <View style={{ gap: 2 }}>
         <T variant="sub">Tắt hoặc xóa bất cứ lúc nào ở Bản đồ khám phá hoặc Quyền dữ liệu.</T>

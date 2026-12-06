@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 import { Button } from './Button';
-import { Halo } from './Halo';
+import { Halo, type HaloTone } from './Halo';
 import { Icon } from './Icon';
 import { Object3D, type Object3DProps } from './Object3D';
 import { T } from './Text';
@@ -100,6 +100,8 @@ export interface StateEmptyProps extends StateBase {
   textVariant?: 'sub' | 'body';
   /** Quầng sáng sau vật 3D lớn (`Halo` 136×124, V32-ViTrong). Chỉ có tác dụng với `object` cỡ `lg`. */
   halo?: boolean;
+  /** Tông quầng khi có `halo`: `brand` (mặc định), `good`, `deal` (V32-MaKhongConDung `.mk-orb`). */
+  haloTone?: HaloTone;
   /** Vật 3D theo khoá (`sm`: 56, `lg`: 112). Bỏ qua khi có `art`. */
   object?: Object3DProps['name'];
   /** Hình tuỳ ý thay cho `object` (VD hình vẽ cũ). */
@@ -111,7 +113,7 @@ export interface StateEmptyProps extends StateBase {
   onAction?: () => void;
   /** Phần hành động tuỳ ý, kéo hết bề ngang (VD hai nút). */
   children?: ReactNode;
-  /** Bọc trong thẻ `.e1` bo 20 (như Khám phá, Lịch sử, Điểm đón). */
+  /** Bọc trong thẻ `.e1` bo 20 (như Khám phá, Lịch sử, Điểm đón). Cỡ `sm` trong thẻ dùng gap 6 như bảng (`st.empty.gapCard`). */
   card?: boolean;
   /** Đọc lại khi khối trống xuất hiện sau thao tác lọc (`aria-live="polite"`). */
   live?: boolean;
@@ -205,6 +207,7 @@ function StateEmpty({
   text,
   textVariant = 'sub',
   halo,
+  haloTone,
   object,
   art,
   size = 'lg',
@@ -218,14 +221,14 @@ function StateEmpty({
 }: StateEmptyProps) {
   const sm = size === 'sm';
   const obj = object ? <Object3D name={object} size={sm ? 'card' : 'hero'} /> : null;
-  const pic = art ?? (obj && halo && !sm ? <Halo>{obj}</Halo> : obj);
+  const pic = art ?? (obj && halo && !sm ? <Halo tone={haloTone}>{obj}</Halo> : obj);
   return (
     <View
       testID={testID}
       aria-live={live ? 'polite' : undefined}
       accessibilityLiveRegion={live ? 'polite' : undefined}
       style={[
-        { alignItems: 'center', gap: st.empty.gap },
+        { alignItems: 'center', gap: card && sm ? st.empty.gapCard : st.empty.gap },
         card
           ? { ...elevation.e1, borderRadius: radius.panel, paddingVertical: space[5], paddingHorizontal: space[4] }
           : { paddingVertical: st.empty.paddingVertical, paddingHorizontal: st.empty.paddingHorizontal },

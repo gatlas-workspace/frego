@@ -11,12 +11,10 @@ import {
   Hint,
   KeyValue,
   KeyValueList,
-  Meter,
   PENDING_ACTION_NOTE,
   PageBody,
   PageHeader,
   PendingAction,
-  ProviderMark,
   RoleGate,
   StatCard,
   StatGroup,
@@ -56,7 +54,7 @@ const giftCols: TableColumn[] = [
   { label: 'Giá điểm', align: 'right', w: '110px', type: 'number' },
   { label: 'Đã đổi tháng này', align: 'right', w: '150px' },
   { label: 'Chi phí', align: 'right', w: '130px', type: 'money' },
-  { label: 'Trạng thái', w: '170px' },
+  { label: 'Trạng thái', w: '150px' },
 ];
 const referralCols: TableColumn[] = [
   { label: 'Người giới thiệu', w: 'minmax(0,1fr)', type: 'text' },
@@ -93,7 +91,13 @@ export default async function PointsPage({ searchParams }: { searchParams: Promi
 
   const ruleRows: TableRow[] = v.rules.map((r) => ({
     key: r.key,
-    cells: [{ text: r.title, strong: true }, r.pointsText, r.condition, r.usesText, { text: r.label.text, status: r.label.tone }],
+    cells: [
+      { text: r.title, strong: true },
+      r.pointsText,
+      r.conditionSub ? { text: r.condition, sub: r.conditionSub } : r.condition,
+      r.usesText,
+      { text: r.label.text, status: r.label.tone },
+    ],
   }));
   const giftRows: TableRow[] = v.rewards.map((g) => ({
     key: g.id,
@@ -119,11 +123,20 @@ export default async function PointsPage({ searchParams }: { searchParams: Promi
   const openIndex = openCodeId ? v.codes.findIndex((c) => c.id === openCodeId) : -1;
   const openCode = openIndex >= 0 && tab === 'codes' ? v.codes[openIndex] : null;
   const codeHref = (id: string) => `/quan-tri/diem?tab=codes&ma=${encodeURIComponent(id)}`;
+  // WebQtDiemThuong: ô Ưu đãi ghi "Be xe máy · −20.000đ quà chào mừng"; riêng quà chào mừng có dòng phụ số suất đã phát.
+  // Tên mã do người quản trị gõ tự do nên giữ nguyên chữ hoa/thường; chỉ cụm "quà chào mừng" là chữ cố định.
+  const offerCell = (c: (typeof v.codes)[number]) =>
+    c.kind === 'welcome' ? `${c.offerText} quà chào mừng` : c.title ? `${c.offerText} ${c.title}` : c.offerText;
   const codeRows: TableRow[] = v.codes.map((c) => ({
     key: c.id,
     cells: [
       { text: c.code, code: true },
-      { text: c.offerText, logo: c.providerId, sub: c.title, href: codeHref(c.id) },
+      {
+        text: offerCell(c),
+        logo: c.providerId,
+        sub: w && c.id === w.id ? `Đã phát ${w.issuedText} / ${w.quotaText} suất` : undefined,
+        href: codeHref(c.id),
+      },
       c.validityText,
       c.usedText,
       c.costText,
@@ -222,18 +235,17 @@ export default async function PointsPage({ searchParams }: { searchParams: Promi
           {tab === 'codes' ? (
             <>
               {w ? (
-                <section aria-labelledby="qcm-tieude" className="mt-3 mb-4 flex flex-col gap-3 rounded-frame p-4 shadow-frame">
+                <section aria-labelledby="qcm-tieude" className="mt-4 mb-4 flex flex-col gap-3 rounded-frame px-5 py-4 shadow-frame">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex min-w-0 flex-col gap-1">
                       <span className="flex flex-wrap items-center gap-2">
-                        <ProviderMark provider={w.providerId} size={20} />
                         <h2 id="qcm-tieude" className="m-0 text-[15px] font-semibold leading-[1.35]">
                           Quà chào mừng
                         </h2>
                         <code className="rounded-tag bg-code-bg px-1 font-mono text-[13px] text-code">{w.code}</code>
                         <Status text={w.low ? 'Sắp hết' : 'Đang chạy'} tone={w.low ? 'amber' : 'green'} />
                       </span>
-                      <p className="m-0 text-[13px] text-ink-2">
+                      <p className="m-0 text-[14px] leading-normal text-ink-2">
                         {w.offerText} cho người đăng nhập lần đầu. Mỗi người một lần, hạn {w.validDays} ngày từ lúc nhận. Hết suất thì người mới
                         không nhận quà.
                       </p>
@@ -242,29 +254,33 @@ export default async function PointsPage({ searchParams }: { searchParams: Promi
                       <PendingAction label="Thêm suất" id="qcm-them-suat" notePlacement="below" note="Chờ nối hệ thống" />
                     </RoleGate>
                   </div>
-                  <div
-                    role="progressbar"
-                    aria-label="Suất quà chào mừng đã phát"
-                    aria-valuemin={0}
-                    aria-valuemax={w.quota}
-                    aria-valuenow={w.issued}
-                    aria-valuetext={`Đã phát ${w.issuedText} trên ${w.quotaText} suất, còn ${w.leftText}`}
-                  >
-                    <Meter
-                      label={
-                        <>
-                          <strong className="font-semibold">
-                            Đã phát {w.issuedText} / {w.quotaText} suất
-                          </strong>{' '}
-                          · còn {w.leftText}
-                        </>
-                      }
-                      value={`${w.percent}% đã phát`}
-                      percent={w.percent}
-                      tone={w.low ? 'amber' : 'blue'}
-                    />
+                  {/* WebQtDiemThuong: thanh suất cao 8px bo 4, chữ phần trăm xám; cảnh báo sắp hết là dòng chữ xám 13px. */}
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-baseline justify-between gap-4 text-[14px] leading-[1.45]">
+                      <span>
+                        <strong className="font-semibold">
+                          Đã phát {w.issuedText} / {w.quotaText} suất
+                        </strong>{' '}
+                        · còn {w.leftText}
+                      </span>
+                      <span className="flex-none text-ink-2 tabular-nums">{w.percent}% đã phát</span>
+                    </div>
+                    <div
+                      role="progressbar"
+                      aria-label="Suất quà chào mừng đã phát"
+                      aria-valuemin={0}
+                      aria-valuemax={w.quota}
+                      aria-valuenow={w.issued}
+                      aria-valuetext={`Đã phát ${w.issuedText} trên ${w.quotaText} suất, còn ${w.leftText}`}
+                      className="h-2 overflow-hidden rounded-[4px] bg-grey"
+                    >
+                      <div
+                        className={`h-full rounded-[4px] ${w.low ? 'bg-warn' : 'bg-blue'}`}
+                        style={{ width: `${Math.max(0, Math.min(100, w.percent))}%` }}
+                      />
+                    </div>
+                    {w.low ? <p className="m-0 text-[13px] leading-normal text-ink-2">Còn dưới 10 suất. Thêm suất để người mới vẫn nhận quà.</p> : null}
                   </div>
-                  {w.low ? <Callout tone="amber" text="Còn dưới 10 suất. Thêm suất để người mới vẫn nhận quà." /> : null}
                 </section>
               ) : null}
               {createdRow ? (
@@ -280,11 +296,9 @@ export default async function PointsPage({ searchParams }: { searchParams: Promi
                 cols={codeCols}
                 rows={codeRows}
                 caption="Mã Frego"
-                flush
                 highlight={openIndex >= 0 ? openIndex : createdIndex >= 0 ? createdIndex : undefined}
                 emptyText="Chưa có mã Frego."
               />
-              <Hint>Mã dùng cho quà đổi điểm nằm ở tab Quà đổi điểm.</Hint>
             </>
           ) : null}
         </section>

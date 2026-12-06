@@ -11,7 +11,7 @@ import { MeetupSection, PrivacyNote } from '@/components/screens/meetup/MeetupPa
 import { useMeetupPlaces } from '@/components/screens/meetup/useMeetup';
 import { useApi } from '@/lib/api';
 import { haptics } from '@/lib/haptics';
-import { space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 
 const fold = (s: string) => stripDiacritics(s).toLowerCase().trim();
 
@@ -87,6 +87,7 @@ export default function RuBanChonNoiScreen() {
       onClose={close}
       closeLabel="Đóng, về bản đồ"
       showClose={false}
+      gripLabel="Kéo xuống để đóng"
       scroll
       gap={space[4]}
       footer={
@@ -103,7 +104,8 @@ export default function RuBanChonNoiScreen() {
       }
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
-        <Object3D name="buddy" size="row" tile="brand" />
+        {/* `.rb-tile` 52 bo 12 (ô hàng nơi vẫn 48). */}
+        <Object3D name="buddy" size="row" tile="brand" style={{ width: 52, height: 52, borderRadius: radius.small }} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <T variant="screen" accessibilityRole="header">
             Rủ bạn cùng đến

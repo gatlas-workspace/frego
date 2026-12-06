@@ -142,9 +142,11 @@ export default function PublicCodeScreen() {
           </T>
           <ListRow
             icon="globe"
+            leadSize={44}
             title={d.sourceHost}
             sub={`${d.sourceTitle}\n${d.checkedText}`}
             subWrap
+            subTone="ink2"
             style={{ paddingVertical: 0, paddingHorizontal: 0, minHeight: 0 }}
           />
           <Button

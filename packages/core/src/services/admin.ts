@@ -204,6 +204,8 @@ export interface ReviewDetail {
     businessName: string;
     category: CategoryKey;
     address: string;
+    /** Địa danh gần quán ("Chợ Bến Thành"), "" nếu chưa có: dòng "Tài trợ · {quán} · gần {địa danh}" ở thẻ xem trước. */
+    landmark: string;
     /** "Voucher −20.000đ Grab ô tô chuyến này là quà của …" theo chiến dịch đang chạy của quán ("" nếu chưa có) */
     giftText: string;
   } | null;
@@ -353,10 +355,8 @@ export interface BizRow {
   id: string;
   name: string;
   sub: string;
-  /** "1 chạy" hoặc "chưa có" */
+  /** Một dòng (WebQtDoanhNghiep): "1 chạy · 1 chờ duyệt", "2 đã dừng" hoặc "chưa có" */
   campaignsText: string;
-  /** Dòng phụ: "1 chờ duyệt · 1 tạm dừng" */
-  campaignsSub: string;
   campaignsMuted: boolean;
   usedText: string;
   wallet: AdminChip;
@@ -1273,6 +1273,7 @@ export function createAdminService(db: Db) {
               businessName: b.name,
               category: b.category,
               address: b.address,
+              landmark: b.landmark,
               giftText: camp
                 ? `Voucher ${formatDiscount(camp.amount)} ${serviceShortLabel(camp.providerId, camp.vehicleClass)} chuyến này là quà của ${b.name}.`
                 : '',
@@ -1537,9 +1538,9 @@ export function createAdminService(db: Db) {
             sourceText: `Nguồn: ${c.sourceName}`,
             providerId: c.providerId,
             offerText: c.title,
-            conditionText: cond || 'Chưa nhập',
+            conditionText: cond || 'Điều kiện: chưa nhập',
             conditionMuted: true,
-            checkedText: c.status === 'checking' ? 'đang kiểm tra' : formatRelative(c.lastCheckedAt, n),
+            checkedText: c.status === 'checking' ? 'chưa kiểm tra' : formatRelative(c.lastCheckedAt, n),
             usedText: formatNumber(c.usedCount),
             badText: formatNumber(c.badReports24h),
             badHigh: high,
@@ -1847,7 +1848,7 @@ export function createAdminService(db: Db) {
       const shown = opts.all ? inTab : inTab.slice(0, BIZ_PAGE_SIZE);
 
       const campaignsOf = (id: string) => campaigns.filter((c) => c.businessId === id);
-      /** ["1 chạy", "1 chờ duyệt", "1 tạm dừng"]: số chạy lên dòng chính, phần còn lại xuống dòng phụ. */
+      /** ["1 chạy", "1 chờ duyệt", "1 tạm dừng"]: nối bằng " · " thành một dòng. */
       const campaignSummary = (id: string) => {
         const states = campaignsOf(id).map((c) => campaignState(c, evs.get(c.id)));
         const count = (s: CampaignAdminState) => states.filter((x) => x === s).length;
@@ -1861,14 +1862,13 @@ export function createAdminService(db: Db) {
       };
       const rows: BizRow[] = shown.map((b) => {
         const s = month.get(b.id)!;
-        const [main, ...rest] = campaignSummary(b.id);
+        const summary = campaignSummary(b.id);
         return {
           id: b.id,
           name: b.name,
           sub: `${districtNow(b)} · ${industryGroup(b.industry)}`,
-          campaignsText: main ?? 'chưa có',
-          campaignsSub: rest.join(' · '),
-          campaignsMuted: !main,
+          campaignsText: summary.length ? summary.join(' · ') : 'chưa có',
+          campaignsMuted: !summary.length,
           usedText: formatNumber(s.used),
           wallet: walletChip(b.walletBalance, s.daysLeft, s.spentAny),
           chip: businessChip(b.status),

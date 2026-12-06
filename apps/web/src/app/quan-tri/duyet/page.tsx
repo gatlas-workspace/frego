@@ -5,7 +5,7 @@
 // Nút Duyệt / Từ chối theo vai (RoleGate, fail-closed). Banner kèm ưu đãi tại quầy (M6) chưa có dữ liệu: chỉ duyệt banner.
 import type { Metadata } from 'next';
 import type { CategoryKey } from '@frego/core';
-import { AdPopup, VoucherTicket, type MerchantLogoKind } from '@/components/app';
+import { VoucherTicket, type MerchantLogoKind } from '@/components/app';
 import {
   BizMark,
   Check,
@@ -111,8 +111,8 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
                       <>
                         {it.providerId ? (
                           <ProviderMark provider={it.providerId} size={16} />
-                        ) : (
-                          <WebIcon name={it.kind === 'banner' ? 'camera' : 'brief'} size={16} className="text-nav-icon" />
+                        ) : it.kind === 'banner' ? null : (
+                          <WebIcon name="brief" size={16} className="text-nav-icon" />
                         )}
                             {it.kind === 'banner' ? 'Hiện sau màn So giá' : it.meta}
                       </>
@@ -138,6 +138,9 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
               decision={d.decision ? d.decision.chip : null}
               approveConfirm={d.approveConfirm ?? null}
               approveLabel={d.move ? 'Duyệt vị trí mới' : 'Duyệt'}
+              reasonPlaceholder={
+                d.move ? 'VD: Cần ảnh mặt tiền ở địa chỉ mới' : d.kind === 'banner' ? 'VD: Ưu đãi chưa ghi rõ món' : undefined
+              }
               role={role}
               allow={REVIEW_ROLES}
               left={
@@ -171,17 +174,25 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
                 ) : d.banner ? (
                   <>
                     <SubHeading>Người dùng sẽ thấy</SubHeading>
-                    <PreviewBox padding={14}>
-                      <AdPopup
-                        imageUrl={d.banner.imageUrl}
-                        title={d.banner.title}
-                        body={d.banner.body}
-                        businessName={d.banner.businessName}
-                        category={d.banner.category}
-                        address={d.banner.address}
-                        giftText={d.banner.giftText}
-                      />
-                    </PreviewBox>
+                    {/* Thẻ xem trước gọn của WebQtDuyet: dải ảnh 104px, dòng "Tài trợ · quán · gần địa danh", tiêu đề 15px, nội dung 13px. */}
+                    <div className="overflow-hidden rounded-tile bg-white shadow-[var(--shadow-frame),var(--shadow-btn)]">
+                      <div className="relative h-[104px] bg-grey">
+                        {d.banner.imageUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- URL ký có hạn của kho riêng (DEMO: data URL)
+                          <img src={d.banner.imageUrl} alt={`Ảnh banner: ${d.banner.title}`} className="block size-full object-cover" />
+                        ) : null}
+                        <span className="absolute bottom-2 left-2 rounded-ctl bg-ink/80 px-1.5 py-0.5 text-[12px] text-white">
+                          Ảnh do doanh nghiệp tải lên
+                        </span>
+                      </div>
+                      <div className="flex flex-col gap-0.5 px-3 pt-2.5 pb-3">
+                        <span className="text-[12px] text-ink-2">
+                          {['Tài trợ', d.banner.businessName, d.banner.landmark ? `gần ${d.banner.landmark}` : ''].filter(Boolean).join(' · ')}
+                        </span>
+                        <span className="text-[15px] leading-[1.35] font-semibold">{d.banner.title}</span>
+                        {d.banner.body ? <span className="text-[13px] leading-[1.45] text-ink-2">{d.banner.body}</span> : null}
+                      </div>
+                    </div>
                     {facts.length ? factList : null}
                     <SubHeading>Ưu đãi tại quầy</SubHeading>
                     <Hint className="mt-0!">Banner này chưa kèm ưu đãi tại quầy. Duyệt ưu đãi và mã quầy chờ nối hệ thống.</Hint>

@@ -28,7 +28,7 @@ const START_ERROR = 'Chưa mở được chuyến tới điểm này. Thử lạ
 export default function HomeScreen() {
   const { svc, guest } = useApi();
   const insets = useSafeAreaInsets();
-  const { pickup } = usePickup();
+  const { pickup, locateError } = usePickup();
   const home = useQuery({ queryKey: ['home'], queryFn: () => svc.getHome() });
   // Ảnh bìa ít đổi: giữ 10 phút, lỗi thì dùng tranh mặc định.
   const cover = useQuery({ queryKey: ['home-cover'], queryFn: () => svc.getHomeCover(), staleTime: 10 * 60_000 });
@@ -85,7 +85,17 @@ export default function HomeScreen() {
         aria-label="Tìm chuyến đi"
         style={[elevation.e1, { marginTop: -48, marginHorizontal: 16, zIndex: 2, borderRadius: radius.feature, padding: 14, paddingBottom: 16, gap: 12 }]}
       >
-        <PickupLine label={where.label} value={where.value || 'Đang lấy điểm đón…'} />
+        {locateError && !pickup ? (
+          // Bảng `loiViTri`: thay dòng điểm đón bằng lỗi nội tuyến kèm nút phụ nhỏ sang V32-DiemDon.
+          <StateView
+            kind="error"
+            message="Chưa lấy được vị trí"
+            retryLabel="Chọn điểm đón"
+            onRetry={() => router.push({ pathname: '/diem-don', params: { tu: 'trang-chu' } })}
+          />
+        ) : (
+          <PickupLine label={where.label} value={where.value || 'Đang lấy điểm đón…'} />
+        )}
         <Pressable
           onPress={() => router.push('/tim-kiem')}
           accessibilityRole="button"

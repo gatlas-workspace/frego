@@ -6,14 +6,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { formatNumber, type Bounds, type ExploreRowTab, type LatLng } from '@frego/core';
-import { FilterChip, StateView, T } from '@/components/ui';
+import { FilterChip, focusRingStyle, Icon, pressFeedback, StateView, T, useFocusRing } from '@/components/ui';
 import { ExploreHeader } from '@/components/explore/ExploreHeader';
 import { ExploreNavBar } from '@/components/explore/ExploreNavBar';
 import { ExploreRowItem } from '@/components/explore/ExploreRowItem';
 import { EXPLORE_QK, openOnMap, useExplore } from '@/components/explore/useExplore';
-import { colors } from '@/theme/tokens';
+import { colors, iconSize, shadow } from '@/theme/tokens';
 
 type ListTab = Extract<ExploreRowTab, 'area' | 'liked' | 'visited'>;
 const TABS: { key: ListTab; label: string; count: (n: number) => string; hint: string; empty: string }[] = [
@@ -39,6 +39,39 @@ const TABS: { key: ListTab; label: string; count: (n: number) => string; hint: s
     empty: 'Chưa có nơi nào bạn đã đến.',
   },
 ];
+
+/** `.ds-map`: viên tối cao 48, đệm 20, bo 24, icon bản đồ 20, chữ 15/20 · 700 trắng. */
+function MapPill({ onPress }: { onPress: () => void }) {
+  const ring = useFocusRing();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel="Xem bản đồ"
+      onPress={onPress}
+      onFocus={ring.onFocus}
+      onBlur={ring.onBlur}
+      style={({ pressed }) => [
+        {
+          minHeight: 48,
+          paddingHorizontal: 20,
+          borderRadius: 24,
+          backgroundColor: colors.ink,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          boxShadow: shadow.toast,
+        },
+        pressFeedback(pressed, 'button'),
+        focusRingStyle(ring.visible, false, shadow.toast),
+      ]}
+    >
+      <Icon name="map" size={iconSize.md} color={colors.white} />
+      <T size={15} lineHeight={20} weight={700} color={colors.white} numberOfLines={1}>
+        Xem bản đồ
+      </T>
+    </Pressable>
+  );
+}
 
 const num = (v: string | string[] | undefined) => {
   const x = typeof v === 'string' ? Number(v) : NaN;
@@ -100,7 +133,7 @@ export default function ExploreListScreen() {
       </ScrollView>
       {/* `.ds-map`: viên tối nổi giữa, cách thanh điều hướng 24 */}
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 24, alignItems: 'center', zIndex: 4 }}>
-        <FilterChip role="link" label="Xem bản đồ" icon="map" selected floating onPress={() => router.dismissTo('/kham-pha')} />
+        <MapPill onPress={() => router.dismissTo('/kham-pha')} />
       </View>
       </View>
       <ExploreNavBar />

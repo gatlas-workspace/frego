@@ -110,6 +110,7 @@ export default function SearchScreen() {
         >
           <PickupLine mode="row" label={where.label} value={where.value || 'Đang lấy điểm đón…'} />
           <SearchField
+            size="lg"
             accessibilityLabel="Điểm đến"
             placeholder="Bạn muốn đi đâu?"
             value={query}

@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, useState } from 'react';
 import { Pressable, TextInput, View, type StyleProp, type TextInputInstance, type TextInputProps, type ViewStyle } from 'react-native';
 import { Icon } from './Icon';
 import { colors, fontFamily, radius, shadow } from '@/theme/tokens';
@@ -8,9 +8,13 @@ export interface SearchFieldProps extends Omit<TextInputProps, 'style' | 'placeh
   accessibilityLabel: string;
   /**
    * Nền: alt (xám #F1F2F8, chữ 16/700 — ô "Bạn muốn đi đâu?" màn Tìm kiếm) ·
-   * surface (trắng có bóng thẻ, chữ 16/600 — ô "Tìm địa chỉ" màn Thêm địa điểm).
+   * surface (trắng có bóng thẻ, chữ 16/600) ·
+   * outline (`.e0 td-in` của V32-ThemDiaDiem: trắng, viền 1,5 `handle`, không bóng, icon `ink2`, chữ 16/600;
+   * khi focus viền `primary` + vòng 3 `primarySoft`).
    */
-  tone?: 'alt' | 'surface';
+  tone?: 'alt' | 'surface' | 'outline';
+  /** Cỡ chữ: md (16, mặc định) · lg (`.tk31-in` của V32-TimKiem: 18/24 · 700 · −0,01em). */
+  size?: 'md' | 'lg';
   /** Bấm nút X xóa (chỉ hiện khi có `value`). */
   onClear?: () => void;
   /** Nhãn nút xóa, mặc định "Xóa" (thiết kế: "Xóa điểm đến"). */
@@ -20,11 +24,14 @@ export interface SearchFieldProps extends Omit<TextInputProps, 'style' | 'placeh
 
 /** Ô tìm kiếm cao 52, icon kính lúp tím, nút X xóa 44×44 (màn Tìm kiếm, Thêm địa điểm). */
 export const SearchField = forwardRef<TextInputInstance, SearchFieldProps>(function SearchField(
-  { accessibilityLabel, tone = 'alt', onClear, clearLabel = 'Xóa', style, value, ...input },
+  { accessibilityLabel, tone = 'alt', size = 'md', onClear, clearLabel = 'Xóa', style, value, onFocus, onBlur, ...input },
   ref,
 ) {
   const alt = tone === 'alt';
+  const outline = tone === 'outline';
+  const lg = size === 'lg';
   const canClear = !!onClear && !!value;
+  const [focused, setFocused] = useState(false);
   return (
     <View
       style={[
@@ -38,15 +45,28 @@ export const SearchField = forwardRef<TextInputInstance, SearchFieldProps>(funct
           borderRadius: radius.block,
           backgroundColor: alt ? colors.surfaceAlt : colors.surface,
         },
-        !alt && { boxShadow: shadow.card },
+        tone === 'surface' && { boxShadow: shadow.card },
+        outline && {
+          borderWidth: 1.5,
+          borderColor: focused ? colors.primary : colors.handle,
+          boxShadow: focused ? `0 0 0 3px ${colors.primarySoft}` : undefined,
+        },
         style,
       ]}
     >
-      <Icon name="search" size={20} color={colors.primary} strokeWidth={2} />
+      <Icon name="search" size={20} color={outline ? colors.ink2 : colors.primary} strokeWidth={2} />
       <TextInput
         ref={ref}
         {...input}
         value={value}
+        onFocus={(e) => {
+          setFocused(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          onBlur?.(e);
+        }}
         accessibilityLabel={accessibilityLabel}
         placeholderTextColor={colors.muted}
         autoComplete={input.autoComplete ?? 'off'}
@@ -55,8 +75,9 @@ export const SearchField = forwardRef<TextInputInstance, SearchFieldProps>(funct
           minWidth: 0,
           height: '100%',
           paddingVertical: 0,
-          fontFamily: fontFamily[alt ? 700 : 600],
-          fontSize: 16,
+          fontFamily: fontFamily[alt || lg ? 700 : 600],
+          fontSize: lg ? 18 : 16,
+          ...(lg ? { lineHeight: 24, letterSpacing: -0.18 } : null),
           color: colors.ink,
           outlineWidth: 0,
           // Web: bỏ viền focus mặc định của trình duyệt (khung ô nhập đã có trạng thái focus riêng).

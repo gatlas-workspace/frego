@@ -5,16 +5,25 @@
  */
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 import { cellsAlong, type LatLng } from '@frego/core';
 import { cellStore } from './cellStore';
 
 export type LocationStatus = 'checking' | 'undetermined' | 'granted' | 'denied';
 
 const toLatLng = (p: Location.LocationObject): LatLng => ({ lat: p.coords.latitude, lng: p.coords.longitude });
+/** Hướng la bàn làm tròn theo bước này (độ): nón hướng của chấm vị trí chỉ vẽ lại khi đổi bước, không vẽ lại liên tục. */
+const HEADING_STEP = 10;
 
-export function useExploreLocation(tracking: boolean) {
+/**
+ * `opts.heading`: theo dõi la bàn cho nón hướng của chấm vị trí (`.kp-me`, V32-KhamPha). Chỉ bản app, khi đã có quyền vị trí
+ * khi dùng app (không xin thêm quyền); bản web và la bàn chưa hiệu chỉnh trả `heading` null (không vẽ nón).
+ */
+export function useExploreLocation(tracking: boolean, opts?: { heading?: boolean }) {
   const [status, setStatus] = useState<LocationStatus>('checking');
   const [me, setMe] = useState<LatLng | null>(null);
+  const [heading, setHeading] = useState<number | null>(null);
+  const withHeading = !!opts?.heading && Platform.OS !== 'web';
   const last = useRef<LatLng | null>(null);
 
   useEffect(() => {
@@ -84,5 +93,29 @@ export function useExploreLocation(tracking: boolean) {
     };
   }, [status, tracking]);
 
-  return { status, me, request };
+  // Hướng la bàn (chỉ khi được yêu cầu, ví dụ màn Khám phá đang hiện). Ưu tiên bắc thật; độ chính xác 0 (sai > 50°) thì ẩn nón.
+  useEffect(() => {
+    if (!withHeading || status !== 'granted') {
+      setHeading(null);
+      return;
+    }
+    let sub: Location.LocationSubscription | null = null;
+    let alive = true;
+    Location.watchHeadingAsync((h) => {
+      if (!alive) return;
+      const deg = h.trueHeading >= 0 ? h.trueHeading : h.magHeading;
+      setHeading(h.accuracy > 0 && Number.isFinite(deg) && deg >= 0 ? (Math.round(deg / HEADING_STEP) * HEADING_STEP) % 360 : null);
+    })
+      .then((s) => {
+        if (alive) sub = s;
+        else s.remove();
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+      sub?.remove();
+    };
+  }, [withHeading, status]);
+
+  return { status, me, heading, request };
 }

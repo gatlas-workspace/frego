@@ -159,6 +159,8 @@ function EditForm({ me }: { me: MeView }) {
         <View style={{ gap: 4 }}>
           <Button
             label={saving ? 'Đang lưu…' : netError ? 'Thử lại' : 'Lưu'}
+            icon={netError && !saving ? 'refresh' : undefined}
+            iconPosition="start"
             onPress={save}
             loading={saving}
             disabled={photo.picking}

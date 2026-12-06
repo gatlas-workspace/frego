@@ -189,6 +189,8 @@ export interface PointsRuleView {
   title: string;
   pointsText: string;
   condition: string;
+  /** Dòng phụ dưới điều kiện (WebQtDiemThuong: "Biên nhận email" khi chưa bật). */
+  conditionSub?: string;
   usesText: string;
   label: OpsLabel;
 }
@@ -215,7 +217,7 @@ export interface FregoCodeRowView {
   offerText: string;
   /** Mô tả ngắn: "Quà chào mừng" */
   title: string;
-  /** "30 ngày sau khi nhận" */
+  /** "30 ngày từ lúc nhận" */
   validityText: string;
   usedText: string;
   costText: string;
@@ -372,6 +374,8 @@ export interface NotificationsAdminView {
   draft: { id: string; title: string; body: string; sendAtText: string } | null;
   /** Tin đã hẹn, chưa gửi. */
   scheduled: { id: string; title: string; whenText: string; recipientsText: string }[];
+  /** Giờ gửi (ISO) của tin ưu đãi chung đã hẹn hoặc đã gửi: ô "Gửi lúc" tính số tin còn lại của tuần (broadcastWeekHelp). */
+  promoSendTimes: string[];
   /** Bảng "Tin đã soạn" (WebQtThongBao): tin ưu đãi chung đã hẹn hoặc đã gửi, theo giờ gửi. */
   composed: {
     id: string;
@@ -405,7 +409,7 @@ export interface FareRowView {
   perMinText: string;
   peakText: string;
   accuracyText: string;
-  /** Chưa bật ước tính: hiện số xám. */
+  /** Chưa bật ước tính: "chưa có" xám ở cột Mở cửa, "—" ở các cột số. */
   muted: boolean;
   status: OpsLabel;
 }
@@ -676,6 +680,24 @@ export function parseSendAt(input: string, now: Date): Date | null {
   const p = vnParts(d);
   if (p.day !== day || p.month !== month) return null;
   return d;
+}
+
+/**
+ * Dòng gợi ý dưới ô "Gửi lúc" (WebQtThongBao): "Tuần sau, còn 2 tin". Đếm tin ưu đãi chung đã hẹn hoặc đã gửi
+ * (`sendTimes`) trong tuần (thứ Hai – Chủ nhật, giờ VN) của giờ gửi `at`, so với PROMO_BROADCASTS_PER_WEEK.
+ */
+export function broadcastWeekHelp(at: Date, now: Date, sendTimes: readonly string[]): string {
+  const week = weekStartDay(at);
+  const diff = Math.round((week - weekStartDay(now)) / 7);
+  const name =
+    diff === 0
+      ? 'Tuần này'
+      : diff === 1
+        ? 'Tuần sau'
+        : `Tuần ${formatDayMonth(vnDayStart(week))} – ${formatDayMonth(vnDayStart(week + 6))}`;
+  const used = sendTimes.filter((t) => weekStartDay(t) === week).length;
+  const left = Math.max(0, PROMO_BROADCASTS_PER_WEEK - used);
+  return left > 0 ? `${name}, còn ${left} tin` : `${name} đã đủ ${PROMO_BROADCASTS_PER_WEEK} tin, chọn tuần khác`;
 }
 
 /** Giờ yên lặng: tin rơi vào khung này chuyển sang giờ kết thúc (7:00) — cùng ngày nếu sau nửa đêm, hôm sau nếu trước nửa đêm. */
@@ -1100,7 +1122,14 @@ export function createAdminOpsService(db: Db) {
       // G21: biên nhận email chỉ chạy khi đã nối Gmail thật (đối tác email ở trạng thái 'live').
       const receiptOn = emailPartner?.integration === 'live';
       const rules: PointsRuleView[] = [
-        { key: 'tap', title: 'Báo giá một chạm', pointsText: `+${POINTS_RULES.tap}`, condition: 'Một lần mỗi chuyến đã dùng mã', usesText: usesText('tap'), label: on },
+        {
+          key: 'tap',
+          title: 'Báo giá một chạm',
+          pointsText: `+${POINTS_RULES.tap}`,
+          condition: 'Chọn Rẻ hơn, Đúng khoảng hoặc Đắt hơn. Một lần mỗi chuyến đã dùng mã',
+          usesText: usesText('tap'),
+          label: on,
+        },
         {
           key: 'amount',
           title: 'Nhập số tiền đã trả',
@@ -1114,6 +1143,7 @@ export function createAdminOpsService(db: Db) {
           title: 'Biên nhận email',
           pointsText: `+${POINTS_RULES.receipt}`,
           condition: receiptOn ? `Tự đọc từ email của hãng, cần liên kết ${gmail}` : `Cần cấu hình ${gmail}`,
+          conditionSub: receiptOn ? undefined : 'Tự đọc biên nhận từ email của hãng khi đã liên kết',
           usesText: usesText('receipt'),
           label: receiptOn ? on : { text: 'Chưa bật', tone: 'grey' },
         },
@@ -1161,7 +1191,7 @@ export function createAdminOpsService(db: Db) {
           providerId: c.providerId,
           offerText: `${serviceShortLabel(c.providerId, c.vehicleClass)} · ${formatDiscount(c.amount)}`,
           title: c.title,
-          validityText: `${c.validDays} ngày sau khi nhận`,
+          validityText: `${c.validDays} ngày từ lúc nhận`,
           usedText: formatNumber(usedOf(c)),
           costText: formatVnd(usedOf(c) * c.amount),
           label: c.active
@@ -1543,6 +1573,9 @@ export function createAdminOpsService(db: Db) {
             whenText: `${formatTime(b.scheduledAt)} ngày ${formatDayMonth(b.scheduledAt)}`,
             recipientsText: `${formatNumber(b.recipients)} người`,
           })),
+        promoSendTimes: broadcasts
+          .filter((b) => b.audience === 'promo' && (b.status === 'scheduled' || b.status === 'sent'))
+          .map((b) => b.scheduledAt),
         composed: broadcasts
           .filter((b) => b.audience === 'promo' && (b.status === 'scheduled' || b.status === 'sent'))
           .sort((a, b) => (a.scheduledAt < b.scheduledAt ? -1 : a.scheduledAt > b.scheduledAt ? 1 : 0))
@@ -1618,7 +1651,7 @@ export function createAdminOpsService(db: Db) {
         broadcast,
         message:
           (shifted ? `Giờ đã chọn rơi vào giờ yên lặng nên dời sang ${shortClock(brand.quietHours.to)}. ` : '') +
-          `Đã hẹn gửi lúc ${when} cho ${formatNumber(recipients)} người.`,
+          `Đã hẹn gửi lúc ${when} cho khoảng ${formatNumber(recipients)} người. Tin đã vào bảng Tin đã soạn.`,
       };
     },
 
@@ -1640,14 +1673,16 @@ export function createAdminOpsService(db: Db) {
           : acc !== null && acc < 0.75
             ? { text: 'Cần thêm dữ liệu', tone: 'amber' }
             : { text: 'Đang dùng', tone: 'green' };
+        // WebQtBangGia: bảng chưa bật ghi "chưa có" ở Mở cửa và "—" ở các cột số; số nháp chỉ hiện trong khung sửa.
+        const notOn = !t.enabled;
         return {
           id: t.id,
           providerId: t.providerId,
           label: fareLabel(t),
-          openText: formatVnd(t.openFare),
-          perKmText: formatVnd(t.perKm),
-          perMinText: formatVnd(t.perMin),
-          peakText: `×${decimalText(t.peakFactor)}`,
+          openText: notOn ? 'chưa có' : formatVnd(t.openFare),
+          perKmText: notOn ? '—' : formatVnd(t.perKm),
+          perMinText: notOn ? '—' : formatVnd(t.perMin),
+          peakText: notOn ? '—' : `×${decimalText(t.peakFactor)}`,
           accuracyText: t.enabled && acc !== null ? formatPercent(acc) : '—',
           muted: !t.enabled,
           status,

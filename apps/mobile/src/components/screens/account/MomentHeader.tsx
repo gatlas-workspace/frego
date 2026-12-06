@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import type { Object3DKey } from '@frego/core';
-import { Object3D, T } from '@/components/ui';
+import { Halo, Object3D, T } from '@/components/ui';
 import { Pop, FadeIn } from '@/components/motion';
 import { colors } from '@/theme/tokens';
 
 /**
- * Đầu khoảnh khắc sau đăng nhập (V32-QuaChaoMung, V32-XacNhan "Đăng nhập lại"): vật 3D 112 trong quầng tròn 156,
+ * Đầu khoảnh khắc sau đăng nhập (V32-QuaChaoMung, V32-XacNhan "Đăng nhập lại"): vật 3D 112 trong quầng tròn 156
+ * (`radial-gradient(circle at 50% 45%, trắng 0%, màu 62%, trong suốt 72%)`),
  * tiêu đề display căn giữa (`role="status"`), câu dẫn. Vật bật nhẹ, chữ hiện dần.
  */
 export function MomentHeader({
@@ -25,20 +26,9 @@ export function MomentHeader({
   return (
     <View style={{ alignItems: 'center', gap: 14, alignSelf: 'stretch' }}>
       <Pop from={0.6} duration={360}>
-        <View
-          aria-hidden
-          style={{
-            marginTop: 4,
-            width: 156,
-            height: 156,
-            borderRadius: 78,
-            backgroundColor: tone === 'good' ? colors.goodBg : colors.primarySoft,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
+        <Halo width={156} height={156} tone={tone} centerY={0.45} mid={0.62} style={{ marginTop: tone === 'good' ? 0 : 4, borderRadius: 78, overflow: 'hidden' }}>
           <Object3D name={object} size="hero" />
-        </View>
+        </Halo>
       </Pop>
       <FadeIn delay={120} style={{ alignSelf: 'stretch' }}>
         <View role="status" accessibilityLiveRegion="polite" style={{ gap: 6 }}>

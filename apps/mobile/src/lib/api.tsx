@@ -170,7 +170,7 @@ export function ApiProvider({ children }: { children: ReactNode }) {
       if (supa) {
         if (!phone) return { ok: false, error: 'Nhập số điện thoại trước.' };
         const { error } = await supa.client.auth.verifyOtp({ phone, token: code, type: 'sms' });
-        if (error) return { ok: false, error: 'Mã chưa đúng hoặc đã hết hạn.' };
+        if (error) return { ok: false, error: 'Mã chưa đúng hoặc đã hết hạn. Kiểm tra tin nhắn mới nhất hoặc gửi lại mã.' };
         await supa.refreshUser();
       } else {
         // DEMO: số của tài khoản mẫu Minh Anh (0909 555 123) vào Minh Anh để xem đủ dữ liệu; số khác tạo tài khoản

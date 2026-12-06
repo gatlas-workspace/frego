@@ -4,13 +4,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ScrollView, View, type TextInputInstance } from 'react-native';
 import { brand } from '@frego/core';
-import { BottomBar, Button, Field, Object3D, ScreenHeader, T } from '@/components/ui';
+import { BottomBar, Button, Field, Icon, Object3D, ScreenHeader, T } from '@/components/ui';
 import { Shake } from '@/components/motion';
 import { POLICY_URL, TERMS_URL, openUrl } from '@/components/screens/account/links';
 import { otpSession } from '@/components/screens/account/otp-session';
 import { safeReturnTo } from '@/components/screens/account/styles';
 import { useApi } from '@/lib/api';
-import { colors, layout, space } from '@/theme/tokens';
+import { colors, iconSize, layout, radius, space } from '@/theme/tokens';
 
 const BAD_PHONE = 'Số điện thoại chưa đúng. Ví dụ: 909 123 456';
 
@@ -67,7 +67,7 @@ export default function DangNhapScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={{ gap: space[3] }}>
-          <Object3D name="lock" size="card" tile="brand" />
+          <Object3D name="lock" size="card" tile="brand" style={{ borderRadius: radius.feature }} />
           <T variant="display" accessibilityRole="header" style={{ marginTop: 4 }}>
             Nhập số điện thoại
           </T>
@@ -103,26 +103,28 @@ export default function DangNhapScreen() {
           Khi tiếp tục, bạn đồng ý với{' '}
           <T
             variant="sub"
-            weight={700}
+            weight={600}
             color={colors.primary}
             accessibilityRole="link"
             accessibilityLabel="Điều khoản sử dụng (mở trang mới)"
             onPress={() => openUrl(TERMS_URL)}
             style={{ textDecorationLine: 'underline' }}
           >
-            Điều khoản sử dụng
+            Điều khoản sử dụng{'\u200A'}
+            <Icon name="external" size={iconSize.sm} color={colors.primary} />
           </T>{' '}
           và{' '}
           <T
             variant="sub"
-            weight={700}
+            weight={600}
             color={colors.primary}
             accessibilityRole="link"
             accessibilityLabel="Chính sách dữ liệu (mở trang mới)"
             onPress={() => openUrl(POLICY_URL)}
             style={{ textDecorationLine: 'underline' }}
           >
-            Chính sách dữ liệu
+            Chính sách dữ liệu{'\u200A'}
+            <Icon name="external" size={iconSize.sm} color={colors.primary} />
           </T>{' '}
           của {brand.name}.
         </T>

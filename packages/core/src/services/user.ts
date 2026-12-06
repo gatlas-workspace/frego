@@ -99,7 +99,7 @@ export interface ShopOfferView {
   title: string;
   body: string;
   imageUrl: string;
-  /** "Xem lúc 17:47 hôm nay · dùng trong ngày" */
+  /** "Đi Grab tới quán lúc 17:45 với mã của quán." (V32-ViVoucher, tab Tại quán): hãng của chuyến, giờ mở app hãng. */
   whenText: string;
   lat: number;
   lng: number;
@@ -1816,7 +1816,7 @@ export function createUserService(db: Db, opts: UserServiceOptions = {}) {
           title: banner.title,
           body: banner.body,
           imageUrl: banner.imageUrl,
-          whenText: `Xem lúc ${formatTime(t.adViewedAt!)} hôm nay · dùng trong ngày`,
+          whenText: `Đi ${PROVIDERS[parseServiceKey(code.service).providerId].name} tới quán lúc ${formatTime(t.openedAt ?? t.adViewedAt!)} với mã của quán.`,
           lat: b.lat,
           lng: b.lng,
         });

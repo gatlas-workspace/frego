@@ -6,7 +6,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { brand, formatDate, type MeView, type VehicleClass } from '@frego/core';
+import { brand, formatDate, POINTS_RULES, type MeView, type VehicleClass } from '@frego/core';
 import { BottomBar, Button, Field, ObjectNote, StateView, T } from '@/components/ui';
 import { AvatarPicker, AvatarSheet } from '@/components/screens/account/AvatarPicker';
 import { EditProfileScreen } from '@/components/screens/account/EditProfileScreen';
@@ -184,6 +184,7 @@ function ProfileForm({ me, topPad }: { me: MeView; topPad: number }) {
             value={refCode}
             onChange={setRefCode}
             check={refCheck}
+            notFoundTail={`hoặc nhập sau ở Giới thiệu bạn bè trong ${POINTS_RULES.referral.enterDays} ngày đầu`}
             hint={`Bạn bè gửi mã cho bạn? Nhập để nhận ${referral.data?.rewardReferee ?? 100} điểm sau khi báo giá thật chuyến đầu tiên.`}
           />
         ) : null}
@@ -193,7 +194,7 @@ function ProfileForm({ me, topPad }: { me: MeView; topPad: number }) {
         <Button label="Lưu và tiếp tục" onPress={save} loading={saving} disabled={photo.picking} />
         <Button label="Bỏ qua, điền sau" variant="text" size="sm" onPress={() => applyReferral().finally(next)} disabled={saving} />
       </BottomBar>
-      <AvatarSheet visible={sheet} onClose={() => setSheet(false)} onPick={pick} />
+      <AvatarSheet layout="cards" visible={sheet} onClose={() => setSheet(false)} onPick={pick} />
     </View>
   );
 }

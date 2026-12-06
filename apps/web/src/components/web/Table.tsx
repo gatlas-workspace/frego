@@ -259,11 +259,12 @@ export function Table({
         {addLabel && (addHref || onAdd) ? (
           <tfoot role="rowgroup" className="contents">
             <tr role="row" className="contents">
-              <td role="cell" style={spanAll} className="p-0">
+              {/* Màn cảm ứng: chừa 11px dưới dòng "+ Mới" để vùng chạm đạt 44px (dòng nhìn thấy vẫn cao 33). */}
+              <td role="cell" style={spanAll} className="p-0 pointer-coarse:pb-[11px]">
                 {addHref ? (
                   <Link
                     href={addHref}
-                    className="flex h-[33px] w-full items-center gap-1.5 px-2 text-[14px] text-ink-2 no-underline shadow-line-b hover:bg-hover"
+                    className="relative flex h-[33px] w-full items-center gap-1.5 px-2 text-[14px] text-ink-2 no-underline shadow-line-b hover:bg-hover pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:top-0 pointer-coarse:before:-bottom-[11px] pointer-coarse:before:content-['']"
                   >
                     <WebIcon name="plus" size={16} />
                     {addLabel}
@@ -272,7 +273,7 @@ export function Table({
                   <button
                     type="button"
                     onClick={onAdd}
-                    className="flex h-[33px] w-full cursor-pointer items-center gap-1.5 border-0 bg-transparent px-2 text-left text-[14px] text-ink-2 shadow-line-b hover:bg-hover"
+                    className="relative flex h-[33px] w-full cursor-pointer items-center gap-1.5 border-0 bg-transparent px-2 text-left text-[14px] text-ink-2 shadow-line-b hover:bg-hover pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:top-0 pointer-coarse:before:-bottom-[11px] pointer-coarse:before:content-['']"
                   >
                     <WebIcon name="plus" size={16} />
                     {addLabel}

@@ -3363,3 +3363,21 @@ Chủ sản phẩm yêu cầu 05/12/2026: "kiểm tra code cũ đã triển khai
 - Ảnh 390×844 (app web) hoặc khổ bảng (web) đặt cạnh bảng; chỗ còn lệch ghi thành danh sách.
 - grep: không màu rời, không Float/Rise/Blink/Shimmer trong file đã sửa, `Pressable` nào cũng có `accessibilityRole`.
 - Không xoá file; code chết chỉ báo.
+
+---
+
+# Đợt 9: sửa lệch giao diện theo báo cáo so sánh v3.2 (06/12/2026) — ĐANG LÀM
+
+Chủ sản phẩm yêu cầu 06/12/2026: "Chỉnh sửa lại cho nó đồng nhất như thiết kế", sau báo cáo `docs/research/so-sanh-giao-dien-v32-2026-12-06.md` (36 lệch vừa, 121 lệch nhỏ đã qua phản biện). Nằm trong khối "dựng toàn bộ front-end v3.2" ở trên (đã chốt: bảng V32/Web* thắng khi lệch code).
+
+## Làm
+1. Thành phần dùng chung trước, chỉ thêm (không đổi hành vi cũ): icon thanh điều hướng theo bảng, icon thiếu (`pinOff`, `zoomIn`…), `Halo` nhận tông màu, khoảng cách khối trống 6, nút viền chữ đỏ, chữ ngắn "Tự giảm N%, không cần mã" trong catalog.
+2. Các nhóm màn sửa song song, mỗi nhóm chỉ sửa file của mình: app tài khoản, app chuyến, app ví, app Khám phá (gồm SS-01 tên ghim chồng nhau), app Rủ bạn, web nền tảng, web doanh nghiệp, web quản trị A, web quản trị B.
+3. Mỗi nhóm có một lượt phản biện so lại với bảng, sửa tiếp nếu còn lệch.
+4. `test`, `typecheck`, `lint` xanh; chụp so vài màn đã sửa; commit cục bộ trên `dong-bo-may`, không push.
+
+## Không làm trong đợt này (chờ chốt hoặc cần lệnh ghi mới)
+- Cần lệnh ghi hoặc migration: QT2-02 (lưu địa chỉ cũ khi đổi địa chỉ), QT5-01 (lời nhắc nạp ví vào cổng DN).
+- Chờ chủ sản phẩm: G-MK-02 (Green SM có nhận sẵn điểm đến không), QT8-01/QT8-02 (mã Frego đã dùng có gồm quà chào mừng không), QT7-01, QT8-07, QT10-01, QT6-01, DN-DK-02, RB-13; chiều cao nút 52/56 và kiểu nút đóng tấm (câu mở trong `DECISIONS.md`).
+- Lệch có chủ ý cần ghi thành quyết định: WP-01, WP-02, LD-01, LD-02, LD-03.
+- Không sửa lệnh tin cậy (`memory.ts`, RPC SQL): câu lỗi TK-04, TK-05 sửa ở tầng màn hình.

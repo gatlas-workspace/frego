@@ -55,7 +55,8 @@ export function Segmented({
             form={form}
             required={required}
             disabled={it.disabled}
-            className="peer absolute inset-0 m-0 cursor-pointer opacity-0 disabled:cursor-not-allowed"
+            // Màn cảm ứng: ô radio (trong suốt) cao thêm 9px mỗi phía → vùng chạm 44px, mục nhìn thấy vẫn cao 26.
+            className="peer absolute inset-0 m-0 cursor-pointer opacity-0 disabled:cursor-not-allowed pointer-coarse:-inset-y-[9px]"
             {...(controlled
               ? { checked: value === it.value, onChange: () => onChange(it.value) }
               : { defaultChecked: defaultValue === it.value })}

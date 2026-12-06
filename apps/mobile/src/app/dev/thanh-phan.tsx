@@ -1007,6 +1007,22 @@ export default function ThanhPhan() {
               </Row>
             </Cell>
           </Row>
+          <Row gap={space[4]} align="flex-start">
+            <Cell caption="Thanh điều hướng: navHome, navTicket, navBell, navUser">
+              <Row gap={space[3]}>
+                {(['navHome', 'navTicket', 'navBell', 'navUser'] as const).map((n) => (
+                  <Icon key={n} name={n} size={iconSize.lg} />
+                ))}
+              </Row>
+            </Cell>
+            <Cell caption="Bổ sung: pinOff, zoomIn, refresh, store, calendarCheck, calendarX, trashBin">
+              <Row gap={space[3]}>
+                {(['pinOff', 'zoomIn', 'refresh', 'store', 'calendarCheck', 'calendarX', 'trashBin'] as const).map((n) => (
+                  <Icon key={n} name={n} size={iconSize.md} />
+                ))}
+              </Row>
+            </Cell>
+          </Row>
         </Section>
 
         {/* ───── Danh sách ───── */}
@@ -1437,6 +1453,19 @@ export default function ThanhPhan() {
               <IconButton icon="arrow" accessibilityLabel="Tiếp" shape="square" variant="e1" onPress={noop} />
             </Row>
           </Group>
+          <Group title="Halo · tone brand, good, deal (V32-MaKhongConDung .mk-orb)">
+            <Row gap={space[3]}>
+              <Halo>
+                <Object3D name="coupon" size="hero" />
+              </Halo>
+              <Halo tone="good">
+                <Object3D name="check" size="hero" />
+              </Halo>
+              <Halo tone="deal">
+                <Object3D name="hourglass" size="hero" />
+              </Halo>
+            </Row>
+          </Group>
           <Group title="RadioMark · Halo">
             <Row gap={space[3]}>
               <RadioMark selected />
@@ -1502,8 +1531,9 @@ export default function ThanhPhan() {
               ))}
             </View>
           </Group>
-          <Group title="Button · surfaceBrand, good, giá, badge đặc">
+          <Group title="Button · surfaceBrand, surfaceDanger, good, giá, badge đặc">
             <Button label="Thêm thẻ ngân hàng khác" variant="surfaceBrand" icon="plus" onPress={noop} />
+            <Button label="Xóa dữ liệu khám phá" variant="surfaceDanger" icon="trashBin" onPress={noop} />
             <Button label="Đã chép mã" variant="good" icon="check" onPress={noop} />
             <Button label="Mở app Be" price={81000} onPress={noop} />
             <Button label="Báo giá thật" badge="+50" badgeTone="solid" onPress={noop} />

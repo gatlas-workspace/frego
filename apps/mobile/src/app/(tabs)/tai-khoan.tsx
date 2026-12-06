@@ -275,9 +275,12 @@ export default function TaiKhoanScreen() {
           <StateView kind="loading" label="Đang tải tài khoản" />
         )}
 
-        <T variant="sub" color={colors.muted} align="center" style={{ paddingHorizontal: 12 }}>
-          {brand.name} {brand.appVersion} · {brand.independenceNote}
-        </T>
+        {/* V32-TaiKhoanKhach kết thúc ở khối Liên hệ, không có dòng phiên bản (chỉ V32-TaiKhoan có). */}
+        {guest ? null : (
+          <T variant="sub" color={colors.muted} align="center" style={{ paddingHorizontal: 12 }}>
+            {brand.name} {brand.appVersion} · {brand.independenceNote}
+          </T>
+        )}
       </ScrollView>
 
       <Sheet

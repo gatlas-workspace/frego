@@ -1,8 +1,8 @@
 'use client';
 
-import { useActionState, useEffect, useId, useRef, useState, useTransition, type FormEvent } from 'react';
+import { useActionState, useEffect, useId, useRef, useState, useTransition, type DragEvent, type FormEvent, type ReactNode } from 'react';
 import { brand, coverContrastFromPixels, HOME_COVER_RULES, type AdminRole, type HomeCoverRowView } from '@frego/core';
-import { Button, Callout, Input, RoleGate, Segmented, Status, buttonClass, cx, hasAdminRole } from '@/components/web';
+import { Button, Callout, Input, RoleGate, Segmented, Status, WebIcon, cx, hasAdminRole } from '@/components/web';
 import { deleteCoverAction, saveCoverAction } from '../actions';
 
 const ACCEPT = HOME_COVER_RULES.types.join(',');
@@ -109,6 +109,8 @@ function useFileUrl() {
 }
 
 export type CoverEditorProps = {
+  /** Bảng "Ảnh đã tải": nằm đầu cột trái, trên khung "Sửa ảnh" (WebQtAnhBia). */
+  list?: ReactNode;
   cover: HomeCoverRowView | null;
   defaults: { title: string; startsAt: string; endsAt: string };
   /** "dd/mm/yyyy hh:mm" của ảnh đang sửa */
@@ -125,7 +127,7 @@ export type CoverEditorProps = {
  * Sửa / tạo ảnh bìa Trang chủ (WebQtAnhBia): tải ảnh (kiểm 1170 × 630, ≤ 500 KB), tên, khung giờ, lớp phủ, tương phản
  * chữ trắng (chặn "Lưu và hẹn hiện" khi dưới 4,5:1), xem trước trên khung điện thoại 390 × 844.
  */
-export function CoverEditor({ cover, defaults, startsText, endsText, greeting, walletChip, role }: CoverEditorProps) {
+export function CoverEditor({ list, cover, defaults, startsText, endsText, greeting, walletChip, role }: CoverEditorProps) {
   const [state, dispatch, pending] = useActionState(saveCoverAction, null);
   const [delState, delDispatch, deleting] = useActionState(deleteCoverAction, null);
   const [, startTransition] = useTransition();
@@ -137,7 +139,26 @@ export function CoverEditor({ cover, defaults, startsText, endsText, greeting, w
   const imageUrl = fileUrl ?? cover?.imageUrl ?? null;
   const probe = useImageProbe(imageUrl);
   const fileId = useId();
+  const deleteFormId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  // Lưu xong thì ẩn hàng nút như WebQtAnhBia; sửa tiếp bất kỳ ô nào thì hiện lại.
+  const [editedAt, setEditedAt] = useState(0);
+  const saved = !!state?.ok && editedAt !== state.at;
+
+  const pickFile = (f: File | null) => {
+    setFile(f);
+    showFile(f);
+    setClientError(null);
+    setPreviewKind('edit');
+    // Thả ảnh không phát sự kiện change của form: tự hiện lại hàng nút sau khi đã lưu.
+    if (state?.ok) setEditedAt(state.at);
+  };
+  // Kéo thả ảnh vào ô thông tin tệp; tệp được gửi kèm khi lưu (fd.set ở submit), không cần gán vào ô chọn tệp.
+  const onDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const f = e.dataTransfer?.files?.[0] ?? null;
+    if (f) pickFile(f);
+  };
 
   const ov = Number(overlay);
   const contrast = probe?.pixels ? coverContrastFromPixels(probe.pixels, ov) : null;
@@ -173,6 +194,7 @@ export function CoverEditor({ cover, defaults, startsText, endsText, greeting, w
     const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     const intent = submitter?.value === 'scheduled' ? 'scheduled' : 'draft';
     fd.set('intent', intent);
+    if (file) fd.set('file', file);
     if (!imageUrl) return setClientError('Chọn ảnh bìa trước khi lưu.');
     if (fileError) return setClientError(fileError);
     if (checkingFile) return setClientError('Đang đọc ảnh, thử lại sau giây lát.');
@@ -184,131 +206,148 @@ export function CoverEditor({ cover, defaults, startsText, endsText, greeting, w
   const shownError = clientError ?? (state && !state.ok ? state.message : null);
   const heading = cover ? `Sửa ảnh: ${cover.title}` : 'Ảnh bìa mới';
   const showImage = previewKind === 'edit' && imageUrl;
+  // Dấu tích xanh: ảnh đang dùng, hoặc tệp mới đã đọc xong và hợp lệ.
+  const fileOk = file ? !!probe && !fileError : !!cover;
+  const canDelete = !!cover && hasAdminRole(role, COVER_ROLES);
 
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_380px] items-start gap-7 max-[1100px]:grid-cols-1">
-      <section aria-labelledby="ab-sua" className="flex min-w-0 flex-col gap-3.5 rounded-frame bg-white px-5 py-4 shadow-frame">
-        <div className="flex items-center justify-between gap-3">
-          <h2 id="ab-sua" className="m-0 text-[15px] font-semibold leading-[1.35]">
-            {heading}
-          </h2>
-          {cover ? <Status text={cover.label.text} tone={cover.label.tone} /> : null}
-        </div>
-        <form onSubmit={submit} noValidate className="flex flex-col gap-3.5" aria-busy={pending || undefined}>
-          <input type="hidden" name="id" value={cover?.id ?? ''} />
-          <input type="hidden" name="imageUrl" value={file ? '' : (cover?.imageUrl ?? '')} />
-          <input type="hidden" name="storagePath" value={file ? '' : (cover?.storagePath ?? '')} />
+      <div className="flex min-w-0 flex-col gap-5">
+        {list}
+        <section aria-labelledby="ab-sua" className="flex min-w-0 flex-col gap-3.5 rounded-frame bg-white px-5 py-4 shadow-frame">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="ab-sua" className="m-0 text-[15px] font-semibold leading-[1.35]">
+              {heading}
+            </h2>
+            {cover ? <Status text={cover.label.text} tone={cover.label.tone} /> : null}
+          </div>
+          <form
+            onSubmit={submit}
+            onChange={() => {
+              if (state?.ok) setEditedAt(state.at);
+            }}
+            noValidate
+            className="flex flex-col gap-3.5"
+            aria-busy={pending || undefined}
+          >
+            <input type="hidden" name="id" value={cover?.id ?? (state?.ok ? state.id : undefined) ?? ''} />
+            <input type="hidden" name="imageUrl" value={file ? '' : (cover?.imageUrl ?? '')} />
+            <input type="hidden" name="storagePath" value={file ? '' : (cover?.storagePath ?? '')} />
 
-          <div className="flex items-stretch gap-3.5 max-[700px]:flex-col">
-            <div className="h-[98px] w-[182px] flex-none overflow-hidden rounded-frame bg-app-primary shadow-frame" aria-hidden="true">
-              {imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element -- ảnh xem trước (blob/data URL hoặc URL Storage)
-                <img src={imageUrl} alt="" className="block size-full object-cover" />
-              ) : null}
+            <div className="flex items-stretch gap-3.5 max-[700px]:flex-col">
+              <div className="h-[98px] w-[182px] flex-none overflow-hidden rounded-frame bg-app-primary shadow-frame" aria-hidden="true">
+                {imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- ảnh xem trước (blob/data URL hoặc URL Storage)
+                  <img src={imageUrl} alt="" className="block size-full object-cover" />
+                ) : null}
+              </div>
+              <div
+                className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 rounded-frame bg-field px-3.5 py-3 shadow-frame"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={onDrop}
+              >
+                <span className="flex items-center gap-2 text-[14px] font-medium">
+                  {fileOk ? <WebIcon name="check" size={16} strokeWidth={2.2} className="flex-none text-good" /> : null}
+                  <span className="min-w-0">
+                    {file
+                      ? `${file.name} · ${probe?.w ? `${probe.w} × ${probe.h} px · ` : ''}${sizeText(file.size)}`
+                      : cover
+                        ? `Ảnh đang dùng${probe?.w ? ` · ${probe.w} × ${probe.h} px` : ''}`
+                        : 'Chưa chọn ảnh'}
+                  </span>
+                </span>
+                <span className="text-[13px] leading-normal text-ink-2">
+                  JPG, PNG hoặc WebP, đúng {HOME_COVER_RULES.width} × {HOME_COVER_RULES.height} px (gấp 3 khung 390 × 210), tối đa{' '}
+                  {sizeText(HOME_COVER_RULES.maxBytes)}. {imageUrl ? 'Kéo ảnh khác vào đây hoặc ' : 'Kéo ảnh vào đây hoặc '}
+                  <input
+                    ref={inputRef}
+                    id={fileId}
+                    type="file"
+                    name="file"
+                    accept={ACCEPT}
+                    className="peer sr-only"
+                    aria-invalid={fileError ? true : undefined}
+                    onChange={(e) => pickFile(e.currentTarget.files?.[0] ?? null)}
+                  />
+                  <label
+                    htmlFor={fileId}
+                    className="cursor-pointer rounded-[2px] text-blue-deep underline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue"
+                  >
+                    chọn tệp
+                  </label>
+                  {imageUrl ? ' để thay.' : '.'}
+                </span>
+                {fileError ? (
+                  <span role="alert" className="text-[12px] text-danger">
+                    {fileError}
+                  </span>
+                ) : null}
+              </div>
             </div>
-            <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 rounded-frame bg-field px-3.5 py-3 shadow-frame">
-              <span className="text-[14px] font-medium">
-                {file
-                  ? `${file.name} · ${probe?.w ? `${probe.w} × ${probe.h} px · ` : ''}${sizeText(file.size)}`
-                  : cover
-                    ? 'Ảnh đang dùng'
-                    : 'Chưa chọn ảnh'}
-              </span>
-              <span className="text-[13px] leading-normal text-ink-2">
-                JPG, PNG hoặc WebP, đúng {HOME_COVER_RULES.width} × {HOME_COVER_RULES.height} px (gấp 3 khung 390 × 210), tối đa{' '}
-                {sizeText(HOME_COVER_RULES.maxBytes)}.
-              </span>
-              <span>
-                <input
-                  ref={inputRef}
-                  id={fileId}
-                  type="file"
-                  name="file"
-                  accept={ACCEPT}
-                  className="peer sr-only"
-                  aria-invalid={fileError ? true : undefined}
-                  onChange={(e) => {
-                    const f = e.currentTarget.files?.[0] ?? null;
-                    setFile(f);
-                    showFile(f);
-                    setClientError(null);
-                    setPreviewKind('edit');
-                  }}
-                />
-                <label
-                  htmlFor={fileId}
-                  className={cx(
-                    buttonClass({ variant: 'secondary', size: 'sm' }),
-                    'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue',
-                  )}
-                >
-                  {file || cover ? 'Chọn ảnh khác' : 'Chọn ảnh'}
-                </label>
-              </span>
-              {fileError ? (
-                <span role="alert" className="text-[12px] text-danger">
-                  {fileError}
+
+            <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 max-[700px]:grid-cols-1">
+              <Input label="Tên ảnh (chỉ hiện trong quản trị)" id="ab-ten" name="title" defaultValue={cover?.title ?? defaults.title} maxLength={60} />
+              <Input label="Hiện từ" id="ab-tu" name="startsAt" defaultValue={cover ? startsText : defaults.startsAt} placeholder="28/11/2026 00:00" />
+              <Input label="Đến hết" id="ab-den" name="endsAt" defaultValue={cover ? endsText : defaults.endsAt} placeholder="30/11/2026 23:59" />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[12px] font-medium text-ink-2">Lớp phủ tối để chữ trắng dễ đọc</span>
+              <Segmented name="overlay" label="Lớp phủ tối" items={OVERLAYS} value={overlay} onChange={setOverlay} className="max-w-[360px]" />
+            </div>
+
+            <div role="status" aria-live="polite">
+              {contrastText ? <Callout text={contrastText} tone={contrastOk ? 'green' : 'amber'} icon={contrastOk ? 'check' : 'info'} /> : null}
+            </div>
+            <Callout
+              tone="grey"
+              icon="info"
+              text="Vùng an toàn: chừa trống nửa trái cho lời chào và tiêu đề; khoảng 50 px dưới cùng bị ô tìm kiếm che. Khi ảnh chưa tải xong, app hiện màu nền tím Frego."
+            />
+
+            {shownError ? <Callout tone="red" icon="x" role="alert" text={shownError} /> : null}
+            {saved && state ? <Callout tone="green" icon="check" role="status" text={`${state.message} Thay đổi được ghi vào Nhật ký (QT 12).`} /> : null}
+
+            {/* WebQtAnhBia: "Gỡ ảnh" · "Lưu nháp" · "Lưu và hẹn hiện" cùng một hàng; lưu xong thì ẩn hàng nút, chỉ còn callout. */}
+            {saved ? null : (
+              <RoleGate role={role} allow={COVER_ROLES} id="ab-luu-vai" showNote="locked" lockedLabel="Lưu và hẹn hiện" lockedSize="sm" className="self-end">
+                <div className="flex flex-wrap justify-end gap-2">
+                  {canDelete ? (
+                    <Button type="submit" form={deleteFormId} variant="danger" size="sm" disabled={deleting}>
+                      Gỡ ảnh
+                    </Button>
+                  ) : null}
+                  <Button type="submit" name="intent" value="draft" variant="secondary" size="sm" disabled={pending}>
+                    Lưu nháp
+                  </Button>
+                  <Button
+                    type="submit"
+                    name="intent"
+                    value="scheduled"
+                    size="sm"
+                    disabled={pending}
+                    aria-disabled={!contrastOk || undefined}
+                    className={contrastOk ? undefined : 'opacity-50'}
+                  >
+                    {pending ? 'Đang lưu…' : 'Lưu và hẹn hiện'}
+                  </Button>
+                </div>
+              </RoleGate>
+            )}
+          </form>
+          {/* Form gỡ ảnh tách riêng (không lồng form); nút "Gỡ ảnh" ở hàng nút trên gửi form này qua thuộc tính form. */}
+          {canDelete && cover ? (
+            <form id={deleteFormId} action={delDispatch} className="contents">
+              <input type="hidden" name="id" value={cover.id} />
+              {delState ? (
+                <span role={delState.ok ? 'status' : 'alert'} className={cx('self-end text-[12px]', delState.ok ? 'text-ink-2' : 'text-danger')}>
+                  {delState.message}
                 </span>
               ) : null}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 max-[700px]:grid-cols-1">
-            <Input label="Tên ảnh (chỉ hiện trong quản trị)" id="ab-ten" name="title" defaultValue={cover?.title ?? defaults.title} maxLength={60} />
-            <Input label="Hiện từ" id="ab-tu" name="startsAt" defaultValue={cover ? startsText : defaults.startsAt} placeholder="28/11/2026 00:00" />
-            <Input label="Đến hết" id="ab-den" name="endsAt" defaultValue={cover ? endsText : defaults.endsAt} placeholder="30/11/2026 23:59" />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-medium text-ink-2">Lớp phủ tối để chữ trắng dễ đọc</span>
-            <Segmented name="overlay" label="Lớp phủ tối" items={OVERLAYS} value={overlay} onChange={setOverlay} className="max-w-[360px]" />
-          </div>
-
-          <div role="status" aria-live="polite">
-            {contrastText ? <Callout text={contrastText} tone={contrastOk ? 'green' : 'amber'} icon={contrastOk ? 'check' : 'info'} /> : null}
-          </div>
-          <Callout
-            tone="grey"
-            icon="info"
-            text="Vùng an toàn: chừa trống nửa trái cho lời chào và tiêu đề; khoảng 50 px dưới cùng bị ô tìm kiếm che. Khi ảnh chưa tải xong, app hiện màu nền tím Frego."
-          />
-
-          {shownError ? <Callout tone="red" icon="x" role="alert" text={shownError} /> : null}
-          {state?.ok ? <Callout tone="green" icon="check" role="status" text={`${state.message} Thay đổi được ghi vào Nhật ký (QT 12).`} /> : null}
-
-          <RoleGate role={role} allow={COVER_ROLES} id="ab-luu-vai" showNote="locked" lockedLabel="Lưu và hẹn hiện" lockedSize="sm" className="self-end">
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button type="submit" name="intent" value="draft" variant="secondary" size="sm" disabled={pending}>
-                Lưu nháp
-              </Button>
-              <Button
-                type="submit"
-                name="intent"
-                value="scheduled"
-                size="sm"
-                disabled={pending}
-                aria-disabled={!contrastOk || undefined}
-                className={contrastOk ? undefined : 'opacity-50'}
-              >
-                {pending ? 'Đang lưu…' : 'Lưu và hẹn hiện'}
-              </Button>
-            </div>
-          </RoleGate>
-        </form>
-        {cover && hasAdminRole(role, COVER_ROLES) ? (
-          <form action={delDispatch} className="flex flex-col items-end gap-1.5 border-t border-line pt-3">
-            <input type="hidden" name="id" value={cover.id} />
-            <Button type="submit" variant="danger" size="sm" disabled={deleting}>
-              Gỡ ảnh
-            </Button>
-            {delState ? (
-              <span role={delState.ok ? 'status' : 'alert'} className={cx('text-[12px]', delState.ok ? 'text-ink-2' : 'text-danger')}>
-                {delState.message}
-              </span>
-            ) : null}
-          </form>
-        ) : null}
-      </section>
+            </form>
+          ) : null}
+        </section>
+      </div>
 
       <aside aria-labelledby="ab-xem" className="flex flex-col gap-2.5 min-[1100px]:sticky min-[1100px]:top-[57px]">
         <div className="flex items-center justify-between gap-2">

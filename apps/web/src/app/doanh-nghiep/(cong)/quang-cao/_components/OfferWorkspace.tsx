@@ -1,27 +1,25 @@
 'use client';
 
 import { useState, type FormEvent, type ReactNode } from 'react';
-import type { BizAdView, CategoryKey } from '@frego/core';
-import { MerchantLogo, type MerchantLogoKind } from '@/components/app';
+import { placeObject3D, type BizAdView, type CategoryKey } from '@frego/core';
 import {
   Button,
   Callout,
   Columns,
   Hint,
   Input,
-  KeyValue,
-  KeyValueList,
+  Object3DImg,
   Panel,
   PendingAction,
   PreviewBox,
   Status,
   WebIcon,
+  hasObject3DImg,
+  type Object3DName,
 } from '@/components/web';
 import { FilePick } from '@/app/doanh-nghiep/_components/FilePick';
 import { useFormSubmit } from '@/app/doanh-nghiep/_lib/use-form-submit';
 import { submitAdAction } from '../actions';
-
-const LOGO: Record<CategoryKey, MerchantLogoKind> = { cafe: 'cup', bowl: 'bowl', tea: 'lotus', gym: 'gym', book: 'book', cake: 'cake' };
 
 export type OfferWorkspaceProps = {
   /** Khung "Banner sau So giá" (Server Component). */
@@ -65,6 +63,9 @@ export function OfferWorkspace({
   const err = (k: string) => (state.status === 'error' ? state.fieldErrors?.[k] : undefined);
   const shownTitle = title.trim() || currentTitle || 'Tiêu đề ưu đãi';
   const hoursText = `${offer.hoursFrom}–${offer.hoursTo}`;
+  // Vật 3D của loại quán (DECISIONS #27/#28); loại chưa có ảnh trên web (vd. gym) thì dùng ghim như app.
+  const placeKey = placeObject3D(category);
+  const object3d: Object3DName = hasObject3DImg(placeKey) ? placeKey : 'pin';
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     if (file && file.size > maxBytes) {
@@ -167,21 +168,33 @@ export function OfferWorkspace({
 
       <div className="flex min-w-0 flex-col gap-5">
         <Panel title="Khách thấy trên app" id="qc-xem" description="Ví › Tại quán, sau khi khách đi xe tới quán với mã của quán.">
-          <PreviewBox padding={14}>
-            <article aria-label="Xem trước thẻ ưu đãi trên app" className="flex flex-col gap-3 rounded-tile bg-white p-3.5 shadow-frame">
+          <PreviewBox className="p-4!">
+            {/* Thẻ kiểu app (bảng WebDnQuangCao, "Khách thấy trên app"): font app, bo 20, viền `.e1`, vật 3D theo loại quán. */}
+            <article
+              aria-label="Xem trước thẻ ưu đãi trên app"
+              className="mx-auto flex w-full max-w-[380px] flex-col gap-3 rounded-[20px] border border-lp-hairline bg-app-surface p-3.5 font-app text-app-ink shadow-lp-e1"
+            >
               <div className="flex items-start gap-3">
-                <MerchantLogo logo={LOGO[category]} size={40} radius={10} iconSize={22} />
-                <div className="flex min-w-0 flex-col gap-0.5">
-                  <span className="text-[12px] font-medium text-ink-2">Hôm nay {hoursText}</span>
-                  <span className="break-words text-[15px] font-semibold leading-[1.35]">{shownTitle}</span>
-                  <span className="text-[13px] text-ink-2">{offer.placeLine}</span>
+                <span aria-hidden="true" className="flex size-12 flex-none items-center justify-center rounded-[14px] bg-app-deal">
+                  <Object3DImg name={object3d} size={34} />
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="inline-flex h-6 items-center self-start whitespace-nowrap rounded-xl bg-app-deal px-2.5 text-[12px] font-semibold leading-4 text-app-deal-ink">
+                    Hôm nay {hoursText}
+                  </span>
+                  <span className="break-words text-[16px] font-bold leading-[22px] tracking-[-0.01em]">{shownTitle}</span>
+                  <span className="text-[12px] leading-[17px] text-app-ink-2">{offer.placeLine}</span>
                 </div>
               </div>
-              <KeyValueList>
-                <KeyValue layout="between" label="Mã ưu đãi tại quầy (mẫu)">
-                  <span className="font-mono">{offer.sampleCode}</span>
-                </KeyValue>
-              </KeyValueList>
+              <div className="flex items-center justify-between gap-3 rounded-[14px] bg-app-bg px-3.5 py-2.5">
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="text-[12px] font-semibold leading-4 text-app-muted">Mã ưu đãi tại quầy</span>
+                  <span className="whitespace-nowrap text-[20px] font-extrabold leading-[26px] tracking-[0.06em]">{offer.sampleCode}</span>
+                </span>
+                <span className="inline-flex h-6 flex-none items-center whitespace-nowrap rounded-xl bg-app-good-soft px-2.5 text-[12px] font-semibold leading-4 text-app-good-ink">
+                  Còn dùng được
+                </span>
+              </div>
             </article>
           </PreviewBox>
         </Panel>

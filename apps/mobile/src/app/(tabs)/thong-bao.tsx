@@ -53,7 +53,10 @@ function GuestNotifications() {
         <StateView
           kind="empty"
           object="bell"
+          halo
           title="Đăng nhập để nhận tin voucher"
+          titleVariant="screen"
+          textVariant="body"
           text={`${brand.name} báo khi có mã mới hợp thẻ, ví của bạn, khi quán gần nơi bạn hay đến tặng quà, và nhắc báo giá sau chuyến để nhận điểm.`}
           style={{ paddingHorizontal: 0, paddingVertical: 0 }}
         />
@@ -205,7 +208,17 @@ function NotificationCenter() {
             {earlier.length ? group('tb-truoc-do', 'Trước đó', earlier, today.length === 0) : null}
           </>
         ) : (
-          <StateView kind="empty" object="bell" title="Chưa có thông báo nào" text={EMPTY_TEXT[filter]} live />
+          <StateView
+            kind="empty"
+            object="bell"
+            halo
+            title="Chưa có thông báo nào"
+            titleVariant="screen"
+            text={EMPTY_TEXT[filter]}
+            textVariant="body"
+            live
+            style={{ paddingVertical: 16, paddingHorizontal: 12 }}
+          />
         )
       ) : list.isError ? (
         <StateView kind="error" message="Chưa tải được thông báo. Kiểm tra kết nối rồi thử lại." onRetry={() => list.refetch()} />
