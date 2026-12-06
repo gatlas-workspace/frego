@@ -35,7 +35,7 @@ import { ExploreSheet } from '@/components/explore/ExploreSheet';
 import { LocationCard } from '@/components/explore/LocationCard';
 import { DistanceBadge, MapFriendButton, MapIconButton } from '@/components/explore/MapButtons';
 import type { ExploreMapHandle, ExploreSelected } from '@/components/explore/mapTypes';
-import { PlaceDetail } from '@/components/explore/PlaceDetail';
+import { PlaceDetail, PlaceDetailActions } from '@/components/explore/PlaceDetail';
 import { EXPLORE_QK, Q1_CENTER, useExplore } from '@/components/explore/useExplore';
 import { useExploreLocation } from '@/components/explore/useExploreLocation';
 import { useApi } from '@/lib/api';
@@ -109,6 +109,7 @@ export default function KhamPhaScreen() {
   const [recentNew, setRecentNew] = useState<string[]>([]);
   const [booking, setBooking] = useState(false);
   const [detailH, setDetailH] = useState(0);
+  const [detailPeek, setDetailPeek] = useState<number | undefined>(undefined);
   const [query, setQuery] = useState('');
   const q = useDebounced(query.trim(), 300);
 
@@ -546,41 +547,50 @@ export default function KhamPhaScreen() {
             skipEnter={detailSwap}
             onHeight={setDetailH}
             labelledBy={detailTitleId}
-            style={{ maxHeight: Math.round(winH * 0.78) }}
-          >
-            <ScrollView bounces={false}>
-              {d ? (
-                <PlaceDetail
+            scrollable
+            maxHeight={Math.round(winH * 0.78)}
+            peekAt={d ? detailPeek : undefined}
+            resetKey={d?.ref}
+            footer={
+              d ? (
+                <PlaceDetailActions
                   detail={d}
-                  titleId={detailTitleId}
-                  onToggleLike={() =>
-                    like.mutate({
-                      ref: d.ref,
-                      liked: d.liked,
-                      name: d.name,
-                      reopen:
-                        d.liked && /^geo:[^|]*$/.test(d.ref)
-                          ? mapPoiRef({ lat: d.lat, lng: d.lng, name: d.name, address: d.address, kind: 'poiKind' in d.tone ? d.tone.poiKind : 'other' })
-                          : undefined,
-                    })
-                  }
-                  onShare={() => Share.share({ message: [d.name, d.address].filter(Boolean).join(' · ') }).catch(() => {})}
-                  onLikers={() => router.push({ pathname: '/kham-pha/nguoi-thich', params: { ref: d.ref, name: d.name } })}
                   onDirections={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}`).catch(() => {})}
                   onBook={book}
                   booking={booking}
-                  onOpenShop={openPlace}
                 />
-              ) : detail.isError || (detail.isSuccess && !detail.data) ? (
-                <View style={{ padding: 20 }}>
-                  <StateView kind="error" message="Chưa tải được địa điểm này. Kiểm tra kết nối rồi thử lại." onRetry={() => detail.refetch()} retrying={detail.isFetching} />
-                </View>
-              ) : (
-                <View style={{ padding: 20 }}>
-                  <StateView kind="loading" rows={2} card={false} />
-                </View>
-              )}
-            </ScrollView>
+              ) : undefined
+            }
+          >
+            {d ? (
+              <PlaceDetail
+                detail={d}
+                titleId={detailTitleId}
+                onToggleLike={() =>
+                  like.mutate({
+                    ref: d.ref,
+                    liked: d.liked,
+                    name: d.name,
+                    reopen:
+                      d.liked && /^geo:[^|]*$/.test(d.ref)
+                        ? mapPoiRef({ lat: d.lat, lng: d.lng, name: d.name, address: d.address, kind: 'poiKind' in d.tone ? d.tone.poiKind : 'other' })
+                        : undefined,
+                  })
+                }
+                onShare={() => Share.share({ message: [d.name, d.address].filter(Boolean).join(' · ') }).catch(() => {})}
+                onLikers={() => router.push({ pathname: '/kham-pha/nguoi-thich', params: { ref: d.ref, name: d.name } })}
+                onOpenShop={openPlace}
+                onPeekAt={setDetailPeek}
+              />
+            ) : detail.isError || (detail.isSuccess && !detail.data) ? (
+              <View style={{ padding: 20 }}>
+                <StateView kind="error" message="Chưa tải được địa điểm này. Kiểm tra kết nối rồi thử lại." onRetry={() => detail.refetch()} retrying={detail.isFetching} />
+              </View>
+            ) : (
+              <View style={{ padding: 20 }}>
+                <StateView kind="loading" rows={2} card={false} />
+              </View>
+            )}
           </ExploreSheet>
         </>
       ) : null}

@@ -621,3 +621,11 @@ Luồng: B (front-end). Nhánh cục bộ `dong-bo-may`, commit 1da0eeb (canvas)
 - Đã thử trên `localhost:3000/quan-tri/dia-diem` (1440 và 390): lọc Loại đổi URL `?loai=park`, 6 kết quả; khung Công viên 23/9 có 5 người đã lưu; khối hỏi ẩn nhận focus; khung thêm; 390 không tràn ngang; console không lỗi. test, typecheck, lint đạt.
 - Còn: 10 câu hỏi của kế hoạch QT 14 (`docs/plan.md`) chưa duyệt; ô tìm (`SearchField` dùng chung) vẫn cao 32 px như các trang quản trị khác; chưa thử trình duyệt Zalo/Facebook.
 - Rà soát bằng workflow (14 agent), đã sửa: ghim lệch tâm khi bấm "Sửa ghim" (thiếu `key`), mất focus khi chọn lọc hoặc huỷ hỏi ẩn, hai menu lọc mở chồng khi dùng bàn phím, vùng chạm 44 px trên máy cảm ứng (nút lọc, mục menu, phân trang, "Bỏ lọc"), số kết quả qua `formatNumber`, nhãn bản đồ khi sửa ghim, nút khoá vai lệch trái. Thử lại: dời ghim 6 phím → cảnh báo 422 m; chọn lọc bằng phím trả focus về nút lọc.
+
+## 2026-12-06 · Khám phá: tấm chi tiết hai nấc
+
+- Chủ sản phẩm thấy tấm của quán đang tặng mã quá to, che bản đồ; muốn mặc định gọn như tấm địa điểm, vuốt lên xem thêm, vuốt xuống ẩn. Ghi `DECISIONS.md` #42.
+- `ExploreSheet.tsx`: tách `PlainSheet` (tấm "Khám phá", như cũ) và `SnapSheet` (`scrollable`, `peekAt`, `maxHeight`, `footer`, `resetKey`): cử chỉ dọc trên cả tấm, chiều cao chạy JS trên View con, trượt chạy native. `PlaceDetail.tsx`: báo `onPeekAt` (hết hàng chip), cặp nút tách thành `PlaceDetailActions` ghim đáy.
+- Đã thử trên `localhost:8081/kham-pha` (390×844, vuốt bằng sự kiện chạm giả lập): Tiệm trà Sen gọn 248 px → vuốt lên 464 px (thấy "Quán đang tặng") → vuốt xuống 248 → vuốt xuống đóng; Sculpture Garden không chia nấc, 290 px như cũ. typecheck, lint, test (283) đạt.
+- Rà soát bằng workflow (11 agent), đã sửa: tấm còn tính chiều cao hàng nút đã gỡ (dải trắng khi đang tải/lỗi lúc đổi nơi), bắt lại tấm giữa lúc đang chạy thì giật, `aria-expanded` của tay nắm không ra trên web.
+- Chưa kiểm: iPhone/Android thật, trình duyệt Zalo/Facebook. Rủi ro Android (rà soát nêu, chưa thử máy): khi mở to mà nội dung dài hơn 78% màn hình, ScrollView gốc có thể giành cử chỉ vuốt xuống trên phần nội dung; vuốt ở tay nắm hoặc hàng nút vẫn thu gọn được. Công cụ kéo chuột của preview không kéo được tấm (chỉ bôi chữ); vuốt chạm thì được.
