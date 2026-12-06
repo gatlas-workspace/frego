@@ -522,3 +522,9 @@ Luồng: B (front-end). Nhánh cục bộ `dong-bo-may`, commit 1da0eeb (canvas)
 - Chủ sản phẩm yêu cầu, ghi `DECISIONS.md` #32. Vào màn Khám phá thì lớp ô lục giác tắt; người dùng bấm nút lục giác mới hiện lưới những nơi mình đã đi qua.
 - Không nhớ lựa chọn giữa các lần vào màn.
 - Đã thử trên `localhost:8081`: vào màn thì nút nền trắng, không có lưới; bấm thì nút chuyển tím và lưới hiện.
+
+## 2026-12-06 · Rủ bạn 5j1: nút "Mời bạn bè"
+
+- Nút chính ở bước chọn nơi đổi từ "Tiếp: chọn bạn" thành "Mời bạn bè". Nhãn đọc là "Mời bạn bè cùng đến <tên nơi>".
+- Chủ sản phẩm yêu cầu, ghi `DECISIONS.md` #33.
+- Đã thấy nút mới trên `localhost:8081/ru-ban`.

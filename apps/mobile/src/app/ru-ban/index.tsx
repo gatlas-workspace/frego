@@ -1,5 +1,5 @@
 // 5j1 · V32-RuBanChonNoi: tấm "Rủ bạn cùng đến" trên bản đồ, bước 1/2 chọn nơi. Không có nút X (góp ý 04/12/2026):
-// đóng bằng tay nắm hoặc bấm nền tối. Nút "Tiếp: chọn bạn" chỉ chuyển màn (không ghi gì).
+// đóng bằng tay nắm hoặc bấm nền tối. Nút "Mời bạn bè" (bảng ghi "Tiếp: chọn bạn", đổi theo DECISIONS #33) chỉ chuyển màn (không ghi gì).
 // Bảng vẽ tấm nổi trên màn trước (bản đồ Khám phá): route này mở dạng `transparentModal` (khai báo ở app/_layout.tsx,
 // kèm `contentStyle` trong suốt), nên tấm không vẽ nền bản đồ giả nữa; nền là màn trước + lớp phủ tối.
 import { Redirect, router } from 'expo-router';
@@ -94,10 +94,10 @@ export default function RuBanChonNoiScreen() {
         <View style={{ gap: space[3] }}>
           <PrivacyNote text="Frego không chia sẻ vị trí của bạn với bạn bè." />
           <Button
-            label="Tiếp: chọn bạn"
+            label="Mời bạn bè"
             icon="chev"
             disabled={!picked}
-            accessibilityLabel={picked ? `Tiếp: chọn bạn đi ${picked.place.name}` : 'Tiếp: chọn bạn'}
+            accessibilityLabel={picked ? `Mời bạn bè cùng đến ${picked.place.name}` : 'Mời bạn bè'}
             onPress={() => picked && router.push({ pathname: '/ru-ban/chon-ban', params: { noi: picked.key } })}
           />
         </View>

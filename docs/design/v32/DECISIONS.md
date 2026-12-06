@@ -33,6 +33,7 @@ Từ comment trên canvas (bản V3 trước đó) — áp dụng cho màn V31 t
 30. Landing page (LandingFrego) là thiết kế riêng, không theo quy tắc chữ của app: giữ nhãn mục viết hoa ("Cách dùng"...) như bảng. Quy tắc "không viết hoa toàn bộ nhãn" của RECIPE32 chỉ áp cho app (06/12/2026).
 31. Khám phá: khối dưới bản đồ là ô "Tìm quán, địa điểm" (cùng kiểu ô tìm của Rủ bạn 5j1) thay thẻ "Trong vòng 1 km" của V32-KhamPha. Gõ tên hiện tối đa 4 kết quả ngay trên ô; chọn thì bản đồ bay tới và mở tấm chi tiết. Tấm "Khám phá" (Đề xuất/Gần đây/Hay đến) vẫn mở từ thẻ trạng thái ở đầu màn. Chủ sản phẩm yêu cầu (06/12/2026).
 32. Khám phá: lớp ô lục giác ("Lớp khám phá") mặc định TẮT khi vào màn; chỉ bật khi người dùng bấm nút lục giác để xem những nơi mình đã đi qua. Thay cho bảng V32-KhamPha/V32-KhamPhaViTri vẽ lớp ô bật sẵn. Chủ sản phẩm yêu cầu (06/12/2026).
+33. Rủ bạn 5j1 (V32-RuBanChonNoi): nút chính ghi "Mời bạn bè" thay "Tiếp: chọn bạn"; nhãn đọc "Mời bạn bè cùng đến <tên nơi>". Chủ sản phẩm yêu cầu (06/12/2026).
 
 # Câu hỏi sản phẩm còn mở (KHÔNG tự sửa, chỉ ghi lại nếu gặp)
 - Báo giá thật được +10 hay +50 điểm (các màn đang có thể lệch nhau — báo lệch nhưng không tự chọn).
