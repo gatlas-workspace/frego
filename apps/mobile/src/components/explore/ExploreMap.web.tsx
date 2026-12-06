@@ -9,6 +9,7 @@ import { Circle, MapContainer, Polygon, useMapEvents } from 'react-leaflet';
 import { distanceM, type Bounds, type ExplorePin, type LatLng } from '@frego/core';
 import { BaseLayer, MapCleanup } from '../map/BaseLayer.web';
 import { colors } from '@/theme/tokens';
+import { applyExploreBaseStyle } from './exploreBase.web';
 import { addMapPoiLayer, mapPoiAt, setMapPoiFrego, type FregoMark } from './mapPois.web';
 import { RingLabel } from './RingLabel';
 import { fogCells, layoutPinNames, RING_LABEL, ringCorner, type Box, type ExploreMapProps, type PinNameSide } from './mapTypes';
@@ -36,7 +37,8 @@ function Events({ onMove, onPress }: { onMove: () => void; onPress?: (at: LatLng
 }
 
 /**
- * Bản web của bản đồ Khám phá: Leaflet + nền Positron (BaseLayer dùng chung với bản đồ chuyến).
+ * Bản web của bản đồ Khám phá: Leaflet + nền Positron (BaseLayer dùng chung với bản đồ chuyến), tô lại kiểu Apple Maps
+ * riêng cho Khám phá (`exploreBase.web.ts`, DECISIONS #35).
  * Ghim là nút thật của React Native Web đặt trên bản đồ (đọc được, Tab được), toạ độ đổi ra điểm ảnh mỗi lần kéo.
  */
 export function ExploreMap({
@@ -168,10 +170,11 @@ export function ExploreMap({
         doubleClickZoom={interactive}
         boxZoom={interactive}
         keyboard={interactive}
-        style={{ width: '100%', height: '100%', background: colors.mapBg, '--frego-focus': colors.primary } as CSSProperties}
+        style={{ width: '100%', height: '100%', background: colors.mapExploreLand, '--frego-focus': colors.primary } as CSSProperties}
       >
         <BaseLayer
           onGl={(m) => {
+            if (m) applyExploreBaseStyle(m);
             if (m && onPoiPress) addMapPoiLayer(m, marks);
             setGl(m);
           }}

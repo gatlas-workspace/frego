@@ -543,3 +543,13 @@ Luồng: B (front-end). Nhánh cục bộ `dong-bo-may`, commit 1da0eeb (canvas)
 - Chủ sản phẩm yêu cầu, sửa `DECISIONS.md` #34. Lớp tên nền (bản web, `mapPois.web.ts`): chấm 16 xám có icon loại trắng 10, tên xám 11 chữ thường. Ghim Frego chưa thả tim giữ chấm 22 màu theo loại.
 - Thêm token `mapPoiBaseDot` (chấm, 3:1) và `mapPoiBaseText` (chữ, 4.5:1).
 - Đã thử trên `localhost:8081/kham-pha` (390×844): điểm nền nhỏ và xám, ghim Frego màu nổi hơn; console không lỗi.
+
+## 2026-12-06 · Khám phá bản web: nền bản đồ kiểu Apple Maps
+
+- Chủ sản phẩm chọn (so với app Bump), ghi `DECISIONS.md` #35; sửa #34 cho khớp. Chỉ màn Khám phá; bản đồ chuyến và màn chọn điểm giữ Positron.
+- `exploreBase.web.ts` (mới): tô lại các lớp Positron (đất, nhà, công viên, nước, đường, tên đường viết hoa), thêm lớp cỏ/công viên trong phố (`landcover` lớp `grass`), ẩn tên khu phố/phường từ mức MapLibre 14 bằng `setLayerZoomRange`.
+- `mapPois.web.ts`: điểm nền chấm 18 màu theo loại, tên 13 đậm cùng màu, xuống dòng, `text-padding` 10; lớp điểm nằm dưới tên đường nên tên đường luôn có chỗ. Bỏ token `mapPoiBaseDot`, `mapPoiBaseText` (kiểu xám thử trong ngày); thêm 11 token `mapExplore*`.
+- `PoiPin` cao đủ 44 (đệm trên 4): vùng chạm 44 ở bản app, ghim web không lệch 3 px.
+- Rà bằng workflow 3 góc nhìn + kiểm chứng: sửa lỗi tên phường ẩn bằng độ mờ 0 vẫn chiếm chỗ (làm mất tên đường quanh nó), thứ tự hai lớp điểm, test bảng class → loại.
+- Đã thử trên `localhost:8081/kham-pha` (390×844, mức mở và gần thêm 2 mức); console không lỗi. Test, typecheck, lint xanh.
+- Chưa thử: trình duyệt Zalo/Facebook; máy không có WebGL vẫn dùng nền raster OSM nhạt như cũ.

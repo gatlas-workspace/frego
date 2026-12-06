@@ -145,11 +145,21 @@ export const colors = {
   mapPoiStation: '#3949AB',
   mapPoiOther: '#5F6368',
   /**
-   * Địa điểm có sẵn của nền bản đồ (lớp tên nền bản web): một màu xám, nhỏ hơn ghim Frego để ghim Frego nổi
-   * (chủ sản phẩm 06/12/2026). Chấm đạt 3:1 (hình), chữ đạt 4.5:1 trên nền bản đồ sáng.
+   * Nền bản đồ Khám phá bản web, tô lại kiểu Apple Maps (chủ sản phẩm 06/12/2026, DECISIONS #35): đất be ấm, nhà be
+   * viền mảnh, công viên xanh lá, nước xanh dương nhạt, đường trắng viền be. Chữ tên đường đạt 4.5:1 trên đất và đường;
+   * chữ tên sông, hồ đạt 4.5:1 trên màu nước. Bản đồ chuyến và màn chọn điểm vẫn dùng Positron.
    */
-  mapPoiBaseDot: '#80868B',
-  mapPoiBaseText: '#5F6368',
+  mapExploreLand: '#F6F4EF',
+  mapExploreBuilding: '#ECE9E2',
+  mapExploreBuildingLine: '#DEDAD1',
+  mapExplorePark: '#D4ECC7',
+  mapExploreWood: '#DDEFD2',
+  mapExploreWater: '#AFD6F3',
+  mapExploreRoad: '#FFFFFF',
+  mapExploreRoadCasing: '#E3DFD6',
+  mapExplorePath: '#FBFAF7',
+  mapExploreRoadLabel: '#6F6B65',
+  mapExploreWaterLabel: '#2D5A85',
 
   /* ── v3.2 (v32.css, V32-ThanhPhan) ── */
   /** Viền thẻ nổi `.e1` (nhạt hơn `line`; thẻ `.e0` vẫn dùng `line`) */
@@ -199,7 +209,7 @@ export const categoryBand: Record<'cafe' | 'book' | 'gym' | 'bowl' | 'cake' | 't
   tea: colors.goodBg,
 };
 
-/** Màu icon loại của ghim Frego chưa thích trên bản đồ Khám phá, theo `PoiKind` (lớp tên nền dùng một màu xám). */
+/** Màu icon loại trên bản đồ Khám phá (ghim Frego chưa thích và lớp tên nền bản web), theo `PoiKind`. */
 export const mapPoiColor: Record<PoiKind, string> = {
   food: colors.mapPoiFood,
   cafe: colors.mapPoiCafe,

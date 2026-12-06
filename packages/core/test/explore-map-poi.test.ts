@@ -11,6 +11,8 @@ import {
   DEMO_USER_ID,
   explorePoiKind,
   mapPoiRef,
+  POI_KIND_ICON,
+  POI_KIND_LABEL,
   POI_OSM_CLASS_KIND,
   poiKindOfOsm,
   type Bounds,
@@ -49,8 +51,13 @@ describe('icon loại của ghim chưa thích (giống điểm nền bản đồ
     expect(explorePoiKind({ category: 'book' })).toBe('shop');
   });
 
-  it('bảng class → loại dùng cho lớp nền khớp poiKindOfOsm', () => {
-    for (const [cls, kind] of Object.entries(POI_OSM_CLASS_KIND)) expect(poiKindOfOsm(cls)).toBe(kind);
+  it('bảng class → loại (lớp nền bản web dựng icon, màu từ đây) chỉ trỏ tới loại có icon và nhãn', () => {
+    const kinds = Object.values(POI_OSM_CLASS_KIND);
+    expect(kinds.length).toBeGreaterThan(0);
+    for (const kind of kinds) {
+      expect(POI_KIND_ICON[kind]).toBeTruthy();
+      expect(POI_KIND_LABEL[kind]).toBeTruthy();
+    }
   });
 });
 

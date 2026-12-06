@@ -37,10 +37,13 @@ export function HeartBadge({ top = false }: { top?: boolean }) {
   );
 }
 
+/** Đệm trên của ghim địa điểm chưa thích khi tên nằm dưới, để cả ghim cao 44. */
+const POI_PAD_TOP = 4;
+
 /** Tâm ghim nằm ở đâu trong khung ghim (tỉ lệ 0–1), để đặt đúng toạ độ. */
 export const PIN_ANCHOR = {
-  /** Chấm 22 + cách 2 + tên 16: tâm chấm ở 11/40. */
-  poi: { x: 0.5, y: 11 / 40 },
+  /** Đệm 4 + chấm 22 + cách 2 + tên 16 = 44: tâm chấm ở 15/44. */
+  poi: { x: 0.5, y: 15 / 44 },
   fav: { x: 0.5, y: 22 / 64 },
   deal: { x: 0.5, y: 1 },
   me: { x: 0.5, y: 0.5 },
@@ -56,12 +59,12 @@ export function pinAnchor(kind: keyof typeof PIN_ANCHOR, side: PinNameSide = 'be
 /** Bề rộng tối đa của tên đặt bên phải chấm (`.kp-poi-name` không xuống dòng). */
 const SIDE_NAME_W = 240;
 
-/** Đường kính chấm loại của địa điểm chưa thích (lớn hơn chấm xám 16 của lớp tên nền, `mapPois.web.ts`). */
+/** Đường kính chấm loại của địa điểm chưa thích (lớn hơn chấm 18 của lớp tên nền, `mapPois.web.ts`). */
 export const POI_DOT = 22;
 
 /**
- * Địa điểm chưa thích: chấm màu theo loại có icon trắng, tên cùng màu (kiểu Google); lớn và đậm màu hơn điểm có sẵn
- * của nền bản đồ (chấm xám nhỏ) để ghim Frego nổi.
+ * Địa điểm chưa thích: chấm màu theo loại có icon trắng, tên cùng màu (kiểu Apple Maps / Google); lớn hơn và có bóng
+ * so với điểm có sẵn của nền bản đồ (chấm 18, DECISIONS #35) để ghim Frego nổi.
  * Vật 3D chỉ còn ở nơi đã thả tim, quán đang tặng mã và ghim đang chọn (chủ sản phẩm 06/12/2026, DECISIONS #34;
  * trước đó là `.kp-poi` chấm trắng có vật 3D). Tên 12/16 · 700: `right` cạnh chấm, `below` dưới chấm (gần mép phải),
  * `none` ẩn tên (chồng ghim khác).
@@ -100,8 +103,9 @@ export function PoiPin({ kind, name, side = 'below' }: { kind: PoiKind; name: st
       </View>
     );
   }
+  // Cao đủ 44 (đệm 4 + chấm 22 + cách 2 + tên 16): vùng chạm ở bản app, và khớp khung 44 bọc ghim ở bản web.
   return (
-    <View style={{ alignItems: 'center', gap: 2, minWidth: 44 }}>
+    <View style={{ alignItems: 'center', gap: 2, minWidth: 44, paddingTop: POI_PAD_TOP }}>
       {dot}
       <T variant="label" weight={700} color={tint} numberOfLines={1} style={HALO}>
         {name}

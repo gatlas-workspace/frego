@@ -1,8 +1,9 @@
 /**
  * Khám phá bản web: tên các địa điểm có sẵn trên nền bản đồ (lớp `poi` của OpenMapTiles trong tile OpenFreeMap,
  * dữ liệu OpenStreetMap) — chạm để mở tấm chi tiết và thả tim (yêu cầu chủ sản phẩm 06/12/2026).
- * Kiểu Positron không vẽ lớp này; ở đây thêm lớp icon loại kiểu Google: chấm xám 16 có icon loại trắng, tên xám
- * (chủ sản phẩm 06/12/2026, DECISIONS #34). Nhỏ hơn và một màu, để ghim Frego (`PoiPin`, chấm 22 màu theo loại) nổi hơn.
+ * Kiểu Positron không vẽ lớp này; ở đây thêm lớp icon loại kiểu Apple Maps: chấm 18 màu theo loại có icon trắng, tên
+ * 13 cùng màu, tự xuống dòng (chủ sản phẩm 06/12/2026, DECISIONS #35; thay kiểu chấm xám 16 của #34).
+ * Ghim Frego chưa thích (`PoiPin`) cùng màu nhưng chấm 22, có bóng, nên vẫn nổi hơn.
  * Không thêm dịch vụ ngoài: dữ liệu nằm sẵn trong tile nền đang tải.
  * Tiếp cận: tên vẽ trên canvas nên bàn phím và trình đọc màn hình không tới được; đường thay thế là ô tìm kiếm
  * (tìm theo tên, thêm làm điểm đến) và danh sách "Địa điểm của bạn". Ghim Frego vẫn là nút thật.
@@ -10,7 +11,7 @@
 import type { LatLng } from '@frego/core';
 import { POI_KIND_ICON, POI_OSM_CLASS_KIND, icons, poiKindOfOsm, type PoiKind } from '@frego/core';
 import type { ExpressionSpecification, FilterSpecification, Map as GlMap } from 'maplibre-gl';
-import { colors } from '@/theme/tokens';
+import { colors, mapPoiColor } from '@/theme/tokens';
 import { POI_DOT } from './pins';
 import type { MapPoi } from './mapTypes';
 
@@ -21,9 +22,9 @@ const LAYERS = [LAYER, LAYER_MORE];
 const KINDS = Object.keys(POI_KIND_ICON) as PoiKind[];
 const iconId = (k: PoiKind) => `frego-pk-${k}`;
 /** Đường kính chấm của địa điểm nền (px): nhỏ hơn chấm 22 của ghim Frego. */
-const BASE_DOT = 16;
+const BASE_DOT = 18;
 /** Icon trắng trong chấm nền (px). */
-const BASE_GLYPH = 10;
+const BASE_GLYPH = 11;
 /** Lớp vô hình đặt đúng chỗ ghim Frego: chữ của nền bản đồ tự tránh (va chạm nhãn của MapLibre). */
 const BLOCK_SRC = 'frego-pin-blocks';
 const BLOCK = 'frego-pin-block';
@@ -44,6 +45,15 @@ const MIN_ZOOM = 14;
  */
 const RANK_FIRST = 14;
 const MORE_ZOOM = MIN_ZOOM + 1;
+/** Vùng trống quanh mỗi điểm nền (px) khi xếp nhãn: điểm thưa hơn, tên đường có chỗ. */
+const POI_PADDING = 10;
+/**
+ * Lớp tên điểm nằm DƯỚI các lớp tên đường của kiểu nền: MapLibre xếp nhãn lớp trên trước, nên tên đường được đặt trước
+ * và điểm nền tránh chúng (như Apple Maps, tên đường luôn đọc được). Lớp chắn ghim Frego vẫn ở trên cùng.
+ */
+function beforeRoadNames(gl: GlMap): string | undefined {
+  return ['highway-name-path', 'highway-name-minor', 'highway-name-major'].find((id) => gl.getLayer(id));
+}
 /** Nửa cạnh ô dò quanh chỗ chạm (px): ngón tay ≈ 44 px. */
 const HIT = 22;
 
@@ -115,8 +125,8 @@ function shapePath(sh: (typeof icons)[keyof typeof icons][number]): string {
 }
 
 /**
- * Chấm xám 16 px (viền trắng, icon loại trắng 10 px) vẽ bằng canvas: kiểu nền không có hình sẵn cho điểm quan tâm.
- * Trình duyệt thiếu Path2D (hiếm) thì chỉ có chấm xám.
+ * Chấm 18 px màu theo loại (viền trắng, icon trắng 11 px) vẽ bằng canvas: kiểu nền không có hình sẵn cho điểm quan tâm.
+ * Trình duyệt thiếu Path2D (hiếm) thì chỉ có chấm màu.
  */
 function kindImage(kind: PoiKind): ImageData | null {
   const ratio = 2;
@@ -129,7 +139,7 @@ function kindImage(kind: PoiKind): ImageData | null {
   ctx.scale(ratio, ratio);
   ctx.beginPath();
   ctx.arc(BASE_DOT / 2, BASE_DOT / 2, BASE_DOT / 2 - 0.75, 0, Math.PI * 2);
-  ctx.fillStyle = colors.mapPoiBaseDot;
+  ctx.fillStyle = mapPoiColor[kind];
   ctx.fill();
   ctx.lineWidth = 1.5;
   ctx.strokeStyle = colors.white;
@@ -152,9 +162,11 @@ export function addMapPoiLayer(gl: GlMap, marks: FregoMark[]) {
     const img = gl.hasImage(iconId(k)) ? null : kindImage(k);
     if (img) gl.addImage(iconId(k), img, { pixelRatio: 2 });
   }
+  // Thêm lớp điểm phụ trước, lớp điểm quan trọng sau (cùng chèn trước tên đường): lớp sau nằm trên nên được xếp trước,
+  // điểm quan trọng thắng khi chồng nhau.
   for (const [id, minzoom, filter] of [
-    [LAYER, MIN_ZOOM, POI_FILTER_FIRST],
     [LAYER_MORE, MORE_ZOOM, POI_FILTER_MORE],
+    [LAYER, MIN_ZOOM, POI_FILTER_FIRST],
   ] as const) {
     gl.addLayer({
       id,
@@ -167,22 +179,27 @@ export function addMapPoiLayer(gl: GlMap, marks: FregoMark[]) {
         'icon-image': byKind(iconId),
         'icon-size': 1,
         'text-field': ['coalesce', ['get', 'name'], ['get', 'name:latin']],
-        'text-font': ['Noto Sans Regular'],
-        'text-size': 11,
-        // Như Google: tên bên phải chấm, chật thì sang trái / dưới / trên. Cách tâm chấm 8 + 3 px ≈ 1 em.
+        'text-font': ['Noto Sans Bold'],
+        'text-size': 13,
+        'text-line-height': 1.15,
+        // Như Apple Maps: tên bên phải chấm, chật thì sang trái / dưới / trên. Cách tâm chấm 9 + 4 px = 1 em.
         'text-variable-anchor': ['left', 'right', 'top', 'bottom'],
         'text-radial-offset': 1,
         'text-justify': 'auto',
-        'text-max-width': 8,
+        // Tên dài xuống 2–3 dòng (~7 em mỗi dòng) thay vì một dòng dài.
+        'text-max-width': 7,
         // Điểm quan trọng hơn (rank nhỏ) được ưu tiên khi chữ chồng nhau.
         'symbol-sort-key': ['coalesce', ['get', 'rank'], 99],
+        // Giãn các điểm ra như Apple Maps (thưa, không san sát): mỗi điểm giữ thêm một vùng trống quanh chữ và chấm.
+        'text-padding': POI_PADDING,
+        'icon-padding': POI_PADDING,
       },
       paint: {
-        'text-color': colors.mapPoiBaseText,
-        'text-halo-color': colors.surface,
+        'text-color': byKind((k) => mapPoiColor[k]),
+        'text-halo-color': colors.mapExploreLand,
         'text-halo-width': 1.5,
       },
-    });
+    }, beforeRoadNames(gl));
   }
   // Lớp chắn nằm trên cùng: MapLibre xếp nhãn lớp trên trước, nên chữ của nền tránh chỗ ghim Frego.
   for (const [k, b] of Object.entries(BLOCK_BOX)) {
